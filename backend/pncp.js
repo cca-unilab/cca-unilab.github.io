@@ -8,7 +8,8 @@ var CNPJ_ORGAO = '12397930000100'; // Unilab
 var UASG = '158565'; // Redenção/CE — a UASG da CCA (decidido: só ela)
 
 /** Planilha do sistema PCA atual, lida SÓ PARA LEITURA (ponte de compatibilidade). */
-var PCA_PLANILHA_ID_PADRAO = '1C-LyrAICVXW48MF0kHt7bdQmvfSDpYCn-IW8-QXzGDA';
+// "PCA - ACOMPANHAMENTO" (conta Unilab) — a planilha VIVA do sistema PCA. Não usar a "PCA - 2026 FINAL" (antiga, travada).
+var PCA_PLANILHA_ID_PADRAO = '1pll5w020_zJjdC8Mha9h0WcHzJ8ZKj0JmKRBYvTmWcI';
 var PROP_PCA_PLANILHA = 'PCA_PLANILHA_ID';
 var ABAS_PCA = ['Acompanhamento_PCA', 'Concluido_cancelado'];
 
