@@ -132,3 +132,89 @@
 .lista-status li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lista-status button { display: contents; cursor: pointer; }
 .lista-status strong { font-variant-numeric: tabular-nums; }
+
+/* ============ Tela da Coordenação — Demandas ============ */
+.linha-demanda {
+  display: grid;
+  grid-template-columns: 76px 72px minmax(0, 1fr) 150px 150px 150px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 14px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  margin-top: 6px;
+  cursor: pointer;
+}
+.linha-demanda.cabeca {
+  min-height: 0;
+  margin: 0;
+  padding: 0 14px;
+  background: none;
+  border: none;
+  cursor: default;
+  color: var(--texto-2);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.linha-demanda.cabeca > span { font-size: 13px; color: inherit; }
+.linha-demanda[aria-current="true"] { border-color: var(--primaria); box-shadow: 0 0 0 1px var(--primaria); }
+.linha-demanda.retirada { opacity: 0.6; }
+.linha-demanda .pgc { font-weight: 700; font-variant-numeric: tabular-nums; }
+.linha-demanda .objeto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.linha-demanda .objeto strong { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-demanda .objeto small { display: flex; align-items: center; gap: 8px; color: var(--texto-2); font-size: 13.5px; min-width: 0; }
+.linha-demanda .modalidade { color: var(--texto-2); font-size: 14.5px; }
+.linha-demanda .integrantes { display: flex; flex-direction: column; font-size: 14.5px; }
+.linha-demanda .integrantes small { color: var(--texto-2); font-size: 13px; }
+.campo-ordem { width: 64px !important; min-height: 40px; padding: 6px 8px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sem-ordem { display: block; width: 64px; text-align: center; color: var(--texto-2); }
+.campo-prioridade { width: 100% !important; min-height: 40px; padding: 6px 28px 6px 10px; font-size: 14.5px; font-weight: 600; }
+.campo-prioridade.p0 { color: var(--aviso); border-color: color-mix(in srgb, var(--aviso) 45%, transparent); }
+.campo-prioridade.p1 { color: var(--perigo); }
+.campo-prioridade.p2 { color: var(--aviso); }
+.campo-prioridade.p3 { color: var(--primaria); }
+.campo-prioridade.p4, .campo-prioridade.p5 { color: var(--texto-2); }
+
+.secao-demandas { margin-top: 16px; }
+.secao-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 17px;
+  font-weight: 650;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  cursor: pointer;
+}
+.secao-topo:disabled { cursor: default; color: var(--texto-2); }
+.secao-topo .seta { width: 16px; color: var(--texto-2); }
+.secao-topo .contagem { font-size: 14px; font-weight: 600; color: var(--texto-2); background: var(--superficie-2); border-radius: 999px; padding: 1px 10px; }
+.s-nao_classificadas .secao-topo:not(:disabled) { color: var(--aviso); }
+
+@container (max-width: 860px) {
+  .linha-demanda { grid-template-columns: 76px 64px minmax(0, 1fr) 140px; }
+  .linha-demanda .modalidade, .linha-demanda .integrantes { display: none; }
+}
+@container (max-width: 520px) {
+  .linha-demanda { grid-template-columns: 76px minmax(0, 1fr); }
+  .linha-demanda.cabeca { display: none; }
+  .linha-demanda > :nth-child(4) { grid-column: 2; }
+}
+
+/* Painel da demanda */
+.grade-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.grade-campos .inteira { grid-column: 1 / -1; }
+.rotulo { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--texto-2); min-width: 0; }
+.rotulo small { font-weight: 400; }
+.rotulo select.campo { width: 100%; }
+.valor-fixo { min-height: var(--toque); display: flex; align-items: center; font-size: 16px; font-weight: 600; color: var(--texto); }
+.separador-painel { margin: 26px 0 14px; padding-top: 16px; border-top: 1px solid var(--borda); }
+.separador-painel h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-2); }

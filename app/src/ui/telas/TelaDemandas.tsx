@@ -1,0 +1,210 @@
+// Tela da Coordenação (ESPECIFICACAO.md, seção 5B): demandas do ano em seções, pela ordem de processamento.
+// Na linha mudam direto a prioridade e a ordem; o resto, no painel lateral.
+import { useMemo, useState } from 'preact/hooks';
+import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contratacoes';
+import { classificar, demandasDoAno, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, separarEmSecoes, type Demanda, type Secao } from '../../dominio/fichas';
+import type { Prioridade } from '../../dominio/tipos';
+import { useEntidade } from '../../dados/ganchos';
+import { useEstado } from '../estado';
+import { salvarFichas } from '../acoes/fichas';
+import { IconeTarefas } from '../icones';
+import { SeloStatusPca } from '../componentes/SeloStatusPca';
+
+export function TelaDemandas() {
+  const { abrirPainel, painel, avisar, perguntar } = useEstado();
+  const contratacoes = useEntidade('contratacoes');
+  const fichas = useEntidade('fichas');
+  const [anoEscolhido, setAno] = useState<number | null>(null);
+  const [busca, setBusca] = useState('');
+  const [integrante, setIntegrante] = useState('');
+  /** Seções abertas/fechadas pelo usuário (senão vale o padrão da seção). */
+  const [abertas, setAbertas] = useState<Partial<Record<Secao, boolean>>>({});
+
+  const anos = anosDisponiveis(contratacoes);
+  const ano = anoEscolhido ?? anoPadrao(contratacoes);
+  const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
+  const integrantes = [...new Set(demandas.flatMap((d) => [d.ficha.integrante_titular, d.ficha.integrante_suplente]).filter(Boolean))].sort();
+
+  const termo = normalizar(busca);
+  const visiveis = demandas.filter((d) => {
+    if (integrante && d.ficha.integrante_titular !== integrante && d.ficha.integrante_suplente !== integrante) return false;
+    if (!termo) return true;
+    const c = d.contratacao;
+    return normalizar([c.pgc, c.id, c.objeto, d.ficha.ud, d.ficha.processo_contratacao, d.ficha.processo_origem].join(' ')).includes(termo);
+  });
+  const secoes = separarEmSecoes(visiveis);
+
+  async function aoClassificar(d: Demanda, p: Prioridade) {
+    const alteradas = classificar(demandas, d.ficha.id, p);
+    const desfazer = await salvarFichas(alteradas, demandas.map((x) => x.ficha));
+    const nova = alteradas.find((f) => f.id === d.ficha.id);
+    avisar({ texto: p ? `${d.contratacao.pgc}: ${rotuloPrioridade(p)}, ordem ${nova?.ordem ?? '—'}` : `${d.contratacao.pgc}: sem classificação`, desfazer });
+  }
+
+  async function aoMudarOrdem(d: Demanda, valor: string) {
+    const numero = parseInt(valor, 10);
+    if (!numero || numero === d.ficha.ordem) return;
+    const m = moverPara(demandas, d.ficha.id, numero);
+    if (!m.alteradas.length) return;
+    if (m.prioridadeNova) {
+      const ok = await perguntar(
+        'A classificação vai mudar',
+        [{ valor: 'sim', rotulo: `Mudar para ${rotuloPrioridade(m.prioridadeNova)}`, estilo: 'primario' }],
+        `Na posição ${numero}, a demanda ${d.contratacao.pgc} fica entre as de prioridade ${rotuloPrioridade(m.prioridadeNova)}. ` +
+          `A classificação dela muda de ${rotuloPrioridade(d.ficha.prioridade)} para ${rotuloPrioridade(m.prioridadeNova)}.`,
+      );
+      if (!ok) return;
+    }
+    const desfazer = await salvarFichas(m.alteradas, demandas.map((x) => x.ficha));
+    avisar({ texto: `${d.contratacao.pgc} agora é a nº ${m.alteradas.find((f) => f.id === d.ficha.id)?.ordem}`, desfazer });
+  }
+
+  const estaAberta = (s: (typeof SECOES)[number]) => (secoes[s.id].length === 0 ? false : (abertas[s.id] ?? s.aberta));
+
+  return (
+    <>
+      <header class="cabecalho cabecalho-acoes">
+        <div>
+          <h1>Demandas {ano ?? ''}</h1>
+          <span class="sub">
+            {demandas.filter((d) => d.ficha.prioridade).length} classificadas de {demandas.length} · ordem de processamento
+          </span>
+        </div>
+      </header>
+      <div class="conteudo">
+        {demandas.length === 0 ? (
+          <div class="vazio grande">
+            <IconeTarefas />
+            <strong>Nenhuma demanda ainda</strong>
+            Sincronize com o PNCP na tela Plano.
+          </div>
+        ) : (
+          <>
+            <div class="filtros">
+              {anos.length > 1 && (
+                <div class="segmentado" role="radiogroup" aria-label="Ano">
+                  {anos.map((a) => (
+                    <button key={a} role="radio" aria-checked={a === ano} onClick={() => setAno(a)}>
+                      {a}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <input class="campo busca" type="search" placeholder="Buscar por número, objeto, UD ou processo" value={busca} onInput={(e) => setBusca(e.currentTarget.value)} />
+              <select class="campo" aria-label="Integrante" value={integrante} onChange={(e) => setIntegrante(e.currentTarget.value)}>
+                <option value="">Todos os integrantes</option>
+                {integrantes.map((i) => (
+                  <option key={i}>{i}</option>
+                ))}
+              </select>
+            </div>
+
+            <div class="tabela-plano demandas">
+              <div class="linha-demanda cabeca" aria-hidden="true">
+                <span>Ordem</span>
+                <span>Nº</span>
+                <span>Objeto · UD</span>
+                <span>Prioridade</span>
+                <span class="modalidade">Modalidade</span>
+                <span class="integrantes">Titular / suplente</span>
+              </div>
+              {SECOES.map((s) => {
+                const lista = secoes[s.id];
+                const aberta = estaAberta(s);
+                return (
+                  <section key={s.id} class={`secao-demandas s-${s.id}`}>
+                    <button
+                      class="secao-topo"
+                      aria-expanded={aberta}
+                      disabled={lista.length === 0}
+                      onClick={() => setAbertas({ ...abertas, [s.id]: !aberta })}
+                    >
+                      <span class="seta" aria-hidden="true">
+                        {aberta ? '▾' : '▸'}
+                      </span>
+                      {s.titulo}
+                      <span class="contagem">{lista.length}</span>
+                    </button>
+                    {aberta &&
+                      lista.map((d) => (
+                        <LinhaDemanda
+                          key={d.ficha.id}
+                          d={d}
+                          atual={painel?.id === d.ficha.id}
+                          aoAbrir={() => abrirPainel({ tipo: 'demanda', id: d.ficha.id })}
+                          aoClassificar={(p) => aoClassificar(d, p)}
+                          aoMudarOrdem={(v) => aoMudarOrdem(d, v)}
+                        />
+                      ))}
+                  </section>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+interface PropsLinha {
+  d: Demanda;
+  atual: boolean;
+  aoAbrir: () => void;
+  aoClassificar: (p: Prioridade) => void;
+  aoMudarOrdem: (valor: string) => void;
+}
+
+function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem }: PropsLinha) {
+  const { contratacao: c, ficha: f } = d;
+  const parar = (e: Event) => e.stopPropagation();
+  return (
+    <div class={`linha-demanda${c.situacao_pncp === 'retirada' ? ' retirada' : ''}`} aria-current={atual} onClick={aoAbrir}>
+      <span onClick={parar}>
+        {f.prioridade ? (
+          <input
+            key={f.ordem}
+            class="campo campo-ordem"
+            type="number"
+            min={1}
+            inputMode="numeric"
+            aria-label={`Ordem de ${c.pgc}`}
+            defaultValue={String(f.ordem)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            onBlur={(e) => aoMudarOrdem(e.currentTarget.value)}
+          />
+        ) : (
+          <span class="sem-ordem">—</span>
+        )}
+      </span>
+      <span class="pgc">{c.pgc}</span>
+      <span class="objeto">
+        <strong>{c.objeto}</strong>
+        <small>
+          {f.ud || 'UD não informada'}
+          {!f.status.startsWith('0') && <SeloStatusPca status={f.status} />}
+        </small>
+      </span>
+      <span onClick={parar}>
+        <select
+          class={`campo campo-prioridade p${f.prioridade}`}
+          aria-label={`Prioridade de ${c.pgc}`}
+          value={String(f.prioridade)}
+          onChange={(e) => aoClassificar(Number(e.currentTarget.value) as Prioridade)}
+        >
+          <option value="0">Classificar…</option>
+          {PRIORIDADES.map((p) => (
+            <option key={p.valor} value={String(p.valor)}>
+              {p.rotulo}
+            </option>
+          ))}
+        </select>
+      </span>
+      <span class="modalidade">{f.modalidade || '—'}</span>
+      <span class="integrantes">
+        {f.integrante_titular || '—'}
+        <small>{f.integrante_suplente || 'sem suplente'}</small>
+      </span>
+    </div>
+  );
+}

@@ -212,6 +212,15 @@ export async function sincronizarPncpAgora(): Promise<ResultadoPncp> {
   return r.pncp ?? { resultado: 'erro', resumo: 'O servidor não devolveu o resultado', detalhes: '' };
 }
 
+/** Ajustes → "Copiar dados do PCA" (só no modo de teste): recria as fichas a partir do PCA atual. */
+export async function copiarDadosPca(): Promise<{ fichas: number; classificadas: number }> {
+  const conexao = await lerInterno<Conexao>('_conexao');
+  if (!conexao) throw new ErroApi('Conecte o app à planilha em Ajustes primeiro.');
+  const r = (await chamar(conexao, { acao: 'copiar_pca' })) as RespostaSync & { copia?: { fichas: number; classificadas: number } };
+  await sincronizar();
+  return r.copia ?? { fichas: 0, classificadas: 0 };
+}
+
 /** Ajustes → "Apagar dados importados" (só no modo de teste): apaga na planilha e neste aparelho. */
 export async function zerarDadosPncp(): Promise<void> {
   const conexao = await lerInterno<Conexao>('_conexao');

@@ -90,7 +90,9 @@ function sincronizarPncp(planilha, origem) {
     // 2. Ponte com o PCA atual (se falhar, segue sem ela)
     var pca = null;
     try {
-      pca = lerPlanilhaPca();
+      var lido = lerPlanilhaPca(new Date().toISOString());
+      pca = lido.ponte;
+      gravarOpcoesSeMudaram(planilha, lido.opcoes, new Date().toISOString());
     } catch (e) {
       avisos.push('Planilha do PCA atual não lida: ' + mensagemDe(e));
     }
@@ -144,25 +146,66 @@ function buscarItensPlanoPncp(ano) {
   return Array.isArray(itens) ? itens : [];
 }
 
-/** Lê Acompanhamento_PCA e Concluido_cancelado da planilha do PCA atual (somente leitura). */
-function lerPlanilhaPca() {
+/** Lê abas da planilha do PCA atual (SOMENTE LEITURA) → { nome: { cabecalho, linhas } }. */
+function lerAbasPca(nomes) {
   var id = PropertiesService.getScriptProperties().getProperty(PROP_PCA_PLANILHA) || PCA_PLANILHA_ID_PADRAO;
   var ss = SpreadsheetApp.openById(id);
-  var abas = [];
-  ABAS_PCA.forEach(function (nome) {
+  var abas = {};
+  nomes.forEach(function (nome) {
     var aba = ss.getSheetByName(nome);
     if (!aba || aba.getLastRow() < 1) return;
     var valores = aba.getRange(1, 1, aba.getLastRow(), aba.getLastColumn()).getDisplayValues();
-    abas.push({ cabecalho: valores[0], linhas: valores.slice(1) });
+    abas[nome] = { cabecalho: valores[0], linhas: valores.slice(1) };
   });
-  if (!abas.length) throw new Error('abas do PCA não encontradas');
-  return indexarPca(abas);
+  return abas;
+}
+
+var ABAS_APOIO_PCA = ['Modalidades', 'Integrantes', 'Unidades'];
+
+/** Ponte (status etc. por PGC) + listas de opções, numa leitura só. */
+function lerPlanilhaPca(agora) {
+  var abas = lerAbasPca(ABAS_PCA.concat(ABAS_APOIO_PCA));
+  var principais = ABAS_PCA.map(function (n) { return abas[n]; }).filter(Boolean);
+  if (!principais.length) throw new Error('abas do PCA não encontradas');
+  return { ponte: indexarPca(principais), opcoes: opcoesDoPca(abas, agora) };
+}
+
+/** Grava as listas de opções só se mudaram (evita os aparelhos baixarem à toa). */
+function gravarOpcoesSeMudaram(planilha, opcoes, agora) {
+  var atuais = {};
+  lerRegistros(planilha, 'opcoes').forEach(function (o) { atuais[o.id] = JSON.stringify(o.valores); });
+  var mudaram = opcoes.filter(function (o) { return atuais[o.id] !== JSON.stringify(o.valores); });
+  gravarRegistros(planilha, 'opcoes', mudaram, agora);
+}
+
+/**
+ * MODO DE TESTE — Ajustes → "Copiar dados do PCA": (re)cria a ficha de TODAS as contratações a partir da
+ * planilha do PCA atual (status, modalidade, integrante titular, UD, processos, valores; prioridade pela
+ * Portaria 811). Substitui o que estiver nas fichas. Regras em fichas_nucleo.js.
+ */
+function copiarDadosPca(planilha) {
+  if (!MODO_TESTE_PNCP) throw new Error('A cópia do PCA só é permitida no modo de teste.');
+  var agora = new Date().toISOString();
+  var contratacoes = lerRegistros(planilha, 'contratacoes');
+  if (!contratacoes.length) throw new Error('Sincronize com o PNCP antes de copiar os dados do PCA.');
+  var abas = lerAbasPca(ABAS_PCA.concat(ABAS_APOIO_PCA));
+  var principais = ABAS_PCA.map(function (n) { return abas[n]; }).filter(Boolean);
+  if (!principais.length) throw new Error('abas do PCA não encontradas');
+  var fichas = fichasDoPca(contratacoes, indexarFichasPca(principais), agora);
+  gravarRegistros(planilha, 'fichas', fichas, agora);
+  gravarOpcoesSeMudaram(planilha, opcoesDoPca(abas, agora), agora);
+  var classificadas = fichas.filter(function (f) { return f.prioridade > 0; }).length;
+  return { fichas: fichas.length, classificadas: classificadas };
 }
 
 /** Todos os registros de uma entidade (lidos da aba). */
+/** Aba da entidade; se ainda não existir (entidade nova), é criada. */
+function abaDaEntidade(planilha, entidade) {
+  return planilha.getSheetByName(ESQUEMA[entidade].aba) || prepararAba(planilha, ESQUEMA[entidade].aba, cabecalho(entidade));
+}
+
 function lerRegistros(planilha, entidade) {
-  var aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
-  if (!aba) throw new Error('Aba ' + ESQUEMA[entidade].aba + ' não existe — execute configurar() de novo.');
+  var aba = abaDaEntidade(planilha, entidade);
   var n = aba.getLastRow() - 1;
   if (n < 1) return [];
   var colunas = cabecalho(entidade).length;
@@ -177,7 +220,7 @@ function lerRegistros(planilha, entidade) {
  */
 function gravarRegistros(planilha, entidade, registros, agora) {
   if (!registros || !registros.length) return;
-  var aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
+  var aba = abaDaEntidade(planilha, entidade);
   var colunas = cabecalho(entidade).length;
   var n = aba.getLastRow() - 1;
   var linhas = n > 0 ? aba.getRange(2, 1, n, colunas).getDisplayValues() : [];

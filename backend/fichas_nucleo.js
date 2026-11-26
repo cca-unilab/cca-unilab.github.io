@@ -1,0 +1,146 @@
+// Cópia (opcional, modo de teste) dos dados de trabalho do PCA atual para as fichas do sistema novo,
+// e leitura das listas de opções. JavaScript puro — roda no Apps Script e nos testes do app.
+// Regras: ESPECIFICACAO.md, seção 5B ("Convivência com o sistema atual").
+
+/** Portaria 811 → prioridade (1 Altíssima … 5 Baixíssima). Pesos 5, 3 e 1 (decidido 26/11/2026). */
+var PRIORIDADE_POR_PESO_811 = { 5: 1, 3: 3, 1: 5 };
+
+/** "TED/Serviços Contínuos (5)" → 1 · "Acadêmico/Expansão (3)" → 3 · "Demais demandas (1)" → 5 · vazio → 0. */
+function prioridadeDaPortaria811(texto) {
+  var m = String(texto || '').match(/\((\d)\)\s*$/);
+  return m ? PRIORIDADE_POR_PESO_811[Number(m[1])] || 0 : 0;
+}
+
+/** "1.234,56", "1234.56" ou número → número (0 se vazio ou inválido). */
+function numeroBR(valor) {
+  if (typeof valor === 'number') return valor;
+  var t = String(valor || '').replace(/[R$\s]/g, '');
+  if (!t) return 0;
+  if (t.indexOf(',') !== -1) t = t.replace(/\./g, '').replace(',', '.');
+  var n = Number(t);
+  return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+}
+
+/** Abas do PCA ([{cabecalho, linhas}]) → mapa PGC → dados da ficha (colunas pelo NOME). */
+function indexarFichasPca(abas) {
+  var mapa = {};
+  (abas || []).forEach(function (aba) {
+    var cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
+    var iPgc = cab.indexOf('PGC');
+    if (iPgc === -1) return;
+    var pegar = function (linha, nome) {
+      var i = cab.indexOf(nome);
+      return i === -1 || linha[i] === null || linha[i] === undefined ? '' : String(linha[i]).trim();
+    };
+    (aba.linhas || []).forEach(function (linha) {
+      var pgc = String(linha[iPgc] || '').trim();
+      if (!pgc || mapa[pgc]) return;
+      mapa[pgc] = {
+        status: pegar(linha, 'Status'),
+        modalidade: pegar(linha, 'Modalidade'),
+        integrante_titular: pegar(linha, 'Integrante administrativo do planejamento'),
+        ud: pegar(linha, 'UD Centralizadora'),
+        processo_origem: pegar(linha, 'Processo de Origem da Demanda'),
+        processo_contratacao: pegar(linha, 'Processo de Contratação'),
+        valor_pesquisa: numeroBR(pegar(linha, 'Valor de pesquisa')),
+        valor_homologado: numeroBR(pegar(linha, 'Valor homologado')),
+        prioridade: prioridadeDaPortaria811(pegar(linha, 'Portaria 811')),
+        gut: numeroBR(pegar(linha, 'GUT (Grau de Prioridade)')),
+      };
+    });
+  });
+  return mapa;
+}
+
+function numeroDoPgc(pgc) {
+  var n = parseInt(String(pgc).split('/')[0], 10);
+  return isNaN(n) ? 0 : n;
+}
+
+/**
+ * Uma ficha para CADA contratação (as que não estão no PCA ficam vazias e não classificadas).
+ * Ordem de processamento por ano: prioridade, depois maior GUT, depois número da contratação.
+ */
+function fichasDoPca(contratacoes, mapaPca, agora) {
+  var fichas = (contratacoes || []).map(function (c) {
+    var p = mapaPca[c.pgc] || {};
+    return {
+      id: c.id,
+      ano: Number(c.ano),
+      prioridade: p.prioridade || 0,
+      ordem: 0,
+      status: p.status || '0 - Sem processo',
+      modalidade: p.modalidade || '',
+      integrante_titular: p.integrante_titular || '',
+      integrante_suplente: '',
+      ud: p.ud || '',
+      processo_origem: p.processo_origem || '',
+      processo_contratacao: p.processo_contratacao || '',
+      valor_pesquisa: p.valor_pesquisa || 0,
+      valor_homologado: p.valor_homologado || 0,
+      criado_em: agora,
+      atualizado_em: agora,
+      _gut: p.gut || 0,
+      _numero: numeroDoPgc(c.pgc),
+    };
+  });
+
+  var porAno = {};
+  fichas.forEach(function (f) { (porAno[f.ano] = porAno[f.ano] || []).push(f); });
+  Object.keys(porAno).forEach(function (ano) {
+    porAno[ano]
+      .filter(function (f) { return f.prioridade > 0; })
+      .sort(function (a, b) { return a.prioridade - b.prioridade || b._gut - a._gut || a._numero - b._numero; })
+      .forEach(function (f, i) { f.ordem = i + 1; });
+  });
+
+  return fichas.map(function (f) {
+    delete f._gut;
+    delete f._numero;
+    return f;
+  });
+}
+
+/** Coluna de uma aba de apoio do PCA → lista de textos distintos, sem vazios. */
+function colunaDistinta(aba, nomeColuna, filtro) {
+  if (!aba) return [];
+  var cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
+  var i = cab.indexOf(nomeColuna);
+  if (i === -1) return [];
+  var vistos = {};
+  var lista = [];
+  (aba.linhas || []).forEach(function (linha) {
+    if (filtro && !filtro(linha, cab)) return;
+    var v = String(linha[i] || '').trim();
+    if (v && !vistos[v]) {
+      vistos[v] = true;
+      lista.push(v);
+    }
+  });
+  return lista;
+}
+
+/** Abas de apoio do PCA → registros da entidade "opcoes" (mesmas regras do sistema atual). */
+function opcoesDoPca(apoio, agora) {
+  var integranteElegivel = function (linha, cab) {
+    var iPerfil = cab.indexOf('Perfil');
+    if (iPerfil === -1) return true;
+    return ['Planejamento', 'Todos'].indexOf(String(linha[iPerfil] || '').trim()) !== -1;
+  };
+  var reg = function (id, valores) { return { id: id, valores: valores, criado_em: agora, atualizado_em: agora }; };
+  return [
+    reg('modalidades', colunaDistinta(apoio.Modalidades, 'Nome da Modalidade')),
+    reg('integrantes', colunaDistinta(apoio.Integrantes, 'Vocativo', integranteElegivel)),
+    reg('unidades', colunaDistinta(apoio.Unidades, 'Nome da Unidade')),
+  ];
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    prioridadeDaPortaria811: prioridadeDaPortaria811,
+    numeroBR: numeroBR,
+    indexarFichasPca: indexarFichasPca,
+    fichasDoPca: fichasDoPca,
+    opcoesDoPca: opcoesDoPca,
+  };
+}

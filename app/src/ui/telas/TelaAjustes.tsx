@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Config, Tema } from '../../dominio/tipos';
 import { lerInterno, salvarConfig } from '../../dados/repositorio';
 import { useConfig, useConsulta } from '../../dados/ganchos';
-import { baixarTudo, conectar, desconectar, ErroApi, sincronizar, zerarDadosPncp } from '../../sync/motor';
+import { baixarTudo, conectar, copiarDadosPca, desconectar, ErroApi, sincronizar, zerarDadosPncp } from '../../sync/motor';
 import { APP } from '../../app.config';
 import { descreverUltimaSync, ROTULO_STATUS, useSync } from '../../sync/ganchos';
 import { useEstado } from '../estado';
@@ -51,6 +51,26 @@ function CartaoTestePncp() {
     }
   }
 
+  async function aoCopiar() {
+    const r = await perguntar(
+      'Copiar os dados do PCA atual?',
+      [{ valor: 'sim', rotulo: 'Copiar', estilo: 'primario' }],
+      'Cria a ficha de cada demanda com status, modalidade, integrante (titular), UD, processos e valores da planilha do PCA atual. ' +
+        'A prioridade vem da Portaria 811: (5) vira Altíssima, (3) vira Média e (1) vira Baixíssima. ' +
+        'SUBSTITUI o que foi registrado na tela Demandas. A planilha do PCA não é alterada.',
+    );
+    if (!r) return;
+    setOcupado(true);
+    try {
+      const c = await copiarDadosPca();
+      avisar({ texto: `${c.fichas} fichas copiadas do PCA (${c.classificadas} já classificadas)` });
+    } catch (e) {
+      avisar({ texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   return (
     <section class="cartao">
       <h2>Testes da importação (PNCP)</h2>
@@ -58,9 +78,14 @@ function CartaoTestePncp() {
         Modo de teste ligado: a busca automática diária está pausada e é possível recomeçar a importação do zero.
       </p>
       <div style={{ marginTop: '14px' }}>
-        <button class="botao perigo" onClick={aoZerar} disabled={ocupado}>
-          {ocupado ? 'Apagando…' : 'Apagar dados importados'}
-        </button>
+        <div class="linha">
+          <button class="botao" onClick={aoCopiar} disabled={ocupado}>
+            Copiar dados do PCA
+          </button>
+          <button class="botao perigo" onClick={aoZerar} disabled={ocupado}>
+            {ocupado ? 'Aguarde…' : 'Apagar dados importados'}
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -82,8 +82,36 @@ export interface Sincronizacao extends Registro {
   detalhes: string;
 }
 
+/* ---------------- Tela da Coordenação: ficha da contratação (ESPECIFICACAO.md, seção 5B) ----------------
+   Dados de trabalho da CCA. id = código da contratação no PNCP. O app grava; o backend só grava na
+   cópia do PCA (modo de teste). Campos iguais ao ESQUEMA "fichas" de backend/nucleo.js. */
+
+/** 0 = não classificada · 1 Altíssima · 2 Alta · 3 Média · 4 Baixa · 5 Baixíssima. */
+export type Prioridade = 0 | 1 | 2 | 3 | 4 | 5;
+
+export interface Ficha extends Registro {
+  ano: number;
+  prioridade: Prioridade;
+  /** Ordem de processamento no ano (1, 2, 3…); 0 = sem ordem (não classificada). */
+  ordem: number;
+  status: string; // mesmos textos do sistema PCA ("0 - Sem processo"…)
+  modalidade: string;
+  integrante_titular: string;
+  integrante_suplente: string;
+  ud: string;
+  processo_origem: string;
+  processo_contratacao: string;
+  valor_pesquisa: number; // 0 = não informado
+  valor_homologado: number; // 0 = não informado
+}
+
+/** Listas de opções lidas do PCA atual: id "modalidades" | "integrantes" | "unidades". */
+export interface Opcoes extends Registro {
+  valores: string[];
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */

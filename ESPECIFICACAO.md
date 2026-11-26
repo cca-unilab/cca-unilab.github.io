@@ -243,6 +243,14 @@ _A tela "Plano" (lista por número, sem segmentos) continua como visão de consu
 - Tudo o que se registra no sistema novo vai para a **planilha própria** ("Sistema CCA - dados"), na
   *ficha da contratação* (separada do espelho do PNCP). Para testar com dados reais, a ficha começa
   com uma **cópia** do que está no PCA (status, UD, integrante, processos, modalidade, valores).
+  - A cópia é **opcional** (botão em Ajustes, só no modo de teste) e pode ser refeita.
+  - **Prioridade a partir da Portaria 811** (decidido 26/11/2026): TED/Serviços Contínuos (5) →
+    **Altíssima**; Acadêmico/Expansão (3) → **Média**; Demais demandas (1) → **Baixíssima**; sem
+    Portaria 811 → **Não classificada**. A ordem inicial segue a prioridade; dentro do mesmo nível,
+    a maior nota GUT primeiro e, empatando, o número da contratação.
+  - Integrante do PCA vira o **titular**; o suplente começa vazio.
+  - As listas de **modalidades, integrantes e UDs** são lidas das abas do PCA atual (`Modalidades`,
+    `Integrantes` — só perfis Planejamento/Todos, pelo Vocativo —, `Unidades`).
 
 ### Campos da ficha (quem altera)
 | Campo | Quem altera |

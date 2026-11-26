@@ -54,6 +54,22 @@ var ESQUEMA = {
       ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // ---- Tela da Coordenação: dados de trabalho da CCA (o app grava). id = código da contratação. ----
+  fichas: {
+    aba: 'Fichas',
+    campos: [
+      ['id', 's'], ['ano', 'n'], ['prioridade', 'n'], ['ordem', 'n'], ['status', 's'], ['modalidade', 's'],
+      ['integrante_titular', 's'], ['integrante_suplente', 's'], ['ud', 's'], ['processo_origem', 's'],
+      ['processo_contratacao', 's'], ['valor_pesquisa', 'n'], ['valor_homologado', 'n'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  // Listas de opções lidas do PCA atual (modalidades, integrantes, unidades). Só o servidor grava.
+  opcoes: {
+    aba: 'Opcoes',
+    somenteServidor: true,
+    campos: [['id', 's'], ['valores', 'j'], ['criado_em', 's'], ['atualizado_em', 's']],
+  },
 };
 
 var COLUNA_RECEBIDO = '_recebido_em';

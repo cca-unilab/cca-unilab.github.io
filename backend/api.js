@@ -25,6 +25,9 @@ function doPost(e) {
         if (req.acao === 'sincronizar_pncp') {
           // Botão "Sincronizar agora" (pncp.js). O app baixa o resultado na sincronização seguinte.
           resposta = { ok: true, pncp: sincronizarPncp(planilha, 'manual') };
+        } else if (req.acao === 'copiar_pca') {
+          // Ajustes → "Copiar dados do PCA" (só no modo de teste)
+          resposta = { ok: true, copia: copiarDadosPca(planilha) };
         } else if (req.acao === 'zerar_pncp') {
           // Ajustes → "Apagar dados importados" (só no modo de teste)
           zerarDadosPncp(planilha);
@@ -59,7 +62,8 @@ function tabelasDaPlanilha(planilha) {
   var tabelas = {};
   Object.keys(ESQUEMA).forEach(function (entidade) {
     var aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
-    if (!aba) throw new Error('Aba ' + ESQUEMA[entidade].aba + ' não existe — execute configurar() de novo.');
+    // Entidade nova: cria a aba sozinha (sem precisar rodar configurar() de novo)
+    if (!aba) aba = prepararAba(planilha, ESQUEMA[entidade].aba, cabecalho(entidade));
     var colunas = cabecalho(entidade).length;
     var cache = null;
     var ler = function () {

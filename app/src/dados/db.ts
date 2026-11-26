@@ -3,7 +3,7 @@
 // ► Nova entidade? Acrescente a loja em AppDB e crie-a num bloco `if (versaoAntiga < N)`,
 //   aumentando VERSAO. Nunca altere blocos antigos (os aparelhos já instalados dependem deles).
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Contratacao, EventoHistorico, Item, ItemFila, ItemPncp, Sincronizacao } from '../dominio/tipos';
+import type { Contratacao, EventoHistorico, Ficha, Item, ItemFila, ItemPncp, Opcoes, Sincronizacao } from '../dominio/tipos';
 
 export interface AppDB extends DBSchema {
   itens: { key: string; value: Item };
@@ -11,6 +11,8 @@ export interface AppDB extends DBSchema {
   pncp_itens: { key: string; value: ItemPncp };
   historico: { key: string; value: EventoHistorico };
   sincronizacoes: { key: string; value: Sincronizacao };
+  fichas: { key: string; value: Ficha };
+  opcoes: { key: string; value: Opcoes };
   fila_sync: { key: string; value: ItemFila; indexes: { registro_id: string } };
   config: { key: string; value: { chave: string; valor: unknown } };
 }
@@ -19,7 +21,7 @@ export interface AppDB extends DBSchema {
 // mesmo IndexedDB — com nomes iguais, um app leria/apagaria os dados do outro.
 // O criar-projeto.ps1 troca 'app' pelo nome da pasta do projeto. Nunca mude depois de publicado.
 export const NOME_BANCO = 'sistema cca';
-const VERSAO = 2;
+const VERSAO = 3;
 
 let conexao: Promise<IDBPDatabase<AppDB>> | null = null;
 
@@ -38,7 +40,12 @@ export function abrirBanco(): Promise<IDBPDatabase<AppDB>> {
         db.createObjectStore('historico', { keyPath: 'id' });
         db.createObjectStore('sincronizacoes', { keyPath: 'id' });
       }
-      // if (versaoAntiga < 3) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
+      if (versaoAntiga < 3) {
+        // Tela da Coordenação — fichas das contratações e listas de opções
+        db.createObjectStore('fichas', { keyPath: 'id' });
+        db.createObjectStore('opcoes', { keyPath: 'id' });
+      }
+      // if (versaoAntiga < 4) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
     },
   });
   return conexao;

@@ -8,14 +8,17 @@ import { Dialogo } from './componentes/Dialogo';
 import { ProvedorEstado, useEstado, type Painel } from './estado';
 import { TelaInicio } from './telas/TelaInicio';
 import { TelaPlano } from './telas/TelaPlano';
+import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { PainelContratacao } from './paineis/PainelContratacao';
+import { PainelDemanda } from './paineis/PainelDemanda';
 import { buscar } from '../dados/repositorio';
 import { useConsulta } from '../dados/ganchos';
 
 /** ► Nova tela: acrescente aqui (e em TELAS/MENU, em rotas.ts). */
 const TELA: Record<Tela, () => JSX.Element> = {
   inicio: TelaInicio,
+  demandas: TelaDemandas,
   plano: TelaPlano,
   config: TelaAjustes,
 };
@@ -30,6 +33,8 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
   switch (painel.tipo) {
     case 'contratacao':
       return <PainelContratacao id={painel.id} />;
+    case 'demanda':
+      return <PainelDemanda id={painel.id} />;
   }
 }
 
