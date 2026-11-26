@@ -112,7 +112,7 @@ export function TelaDemandas() {
                 const lista = secoes[s.id];
                 const aberta = estaAberta(s);
                 return (
-                  <section key={s.id} class={`secao-demandas s-${s.id}`}>
+                  <section key={s.id} class={`secao-demandas s-${s.id}`} data-aberta={aberta}>
                     <button
                       class="secao-topo"
                       aria-expanded={aberta}
