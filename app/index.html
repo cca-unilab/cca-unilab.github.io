@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#3b0304" />
+    
+    <script>
+      // Tema escolhido em Ajustes (cópia rápida do valor salvo no aparelho), aplicado antes de desenhar.
+      // Mesma chave de chaveTema() em src/ui/tema.ts (uma por app, pela 1ª pasta do endereço).
+      try { var t = localStorage.getItem('tema:' + location.pathname.split('/')[1]); if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t; } catch (e) {}
+    </script>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>Sistema CCA</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

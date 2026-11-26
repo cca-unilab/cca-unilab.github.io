@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícone PADRÃO da base (neutro). Cada app deve ganhar o seu: ver "Ícone do app" no DESIGN.md.
+       O criar-projeto.ps1 troca a cor #3b0304 pela cor principal escolhida. -->
+  <rect width="512" height="512" rx="112" fill="#3b0304"/>
+  <rect x="132" y="132" width="108" height="108" rx="28" fill="#ffffff"/>
+  <rect x="272" y="132" width="108" height="108" rx="28" fill="#ffffff" opacity="0.75"/>
+  <rect x="132" y="272" width="108" height="108" rx="28" fill="#ffffff" opacity="0.75"/>
+  <rect x="272" y="272" width="108" height="108" rx="28" fill="#ffffff"/>
+</svg>

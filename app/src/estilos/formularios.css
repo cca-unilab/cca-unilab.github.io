@@ -1,0 +1,265 @@
+/* ============ Formulários (painel lateral) ============ */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  user-select: text;
+}
+
+.campo {
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie-2);
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  min-height: var(--toque);
+  padding: 10px 14px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.12s;
+}
+.campo:focus { border-color: var(--primaria); background: var(--superficie); }
+.campo::placeholder { color: var(--texto-2); opacity: 0.8; }
+textarea.campo { resize: vertical; min-height: 80px; }
+select.campo { width: auto; padding-right: 32px; }
+input[type='date'].campo,
+input[type='time'].campo { width: auto; }
+.campo-curto { width: 76px !important; text-align: center; }
+.campo-titulo { font-size: 20px; font-weight: 600; }
+
+fieldset { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--texto-2);
+}
+
+.linha { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+/* ---- Segmentado ---- */
+.segmentado {
+  display: flex;
+  background: var(--superficie-2);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+.segmentado button {
+  flex: 1;
+  min-height: 42px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--texto-2);
+}
+.segmentado button[aria-checked='true'] {
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+.segmentado.pequeno button { font-size: 14px; }
+.prioridades .p-alta[aria-checked='true'] { color: var(--perigo); }
+.prioridades .p-media[aria-checked='true'] { color: var(--aviso); }
+.prioridades .p-baixa[aria-checked='true'] { color: var(--primaria); }
+
+/* ---- Chips ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--borda);
+  font-size: 15px;
+  font-weight: 550;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--primaria);
+  background: var(--primaria-suave);
+  color: var(--primaria);
+}
+.bolinha { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.bolinha.grande { width: 16px; height: 16px; }
+
+/* ---- Cores ---- */
+.cores { display: flex; flex-wrap: wrap; gap: 12px; }
+.cor {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+}
+.cor[aria-pressed='true'] { outline-color: var(--texto); }
+
+/* ---- Recorrência ---- */
+.recorrencia { display: flex; flex-direction: column; gap: 12px; }
+.recorrencia .segmentado button { font-size: 14px; }
+.recorrencia-detalhes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--borda);
+}
+.dias-semana { display: flex; gap: 6px; }
+.dias-semana button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-weight: 650;
+  background: var(--superficie-2);
+  color: var(--texto-2);
+}
+.dias-semana button[aria-pressed='true'] { background: var(--primaria); color: var(--primaria-texto); }
+.resumo { margin: 0; color: var(--primaria); font-weight: 550; }
+
+/* ---- Interruptor ---- */
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--toque);
+  cursor: pointer;
+}
+.interruptor input {
+  appearance: none;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--borda);
+  position: relative;
+  transition: background 0.15s;
+  cursor: pointer;
+}
+.interruptor input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.interruptor input:checked { background: var(--primaria); }
+.interruptor input:checked::after { transform: translateX(22px); }
+.interruptor small { color: var(--texto-2); }
+
+/* ---- Erros, dicas e ações ---- */
+.erros {
+  margin: 0;
+  padding: 12px 16px 12px 32px;
+  border-radius: 12px;
+  background: var(--perigo-suave);
+  color: var(--perigo);
+  font-weight: 550;
+}
+p.erros { padding-left: 16px; }
+.alerta {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--aviso) 16%, transparent);
+  color: var(--texto);
+  font-size: 15px;
+}
+.dica { margin: 0; color: var(--texto-2); font-size: 15px; }
+
+/* Botões sempre visíveis no rodapé do painel, mesmo com o formulário rolado */
+.acoes-form {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 -22px;
+  padding: 12px 22px calc(14px + env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+}
+.acoes-form .primario { flex: 1; }
+.botao.perigo { color: var(--perigo); background: var(--perigo-suave); }
+
+.link {
+  display: block;
+  margin: 12px auto 0;
+  min-height: 40px;
+  color: var(--primaria);
+  font-weight: 600;
+}
+
+/* ---- Seletor de horário próprio (substitui o diálogo do sistema) ---- */
+.campo-hora { display: contents; }
+.campo-hora.aberto { display: block; flex-basis: 100%; }
+.campo-hora-botao {
+  width: auto;
+  min-width: 118px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.campo-hora.aberto .campo-hora-botao { border-color: var(--primaria); background: var(--superficie); }
+.seletor-hora {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--primaria);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+.seletor-hora-topo { display: flex; gap: 8px; }
+.seletor-hora-topo .campo { flex: 1; font-variant-numeric: tabular-nums; }
+.seletor-hora-topo .campo.invalido { border-color: var(--perigo); }
+.seletor-rotulo { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-2); }
+.grade-horas-sel,
+.grade-minutos-sel {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.grade-horas-sel button,
+.grade-minutos-sel button {
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--superficie-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.grade-horas-sel button[aria-pressed='true'],
+.grade-minutos-sel button[aria-pressed='true'] { background: var(--primaria); color: var(--primaria-texto); }
+
+/* ---- Janelas (diálogo de confirmação do Dialogo.tsx e listas em janela) ---- */
+.dialogo-veu {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(10, 15, 25, 0.45);
+  animation: dialogo-aparecer 0.15s ease-out;
+}
+.dialogo {
+  width: min(440px, 100%); max-height: calc(100dvh - 32px);
+  display: flex; flex-direction: column; gap: 14px; padding: 22px;
+  border-radius: var(--raio); background: var(--superficie); color: var(--texto); box-shadow: var(--sombra);
+}
+.dialogo h2 { margin: 0; font-size: 19px; }
+.dialogo p { margin: 0; color: var(--texto-2); }
+.dialogo-opcoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dialogo.largo { width: min(560px, 100%); }
+.dialogo-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@keyframes dialogo-aparecer { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dialogo-veu { animation: none; } }
