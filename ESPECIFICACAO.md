@@ -233,6 +233,69 @@ Objetivo: os dois sistemas falam a mesma língua, para conviverem e para a migra
 
 ---
 
+## 5B. Tela da Coordenação — Demandas 🟡
+
+_Decidido em 26/11/2026 (esboço aprovado). Usuários: Coordenador, Substituto e Administrador — veem e alteram._
+_A tela "Plano" (lista por número, sem segmentos) continua como visão de consulta._
+
+### Convivência com o sistema atual
+- **O sistema PCA atual continua oficial** até a migração. A planilha dele nunca é alterada.
+- Tudo o que se registra no sistema novo vai para a **planilha própria** ("Sistema CCA - dados"), na
+  *ficha da contratação* (separada do espelho do PNCP). Para testar com dados reais, a ficha começa
+  com uma **cópia** do que está no PCA (status, UD, integrante, processos, modalidade, valores).
+
+### Campos da ficha (quem altera)
+| Campo | Quem altera |
+|---|---|
+| Classificação de prioridade (substitui a Portaria 811) | Coordenação |
+| Ordem de processamento (substitui a Data Estimada) | Coordenação |
+| Status | Coordenação |
+| Modalidade | Coordenação |
+| Integrante administrativo **titular** e **suplente** | Coordenação |
+| UD Centralizadora, Processo de origem, Processo de contratação | Coordenação |
+| Valor de pesquisa | DAPC (e Coordenação) |
+| Valor homologado | DILIC/SAD (e Coordenação) |
+| Objeto, Categoria, Valor estimado, Previsão de início | **Ninguém** — vêm do PNCP (corrigir lá) |
+
+Saem: **GUT**, **Data Estimada**, **Observações**.
+
+### Classificação de prioridade
+1. Altíssima · 2. Alta · 3. Média · 4. Baixa · 5. Baixíssima
+
+### Ordem de processamento
+- Número em sequência = **a ordem em que as demandas serão executadas**, dado conforme a prioridade.
+- Demanda recém-classificada entra **no fim do seu nível** (ex.: nova "Alta" vira a última das Altas;
+  as seguintes andam uma posição).
+- O coordenador muda a ordem **digitando o novo número**; as demais se ajustam sozinhas.
+- Se a mudança puser a demanda no meio de outro nível (ex.: uma Baixa entre as Altas), o sistema
+  **avisa que a classificação vai mudar e a altera automaticamente**.
+- Se ficar complexo demais na lista, criar uma **tela só para a ordem**. Há cenários a verificar.
+
+### Seções (nesta ordem)
+| Seção | Status | Aberta? |
+|---|---|---|
+| Não classificadas | sem prioridade (substitui o bloco "Requerem atenção imediata") | aberta |
+| Não iniciadas | 0 - Sem processo | aberta |
+| Em andamento | 1, 2, 3 | aberta |
+| Suspensas | 5 - Suspenso | fechada |
+| Concluídas | 4 - Concluído (substitui a tela Concluídas/Canceladas) | fechada |
+| Canceladas | 6 - Cancelado | fechada |
+- Dentro de cada seção: pela ordem de processamento.
+- **Toda seção aparece sempre**; se estiver **vazia, aparece fechada** (qualquer seção, até Em andamento).
+
+### Edição
+- Tocar na linha abre o **painel lateral** com todos os campos editáveis.
+- Na própria linha mudam direto só a **prioridade** e a **ordem**.
+
+### Anos
+- **Cada ano é visto separadamente**; um botão permite ver anos anteriores.
+- **Virada de ano** (a construir depois): as demandas não finalizadas do ano anterior precisam ser
+  **migradas no PGC** (recebem novo número no ano seguinte; ex.: 105/2026 → 57/2027) ou são
+  consideradas **não continuadas**. O sistema avisa e pede a decisão; migrar exige **relacionar** a
+  demanda antiga com uma demanda do ano seguinte no PNCP.
+
+---
+
 ## 6. Telas por perfil ⬜
 
 ---
