@@ -1,9 +1,9 @@
 // Tela Ajustes: conexão com o Google, preferências e informações do aparelho.
 import { useEffect, useState } from 'preact/hooks';
 import type { Config, Tema } from '../../dominio/tipos';
-import { salvarConfig } from '../../dados/repositorio';
-import { useConfig } from '../../dados/ganchos';
-import { baixarTudo, conectar, desconectar, ErroApi, sincronizar } from '../../sync/motor';
+import { lerInterno, salvarConfig } from '../../dados/repositorio';
+import { useConfig, useConsulta } from '../../dados/ganchos';
+import { baixarTudo, conectar, desconectar, ErroApi, sincronizar, zerarDadosPncp } from '../../sync/motor';
 import { APP } from '../../app.config';
 import { descreverUltimaSync, ROTULO_STATUS, useSync } from '../../sync/ganchos';
 import { useEstado } from '../estado';
@@ -17,10 +17,52 @@ export function TelaAjustes() {
       </header>
       <div class="conteudo ajustes">
         <CartaoGoogle />
+        <CartaoTestePncp />
         <CartaoPreferencias />
         <CartaoAparelho />
       </div>
     </>
+  );
+}
+
+/* ---------------- Testes do PNCP (só aparece no modo de teste do backend) ---------------- */
+
+function CartaoTestePncp() {
+  const { avisar, perguntar } = useEstado();
+  const modoTeste = useConsulta(() => lerInterno<boolean>('_modo_teste_pncp'), undefined);
+  const [ocupado, setOcupado] = useState(false);
+  if (!modoTeste) return null;
+
+  async function aoZerar() {
+    const r = await perguntar(
+      'Apagar os dados importados do PNCP?',
+      [{ valor: 'sim', rotulo: 'Apagar e recomeçar', estilo: 'perigo' }],
+      'Apaga as contratações, itens, histórico e o registro de sincronizações — na planilha e em todos os aparelhos. Não mexe na planilha do PCA. Use para testar a importação a partir do zero.',
+    );
+    if (!r) return;
+    setOcupado(true);
+    try {
+      await zerarDadosPncp();
+      avisar({ texto: 'Dados importados apagados. Use “Sincronizar agora” para importar de novo.' });
+    } catch (e) {
+      avisar({ texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <section class="cartao">
+      <h2>Testes da importação (PNCP)</h2>
+      <p class="dica">
+        Modo de teste ligado: a busca automática diária está pausada e é possível recomeçar a importação do zero.
+      </p>
+      <div style={{ marginTop: '14px' }}>
+        <button class="botao perigo" onClick={aoZerar} disabled={ocupado}>
+          {ocupado ? 'Apagando…' : 'Apagar dados importados'}
+        </button>
+      </div>
+    </section>
   );
 }
 

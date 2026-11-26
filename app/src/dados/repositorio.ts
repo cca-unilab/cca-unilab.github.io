@@ -200,6 +200,15 @@ export async function aplicarRemotos(dados: Partial<Record<Entidade, Registro[]>
   return mudancas;
 }
 
+/** Esvazia lojas locais (usado quando os dados importados do PNCP são apagados no servidor). */
+export async function limparEntidades(entidades: readonly Entidade[]) {
+  const db = await abrirBanco();
+  const tx = db.transaction([...entidades], 'readwrite');
+  await Promise.all(entidades.map((e) => tx.objectStore(e).clear()));
+  await tx.done;
+  avisarMudanca();
+}
+
 export async function salvarConfig(parcial: Partial<Config>) {
   const db = await abrirBanco();
   const tx = db.transaction('config', 'readwrite');

@@ -14,13 +14,14 @@ const nucleo = require('../../../backend/nucleo.js');
 const TOKEN = 'segredo';
 let tabelas: Record<string, ReturnType<typeof nucleo.tabelaEmMemoria>>;
 let relogio = 0;
+let geracaoPncp: string | undefined;
 const agoraServidor = () => new Date(Date.UTC(2026, 0, 1, 12, 0, relogio++)).toISOString();
 
 function instalarServidor() {
   tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
     const req = JSON.parse(String(init.body));
-    const corpo = req.token !== TOKEN ? { ok: false, erro: 'Token inválido', codigo: 401 } : nucleo.processar(tabelas, req, agoraServidor());
+    const corpo = req.token !== TOKEN ? { ok: false, erro: 'Token inválido', codigo: 401 } : { ...nucleo.processar(tabelas, req, agoraServidor()), geracao_pncp: geracaoPncp };
     return { ok: true, status: 200, json: async () => corpo } as Response;
   });
 }
@@ -36,6 +37,7 @@ beforeEach(async () => {
     const req = indexedDB.deleteDatabase(NOME_BANCO);
     req.onsuccess = req.onerror = req.onblocked = () => ok();
   });
+  geracaoPncp = undefined;
   instalarServidor();
   await salvarInterno('_conexao', { url: 'https://exemplo/exec', token: TOKEN });
 });
@@ -111,5 +113,27 @@ describe('entidade nova numa versão nova do app', () => {
     await sincronizar();
     expect((await buscar('itens', 'n1'))?.titulo).toBe('Criado antes de o aparelho se atualizar');
     expect(await lerInterno<string[]>('_entidades')).toContain('itens');
+  });
+});
+
+describe('dados importados do PNCP apagados no servidor (modo de teste)', () => {
+  it('o aparelho apaga a cópia dele e baixa de novo', async () => {
+    const contratacao = { id: '158565-1/2026', pgc: '01/2026', ano: 2026, objeto: 'X', categoria: 'TIC', valor_estimado: 1, previsao_inicio: null, qtd_itens: 1, situacao_pncp: 'no_plano', pca_status: '', pca_ud: '', pca_integrante: '', pca_processo: '', pca_modalidade: '', pca_id: '', criado_em: 'T', atualizado_em: 'T' };
+    geracaoPncp = '1';
+    tabelas.contratacoes.anexar(nucleo.registroParaLinha('contratacoes', contratacao, agoraServidor()));
+    await sincronizar();
+    expect(await buscar('contratacoes', contratacao.id)).toBeTruthy();
+
+    // "Apagar dados importados": servidor esvazia a aba e muda a geração
+    tabelas.contratacoes.linhas().length = 0;
+    geracaoPncp = '2';
+    await sincronizar();
+    expect(await buscar('contratacoes', contratacao.id)).toBeUndefined();
+    expect(await lerInterno('_geracao_pncp')).toBe('2');
+
+    // Nova importação chega normalmente depois
+    tabelas.contratacoes.anexar(nucleo.registroParaLinha('contratacoes', { ...contratacao, objeto: 'Y' }, agoraServidor()));
+    await sincronizar();
+    expect((await buscar('contratacoes', contratacao.id))?.objeto).toBe('Y');
   });
 });

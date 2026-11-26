@@ -12,8 +12,34 @@ var PCA_PLANILHA_ID_PADRAO = '1C-LyrAICVXW48MF0kHt7bdQmvfSDpYCn-IW8-QXzGDA';
 var PROP_PCA_PLANILHA = 'PCA_PLANILHA_ID';
 var ABAS_PCA = ['Acompanhamento_PCA', 'Concluido_cancelado'];
 
+/** Busca automática diária. PAUSADA durante os testes da Etapa 1 (pedido em 26/11/2026): mude para true para religar. */
+var BUSCA_DIARIA_ATIVA = false;
+
+/** Modo de teste: permite apagar os dados importados pelo app (Ajustes). Desligar ao terminar os testes. */
+var MODO_TESTE_PNCP = true;
+
+var ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'];
+var PROP_GERACAO_PNCP = 'PNCP_GERACAO';
+
+/** Muda a cada "apagar dados importados"; o app compara e limpa a cópia dele quando muda. */
+function geracaoPncp() {
+  return PropertiesService.getScriptProperties().getProperty(PROP_GERACAO_PNCP) || '1';
+}
+
+/** Apaga SÓ os dados importados do PNCP (as 4 abas do Módulo 1) para recomeçar do zero. */
+function zerarDadosPncp(planilha) {
+  if (!MODO_TESTE_PNCP) throw new Error('Apagar os dados importados só é permitido no modo de teste.');
+  ENTIDADES_PNCP.forEach(function (entidade) {
+    var aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
+    var n = aba ? aba.getLastRow() - 1 : 0;
+    if (n > 0) aba.getRange(2, 1, n, aba.getLastColumn()).clearContent();
+  });
+  PropertiesService.getScriptProperties().setProperty(PROP_GERACAO_PNCP, String(Number(geracaoPncp()) + 1));
+}
+
 /** Chamado pelo gatilho diário. */
 function sincronizarPncpAgendado() {
+  if (!BUSCA_DIARIA_ATIVA) return;
   var trava = LockService.getScriptLock();
   trava.waitLock(60000);
   try {

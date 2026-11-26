@@ -86,6 +86,9 @@ export interface Sincronizacao extends Registro {
 export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
+/** Entidades que só o backend grava (dados importados do PNCP). */
+export const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const satisfies readonly Entidade[];
+
 /* ---------------- Infraestrutura ---------------- */
 
 export interface ItemFila {

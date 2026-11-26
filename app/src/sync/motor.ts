@@ -4,12 +4,13 @@
 //   1) envia um lote da fila local (até 50 alterações);
 //   2) recebe tudo o que o servidor recebeu depois do último cursor (de qualquer aparelho).
 import type { Entidade, ItemFila, Registro } from '../dominio/tipos';
-import { ENTIDADES } from '../dominio/tipos';
+import { ENTIDADES, ENTIDADES_PNCP } from '../dominio/tipos';
 import {
   aoGravarLocal,
   aplicarRemotos,
   confirmarEnvio,
   lerInterno,
+  limparEntidades,
   listarFila,
   registrarFalhas,
   salvarInterno,
@@ -95,6 +96,9 @@ interface RespostaSync {
   cursor?: string;
   planilha?: string;
   versao?: number;
+  /** Muda quando os dados importados do PNCP são apagados no servidor (modo de teste). */
+  geracao_pncp?: string;
+  modo_teste_pncp?: boolean;
 }
 
 const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -208,6 +212,30 @@ export async function sincronizarPncpAgora(): Promise<ResultadoPncp> {
   return r.pncp ?? { resultado: 'erro', resumo: 'O servidor não devolveu o resultado', detalhes: '' };
 }
 
+/** Ajustes → "Apagar dados importados" (só no modo de teste): apaga na planilha e neste aparelho. */
+export async function zerarDadosPncp(): Promise<void> {
+  const conexao = await lerInterno<Conexao>('_conexao');
+  if (!conexao) throw new ErroApi('Conecte o app à planilha em Ajustes primeiro.');
+  await chamar(conexao, { acao: 'zerar_pncp' });
+  await sincronizar();
+}
+
+/**
+ * Se os dados importados foram apagados no servidor (geração mudou), apaga a cópia deste aparelho
+ * e baixa tudo de novo. Devolve true quando é preciso repetir o ciclo.
+ */
+async function conferirGeracaoPncp(r: RespostaSync): Promise<boolean> {
+  if (r.modo_teste_pncp !== undefined) await salvarInterno('_modo_teste_pncp', r.modo_teste_pncp);
+  if (r.geracao_pncp === undefined) return false;
+  const conhecida = await lerInterno<string>('_geracao_pncp');
+  if (conhecida === r.geracao_pncp) return false;
+  await salvarInterno('_geracao_pncp', r.geracao_pncp);
+  if (conhecida === undefined) return false; // primeira vez neste aparelho: nada a limpar
+  await limparEntidades(ENTIDADES_PNCP);
+  await salvarInterno('_cursor', undefined);
+  return true;
+}
+
 /* ---------------- Ciclo de sincronização ---------------- */
 
 let rodando: Promise<void> | null = null;
@@ -281,6 +309,10 @@ async function ciclo() {
       }
       await confirmarEnvio(sucessos);
       if (falhas.length) await registrarFalhas(falhas);
+      if (await conferirGeracaoPncp(r)) {
+        repetir = true; // baixa tudo de novo no próximo ciclo
+        break;
+      }
       await aplicarRemotos(r.dados ?? {});
       if (r.cursor) await salvarInterno('_cursor', r.cursor);
       await salvarInterno('_entidades', [...ENTIDADES]);

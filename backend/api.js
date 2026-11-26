@@ -25,12 +25,18 @@ function doPost(e) {
         if (req.acao === 'sincronizar_pncp') {
           // Botão "Sincronizar agora" (pncp.js). O app baixa o resultado na sincronização seguinte.
           resposta = { ok: true, pncp: sincronizarPncp(planilha, 'manual') };
+        } else if (req.acao === 'zerar_pncp') {
+          // Ajustes → "Apagar dados importados" (só no modo de teste)
+          zerarDadosPncp(planilha);
+          resposta = { ok: true, geracao_pncp: geracaoPncp() };
         } else {
           var tabelas = tabelasDaPlanilha(planilha);
           resposta = processar(tabelas, req, new Date().toISOString());
           if (resposta.log && resposta.log.length) registrarLog(planilha, resposta.log);
           delete resposta.log;
           if (req.acao === 'ping') resposta.planilha = planilha.getUrl();
+          resposta.geracao_pncp = geracaoPncp();
+          resposta.modo_teste_pncp = MODO_TESTE_PNCP;
         }
       } finally {
         trava.releaseLock();
