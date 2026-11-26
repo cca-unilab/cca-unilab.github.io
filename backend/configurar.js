@@ -7,7 +7,7 @@
  *   Obtenha com: npx @google/clasp list-deployments  → https://script.google.com/macros/s/<ID>/exec
  *   (ScriptApp.getService().getUrl() no editor devolve o endereço de TESTE /dev, que exige login.)
  */
-var URL_PUBLICA = '';
+var URL_PUBLICA = 'https://script.google.com/macros/s/AKfycbxZ-U2Gv8W3cgUZ80yHvZb-8BLsaZxZKoqr8yiDSaz893_gGKSmRs7ld2zuDEBy_Jkp/exec';
 var NOME_PLANILHA = 'Sistema CCA - dados';
 
 function configurar() {
