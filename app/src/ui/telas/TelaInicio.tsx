@@ -1,68 +1,84 @@
-// Tela inicial de exemplo: cartões lado a lado em telas largas, empilhados no celular.
-import { APP } from '../../app.config';
-import { ordenarItens } from '../../dominio/itens';
+// Tela inicial: resumo do Plano de Contratações e da última sincronização com o PNCP.
+import { anoPadrao, moeda, resumirPlano, STATUS_PCA, ultimaSincronizacao } from '../../dominio/contratacoes';
 import { useEntidade } from '../../dados/ganchos';
-import { useEstado } from '../estado';
 import { irPara } from '../rotas';
-import { IconeConfig, IconeHoje, IconeLista } from '../icones';
+import { IconeLista, IconeRepetir, IconeTarefas } from '../icones';
+import { BotaoSincronizarPncp, InfoUltimaSincronizacao } from '../componentes/SincronizacaoPncp';
+import { SeloStatusPca } from '../componentes/SeloStatusPca';
 
 const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function TelaInicio() {
-  const { abrirPainel } = useEstado();
-  const ativos = ordenarItens(useEntidade('itens')).filter((i) => i.status === 'ativo');
+  const todas = useEntidade('contratacoes');
+  const ultima = ultimaSincronizacao(useEntidade('sincronizacoes'));
+  const ano = anoPadrao(todas);
+  const doAno = todas.filter((c) => c.ano === ano && c.situacao_pncp === 'no_plano');
+  const resumo = resumirPlano(doAno);
+  const porStatus = [...STATUS_PCA, ''].map((s) => ({ status: s, quantidade: doAno.filter((c) => c.pca_status === s).length })).filter((p) => p.quantidade);
 
   return (
     <>
       <header class="cabecalho">
-        <h1>{APP.nome}</h1>
+        <h1>Sistema CCA</h1>
         <span class="sub">{fmtDataLonga.format(new Date())}</span>
       </header>
       <div class="conteudo">
         <div class="colunas">
           <section class="cartao">
             <h2>
-              <IconeLista /> Próximos itens
+              <IconeLista /> Plano de Contratações {ano ?? ''}
             </h2>
-            {ativos.length === 0 ? (
-              <p class="dica">Nada por aqui ainda.</p>
+            {todas.length === 0 ? (
+              <p class="dica">Ainda sem dados. Sincronize com o PNCP para começar.</p>
             ) : (
-              <ul class="lista-itens compacta">
-                {ativos.slice(0, 5).map((i) => (
-                  <li key={i.id}>
-                    <button class="linha-item" onClick={() => abrirPainel({ tipo: 'item', id: i.id })}>
-                      <span class="linha-item-texto">
-                        <strong>{i.titulo}</strong>
-                        {i.data && (
-                          <small>
-                            {i.data.split('-').reverse().join('/')}
-                            {i.hora && ` · ${i.hora}`}
-                          </small>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p class="dica">
+                  <strong>{resumo.total}</strong> contratações no plano · <strong>{moeda(resumo.valor)}</strong>
+                </p>
+                <ul class="lista-status" style={{ marginTop: '12px' }}>
+                  {resumo.porCategoria
+                    .filter((p) => p.quantidade)
+                    .map((p) => (
+                      <li key={p.categoria}>
+                        <span>{p.categoria}</span>
+                        <strong>{p.quantidade}</strong>
+                      </li>
+                    ))}
+                </ul>
+              </>
             )}
-            <button class="link" onClick={() => irPara('itens')}>
-              Ver todos →
+            <button class="link" onClick={() => irPara('plano')}>
+              Abrir o plano →
             </button>
           </section>
           <section class="cartao">
             <h2>
-              <IconeHoje /> Bem-vindo
+              <IconeTarefas /> Situação no PCA atual
             </h2>
-            <p class="dica">
-              Esta é a base de apps. Os dados ficam neste aparelho e funcionam sem internet. Em <strong>Ajustes</strong>,
-              conecte à planilha do Google para ter backup e usar em vários aparelhos.
-            </p>
+            {porStatus.length === 0 ? (
+              <p class="dica">Sem dados.</p>
+            ) : (
+              <ul class="lista-status">
+                {porStatus.map((p) => (
+                  <li key={p.status}>
+                    <SeloStatusPca status={p.status} />
+                    <strong>{p.quantidade}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
           <section class="cartao">
             <h2>
-              <IconeConfig /> Dispositivos
+              <IconeRepetir /> PNCP
             </h2>
-            <p class="dica">Pensado para: {APP.dispositivos.join(', ')}.</p>
+            <p class="dica" style={{ marginBottom: '14px' }}>
+              <InfoUltimaSincronizacao ultima={ultima} />
+            </p>
+            <p class="dica" style={{ marginBottom: '14px' }}>
+              O plano é buscado sozinho todo dia de manhã.
+            </p>
+            <BotaoSincronizarPncp />
           </section>
         </div>
       </div>

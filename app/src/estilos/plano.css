@@ -1,0 +1,134 @@
+/* ============ Módulo 1 — Plano de Contratações ============ */
+.cabecalho-acoes { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.cabecalho-acoes > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.info-sync { font-size: 15px !important; }
+.info-sync::first-letter { text-transform: none !important; }
+.info-sync.erro { color: var(--perigo); }
+.info-sync.aviso { color: var(--aviso); }
+.botao:disabled { opacity: 0.5; cursor: default; }
+.girando { animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Cartões de números */
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.numero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  text-align: left;
+}
+.numero small { color: var(--texto-2); font-size: 13.5px; font-weight: 600; }
+.numero strong { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.numero span { color: var(--texto-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+.numero.clicavel { cursor: pointer; }
+.numero.clicavel[aria-pressed='true'] { border-color: var(--primaria); background: var(--primaria-suave); }
+
+/* Filtros */
+.filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.filtros .segmentado { flex: none; }
+.filtros .segmentado button { padding: 0 16px; }
+.filtros .busca { flex: 1 1 260px; min-width: 0; }
+.filtros select.campo { flex: 0 1 auto; max-width: 100%; }
+
+/* Tabela (vira cartões em telas estreitas) */
+.tabela-plano { display: flex; flex-direction: column; gap: 6px; container-type: inline-size; }
+.linha-plano {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 110px 150px 100px 170px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.linha-plano.cabeca {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  background: none;
+  border: none;
+  cursor: default;
+  color: var(--texto-2);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.linha-plano.cabeca > span { font-size: 13px; color: inherit; }
+.linha-plano[aria-current='true'] { border-color: var(--primaria); box-shadow: 0 0 0 1px var(--primaria); }
+.linha-plano.retirada { opacity: 0.6; }
+.linha-plano.retirada .objeto strong { text-decoration: line-through; }
+.linha-plano .pgc { font-weight: 700; font-variant-numeric: tabular-nums; }
+.linha-plano .objeto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.linha-plano .objeto strong { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-plano .objeto small { color: var(--texto-2); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-plano .categoria, .linha-plano .previsao { color: var(--texto-2); font-size: 14.5px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Pela largura da própria lista (muda quando o painel lateral abre) */
+@container (max-width: 860px) {
+  .linha-plano { grid-template-columns: 72px minmax(0, 1fr) 130px 150px; }
+  .linha-plano .categoria, .linha-plano .previsao { display: none; }
+}
+@container (max-width: 520px) {
+  .linha-plano { grid-template-columns: 64px minmax(0, 1fr); }
+  .linha-plano.cabeca { display: none; }
+  .linha-plano .num { grid-column: 2; text-align: left; font-size: 14px; }
+  .linha-plano > :last-child { grid-column: 2; }
+}
+
+/* Selo de status do PCA (cores do sistema atual: neutro → andamento → concluído/cancelado) */
+.selo {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: var(--superficie-2);
+  color: var(--texto-2);
+}
+.selo.s1, .selo.s2, .selo.s3 { background: var(--primaria-suave); color: var(--primaria); }
+.selo.s4 { background: color-mix(in srgb, var(--sucesso) 16%, transparent); color: var(--sucesso); }
+.selo.s5 { background: color-mix(in srgb, var(--aviso) 18%, transparent); color: var(--aviso); }
+.selo.s6 { background: var(--perigo-suave); color: var(--perigo); }
+.selo.s-vazio { background: transparent; border: 1px dashed var(--borda); }
+
+/* Painel da contratação */
+.detalhe-contratacao { display: flex; flex-direction: column; gap: 22px; padding-bottom: 24px; }
+.detalhe-titulo { font-size: 19px; font-weight: 650; margin-bottom: 10px; }
+.detalhe-contratacao h4 { display: flex; align-items: center; gap: 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-2); margin-bottom: 8px; }
+.detalhe-contratacao .alerta { margin-bottom: 10px; }
+.dados { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.dados dt { color: var(--texto-2); font-size: 14.5px; }
+.dados dd { margin: 0; overflow-wrap: anywhere; }
+.lista-detalhe { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lista-detalhe li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--superficie-2);
+  border-radius: 10px;
+}
+.lista-detalhe li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lista-detalhe strong { font-weight: 550; font-size: 15px; overflow-wrap: anywhere; }
+.lista-detalhe small { color: var(--texto-2); font-size: 13.5px; }
+.lista-detalhe li.retirado { opacity: 0.6; }
+.lista-detalhe li.retirado strong { text-decoration: line-through; }
+
+/* Início */
+.lista-status { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-status li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lista-status button { display: contents; cursor: pointer; }
+.lista-status strong { font-variant-numeric: tabular-nums; }

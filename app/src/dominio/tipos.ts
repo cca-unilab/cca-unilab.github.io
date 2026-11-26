@@ -25,8 +25,65 @@ export interface Item extends Registro {
   status: StatusItem;
 }
 
+/* ---------------- Módulo 1: Plano de Contratações (PNCP) ----------------
+   Gravadas SÓ pelo backend (backend/pncp.js); o app apenas lê. Campos iguais ao ESQUEMA de backend/nucleo.js. */
+
+/** Situação da contratação no PNCP: ainda no plano ou retirada dele (nunca é apagada). */
+export type SituacaoPncp = 'no_plano' | 'retirada';
+
+export interface Contratacao extends Registro {
+  /** id = código completo do PNCP, ex.: "158565-29/2026". */
+  pgc: string; // "29/2026" — mesmo formato do sistema PCA atual
+  ano: number;
+  objeto: string;
+  categoria: string; // Aquisição | Serviços | TIC | Engenharia
+  valor_estimado: number;
+  previsao_inicio: string | null; // AAAA-MM-DD
+  qtd_itens: number;
+  situacao_pncp: SituacaoPncp;
+  // Ponte só de leitura com a planilha do PCA atual (vazios se não houver a linha lá)
+  pca_status: string;
+  pca_ud: string;
+  pca_integrante: string;
+  pca_processo: string;
+  pca_modalidade: string;
+  pca_id: string;
+}
+
+export interface ItemPncp extends Registro {
+  contratacao: string;
+  ano: number;
+  numero_item: number;
+  descricao: string;
+  classificacao: string;
+  categoria_pncp: string;
+  quantidade: number;
+  valor_unitario: number;
+  valor_total: number;
+  data_desejada: string | null;
+  situacao: 'no_plano' | 'retirado';
+}
+
+export interface EventoHistorico extends Registro {
+  contratacao: string;
+  data: string; // ISO
+  tipo: 'nova' | 'alterada' | 'retirada' | 'voltou';
+  campo: string;
+  de: string;
+  para: string;
+}
+
+export interface Sincronizacao extends Registro {
+  inicio: string;
+  fim: string;
+  origem: string;
+  resultado: 'ok' | 'aviso' | 'erro';
+  resumo: string;
+  detalhes: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /* ---------------- Infraestrutura ---------------- */

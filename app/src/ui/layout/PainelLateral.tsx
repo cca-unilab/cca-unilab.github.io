@@ -3,7 +3,7 @@ import { useEffect } from 'preact/hooks';
 import { IconeFechar } from '../icones';
 
 interface Props {
-  titulo: string;
+  titulo: ComponentChildren;
   aoFechar: () => void;
   children: ComponentChildren;
 }
@@ -17,7 +17,7 @@ export function PainelLateral({ titulo, aoFechar, children }: Props) {
   }, [aoFechar]);
 
   return (
-    <aside class="painel" aria-label={titulo}>
+    <aside class="painel" aria-label={typeof titulo === 'string' ? titulo : 'Detalhes'}>
       <div class="painel-topo">
         <h2>{titulo}</h2>
         <button class="botao-icone" onClick={aoFechar} aria-label="Fechar">

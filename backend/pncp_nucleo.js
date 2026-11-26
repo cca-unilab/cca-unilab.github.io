@@ -1,0 +1,271 @@
+// Regras do Módulo 1 (Plano de Contratações a partir do PNCP) — JavaScript puro, sem APIs do Google.
+// Roda no Apps Script e também nos testes do app (Node), como o nucleo.js.
+//
+// COMPATIBILIDADE com o sistema PCA atual (ver ESPECIFICACAO.md, seção 5A):
+//   - mesmo PGC curto ("29/2026"), mesma conversão de categorias, categoria e previsão do 1º item;
+//   - ponte SÓ DE LEITURA com a planilha do PCA (Status, UD, Integrante, Processo, Modalidade, ID).
+
+var MAPA_CATEGORIA_PNCP = {
+  'Material': 'Aquisição',
+  'Serviço': 'Serviços',
+  'Soluções de TIC': 'TIC',
+  'Obras e Serviços de Engenharia': 'Engenharia',
+};
+
+/** "158565-4/2026" → "04/2026" (mesma regra de removerPrefixoUasg, no sistema PCA). */
+function pgcCurto(codigo) {
+  var partes = String(codigo).split('-');
+  var semPrefixo = partes.length > 1 ? partes.slice(1).join('-') : String(codigo);
+  var pedacos = semPrefixo.split('/');
+  if (!pedacos[0] || !pedacos[1]) return semPrefixo;
+  var numero = pedacos[0];
+  while (numero.length < 2) numero = '0' + numero;
+  return numero + '/' + pedacos[1];
+}
+
+function arredondar(valor) {
+  return Math.round(Number(valor || 0) * 100) / 100;
+}
+
+/**
+ * Itens crus do PNCP (de um ou mais anos) → contratações agrupadas + itens normalizados.
+ * Ignora itens sem contratação vinculada e itens de outra UASG.
+ */
+function agruparItensPncp(itensCrus, uasg) {
+  var contratacoes = {};
+  var itens = [];
+  (itensCrus || []).forEach(function (it) {
+    if (uasg && String(it.codigoUnidade) !== String(uasg)) return;
+    var codigo = it.grupoContratacaoCodigo;
+    if (!codigo) return;
+    var ano = Number(it.anoPca);
+    if (!contratacoes[codigo]) {
+      contratacoes[codigo] = {
+        id: codigo,
+        pgc: pgcCurto(codigo),
+        ano: ano,
+        objeto: it.grupoContratacaoNome || '',
+        categoria: MAPA_CATEGORIA_PNCP[it.categoriaItemPcaNome] || '',
+        valor_estimado: 0,
+        previsao_inicio: it.dataDesejada || null,
+        qtd_itens: 0,
+      };
+    }
+    var c = contratacoes[codigo];
+    c.valor_estimado = arredondar(c.valor_estimado + Number(it.valorTotal || 0));
+    c.qtd_itens++;
+    itens.push({
+      id: ano + '-' + it.numeroItem,
+      contratacao: codigo,
+      ano: ano,
+      numero_item: Number(it.numeroItem),
+      descricao: it.descricao || it.pdmDescricao || it.classificacaoSuperiorNome || '',
+      classificacao: it.classificacaoSuperiorNome || '',
+      categoria_pncp: it.categoriaItemPcaNome || '',
+      quantidade: Number(it.quantidade || 0),
+      valor_unitario: arredondar(it.valorUnitario),
+      valor_total: arredondar(it.valorTotal),
+      data_desejada: it.dataDesejada || null,
+    });
+  });
+  return { contratacoes: contratacoes, itens: itens };
+}
+
+/**
+ * Abas do PCA atual ([{ cabecalho: [...], linhas: [[...]] }]) → mapa PGC → dados da CCA.
+ * Colunas localizadas pelo NOME (regra do sistema atual). A primeira ocorrência do PGC vale.
+ */
+function indexarPca(abas) {
+  var mapa = {};
+  (abas || []).forEach(function (aba) {
+    var cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
+    var col = function (nome) { return cab.indexOf(nome); };
+    var iPgc = col('PGC');
+    if (iPgc === -1) return;
+    var pegar = function (linha, nome) {
+      var i = col(nome);
+      return i === -1 ? '' : String(linha[i] === null || linha[i] === undefined ? '' : linha[i]).trim();
+    };
+    (aba.linhas || []).forEach(function (linha) {
+      var pgc = String(linha[iPgc] || '').trim();
+      if (!pgc || mapa[pgc]) return;
+      mapa[pgc] = {
+        pca_status: pegar(linha, 'Status'),
+        pca_ud: pegar(linha, 'UD Centralizadora'),
+        pca_integrante: pegar(linha, 'Integrante administrativo do planejamento'),
+        pca_processo: pegar(linha, 'Processo de Contratação'),
+        pca_modalidade: pegar(linha, 'Modalidade'),
+        pca_id: pegar(linha, 'ID'),
+      };
+    });
+  });
+  return mapa;
+}
+
+var CAMPOS_PCA = ['pca_status', 'pca_ud', 'pca_integrante', 'pca_processo', 'pca_modalidade', 'pca_id'];
+
+/** Campos do PNCP comparados a cada sincronização (e o nome que aparece no histórico). */
+var CAMPOS_COMPARADOS = [
+  ['objeto', 'Objeto'],
+  ['categoria', 'Categoria'],
+  ['valor_estimado', 'Valor estimado'],
+  ['previsao_inicio', 'Previsão de início'],
+  ['qtd_itens', 'Quantidade de itens'],
+];
+var CAMPOS_ITEM = ['contratacao', 'descricao', 'classificacao', 'categoria_pncp', 'quantidade', 'valor_unitario', 'valor_total', 'data_desejada'];
+
+function texto(v) {
+  return v === null || v === undefined ? '' : String(v);
+}
+
+/**
+ * Compara o que está na planilha com o que veio do PNCP (e do PCA) e devolve SÓ o que mudou.
+ *   atual: { contratacoes: [registros], itens: [registros] }
+ *   novo:  { anos: [anos consultados com sucesso], contratacoes: {codigo: dados}, itens: [dados],
+ *            pca: {pgc: dados} ou null (ponte indisponível → mantém o que já havia) }
+ * Regras: nada é apagado (retirada do PNCP = situacao "retirada"); o que a equipe preencher
+ * em outras entidades nunca é tocado; contratações de anos não consultados ficam como estão.
+ */
+function mesclarPncp(atual, novo, agora, gerarId) {
+  var anos = {};
+  (novo.anos || []).forEach(function (a) { anos[Number(a)] = true; });
+  var historico = [];
+  var resumo = { novas: 0, alteradas: 0, retiradas: 0, voltaram: 0, status_pca: 0, itens_alterados: 0 };
+  var registrar = function (contratacao, tipo, campo, de, para) {
+    historico.push({
+      id: gerarId(), contratacao: contratacao, data: agora, tipo: tipo,
+      campo: campo || '', de: texto(de), para: texto(para), criado_em: agora, atualizado_em: agora,
+    });
+  };
+
+  // ---- Contratações ----
+  var porId = {};
+  (atual.contratacoes || []).forEach(function (c) { porId[c.id] = c; });
+  var saidaContratacoes = [];
+  var vistos = {};
+
+  Object.keys(novo.contratacoes || {}).forEach(function (codigo) {
+    vistos[codigo] = true;
+    var n = novo.contratacoes[codigo];
+    var antigo = porId[codigo];
+    var reg;
+    if (!antigo) {
+      reg = { id: codigo, situacao_pncp: 'no_plano', criado_em: agora };
+      CAMPOS_PCA.forEach(function (c) { reg[c] = ''; });
+      resumo.novas++;
+      registrar(codigo, 'nova', '', '', n.objeto);
+    } else {
+      reg = JSON.parse(JSON.stringify(antigo));
+      var mudou = false;
+      CAMPOS_COMPARADOS.forEach(function (par) {
+        if (texto(antigo[par[0]]) !== texto(n[par[0]])) {
+          registrar(codigo, 'alterada', par[1], antigo[par[0]], n[par[0]]);
+          mudou = true;
+        }
+      });
+      if (mudou) resumo.alteradas++;
+      if (antigo.situacao_pncp === 'retirada') {
+        resumo.voltaram++;
+        registrar(codigo, 'voltou', '', '', '');
+      }
+      reg.situacao_pncp = 'no_plano';
+    }
+    ['pgc', 'ano', 'objeto', 'categoria', 'valor_estimado', 'previsao_inicio', 'qtd_itens'].forEach(function (c) { reg[c] = n[c]; });
+    reg._mudou = !antigo || JSON.stringify(semControle(antigo)) !== JSON.stringify(semControle(reg));
+    saidaContratacoes.push(reg);
+  });
+
+  // Retiradas: estavam no plano de um ano consultado e não vieram mais
+  (atual.contratacoes || []).forEach(function (c) {
+    if (vistos[c.id]) return;
+    var reg = JSON.parse(JSON.stringify(c));
+    if (anos[Number(c.ano)] && c.situacao_pncp !== 'retirada') {
+      reg.situacao_pncp = 'retirada';
+      reg._mudou = true;
+      resumo.retiradas++;
+      registrar(c.id, 'retirada', '', '', '');
+    } else {
+      reg._mudou = false;
+    }
+    saidaContratacoes.push(reg);
+  });
+
+  // Ponte com o PCA atual (vale para todas as contratações, de qualquer ano)
+  if (novo.pca) {
+    saidaContratacoes.forEach(function (reg) {
+      var p = novo.pca[reg.pgc] || {};
+      CAMPOS_PCA.forEach(function (campo) {
+        var valor = p[campo] || '';
+        if (texto(reg[campo]) === valor) return;
+        if (campo === 'pca_status' && texto(reg[campo]) !== '') {
+          registrar(reg.id, 'alterada', 'Status no PCA', reg[campo], valor);
+          resumo.status_pca++;
+        }
+        reg[campo] = valor;
+        reg._mudou = true;
+      });
+    });
+  }
+
+  var contratacoes = saidaContratacoes
+    .filter(function (r) { return r._mudou; })
+    .map(function (r) { delete r._mudou; r.atualizado_em = agora; return r; });
+
+  // ---- Itens ----
+  var itensPorId = {};
+  (atual.itens || []).forEach(function (i) { itensPorId[i.id] = i; });
+  var itensVistos = {};
+  var itens = [];
+  (novo.itens || []).forEach(function (n) {
+    itensVistos[n.id] = true;
+    var antigo = itensPorId[n.id];
+    var mudou = !antigo || antigo.situacao !== 'no_plano' || CAMPOS_ITEM.some(function (c) { return texto(antigo[c]) !== texto(n[c]); });
+    if (!mudou) return;
+    if (antigo) resumo.itens_alterados++;
+    var reg = JSON.parse(JSON.stringify(n));
+    reg.situacao = 'no_plano';
+    reg.criado_em = antigo ? antigo.criado_em : agora;
+    reg.atualizado_em = agora;
+    itens.push(reg);
+  });
+  (atual.itens || []).forEach(function (i) {
+    if (itensVistos[i.id] || !anos[Number(i.ano)] || i.situacao === 'retirado') return;
+    var reg = JSON.parse(JSON.stringify(i));
+    reg.situacao = 'retirado';
+    reg.atualizado_em = agora;
+    itens.push(reg);
+  });
+
+  return { contratacoes: contratacoes, itens: itens, historico: historico, resumo: resumo };
+}
+
+function semControle(reg) {
+  var copia = {};
+  Object.keys(reg).sort().forEach(function (k) {
+    if (k !== '_mudou' && k !== 'atualizado_em' && k !== 'criado_em') copia[k] = texto(reg[k]);
+  });
+  return copia;
+}
+
+/** Resumo em português: "3 novas · 2 alteradas · 1 retirada" ou "Nenhuma mudança". */
+function descreverResumo(r, cargaInicial) {
+  if (cargaInicial) return 'Carga inicial: ' + r.novas + ' contratações';
+  var partes = [];
+  var plural = function (n, um, varios) { return n + ' ' + (n === 1 ? um : varios); };
+  if (r.novas) partes.push(plural(r.novas, 'nova', 'novas'));
+  if (r.alteradas) partes.push(plural(r.alteradas, 'alterada', 'alteradas'));
+  if (r.retiradas) partes.push(plural(r.retiradas, 'retirada', 'retiradas'));
+  if (r.voltaram) partes.push(plural(r.voltaram, 'voltou ao plano', 'voltaram ao plano'));
+  if (r.status_pca) partes.push(plural(r.status_pca, 'mudança de status no PCA', 'mudanças de status no PCA'));
+  return partes.length ? partes.join(' · ') : 'Nenhuma mudança';
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    pgcCurto: pgcCurto,
+    agruparItensPncp: agruparItensPncp,
+    indexarPca: indexarPca,
+    mesclarPncp: mesclarPncp,
+    descreverResumo: descreverResumo,
+  };
+}

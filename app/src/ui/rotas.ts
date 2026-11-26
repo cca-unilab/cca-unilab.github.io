@@ -5,13 +5,13 @@ import type { ComponentType, JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { IconeConfig, IconeHoje, IconeLista } from './icones';
 
-export const TELAS = ['inicio', 'itens', 'config'] as const;
+export const TELAS = ['inicio', 'plano', 'config'] as const;
 export type Tela = (typeof TELAS)[number];
 
 /** Itens do menu (lateral em telas largas, rodapé no celular). "config" fica sempre por último. */
 export const MENU: { tela: Tela; rotulo: string; Icone: ComponentType<JSX.SVGAttributes<SVGSVGElement>> }[] = [
   { tela: 'inicio', rotulo: 'Início', Icone: IconeHoje },
-  { tela: 'itens', rotulo: 'Itens', Icone: IconeLista },
+  { tela: 'plano', rotulo: 'Plano', Icone: IconeLista },
   { tela: 'config', rotulo: 'Ajustes', Icone: IconeConfig },
 ];
 

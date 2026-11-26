@@ -194,6 +194,20 @@ _Rascunho para discussão (26/11/2026). Desenho "do zero", aproveitando o sistem
 5. **Vários anos convivem**: o ano é um campo; a "virada de ciclo" vira troca de filtro.
 6. **Sincronização automática diária** no backend + botão **"Sincronizar agora"**.
 
+### Compatibilidade com o sistema atual (decidido 26/11/2026)
+Objetivo: os dois sistemas falam a mesma língua, para conviverem e para a migração futura ser direta.
+- **Mesmo código da contratação**: além do código completo (`158565-29/2026`), cada contratação guarda o
+  **PGC** no formato do sistema atual (`29/2026`, número com 2 dígitos — mesma regra de `removerPrefixoUasg`).
+- **Mesmas regras de leitura do PNCP**: só itens com contratação vinculada; categoria e previsão de início
+  vêm do primeiro item da contratação; mesma conversão de categorias (Aquisição/Serviços/TIC/Engenharia).
+- **Mesmos nomes de campos**: Objeto, Categoria, Valor estimado, Previsão de Início.
+- **Ponte só de leitura com a planilha do PCA atual**: a cada sincronização, o sistema novo lê as abas
+  `Acompanhamento_PCA` e `Concluido_cancelado` (pelo nome das colunas, ligando pelo PGC) e mostra, em cada
+  contratação, **Status, UD Centralizadora, Integrante, Processo de Contratação e Modalidade** do sistema atual.
+  Nunca grava nada lá. Guarda também o `ID` (UUID) da linha do PCA, para a migração futura.
+  - Se a planilha do PCA não puder ser lida, a sincronização do PNCP continua e o problema fica registrado.
+  - Mudança de Status no PCA também entra no histórico da contratação.
+
 ### Planilha
 | Aba | Conteúdo |
 |---|---|
@@ -210,7 +224,7 @@ _Rascunho para discussão (26/11/2026). Desenho "do zero", aproveitando o sistem
 - Computador primeiro; funcionando no tablet.
 
 ### Etapas propostas
-- **Etapa 1**: este módulo + tela, usado só pelo administrador, protegido pelo token simples da base de
+- **Etapa 1** (construída em 26/11/2026): este módulo + tela, usado só pelo administrador, protegido pelo token simples da base de
   apps. Serve também para o **teste de viabilidade**.
 - **Etapa 2**: login completo (seção 4) antes de qualquer outra pessoa usar.
 

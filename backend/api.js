@@ -22,11 +22,16 @@ function doPost(e) {
       trava.waitLock(30000);
       try {
         var planilha = abrirPlanilha();
-        var tabelas = tabelasDaPlanilha(planilha);
-        resposta = processar(tabelas, req, new Date().toISOString());
-        if (resposta.log && resposta.log.length) registrarLog(planilha, resposta.log);
-        delete resposta.log;
-        if (req.acao === 'ping') resposta.planilha = planilha.getUrl();
+        if (req.acao === 'sincronizar_pncp') {
+          // Botão "Sincronizar agora" (pncp.js). O app baixa o resultado na sincronização seguinte.
+          resposta = { ok: true, pncp: sincronizarPncp(planilha, 'manual') };
+        } else {
+          var tabelas = tabelasDaPlanilha(planilha);
+          resposta = processar(tabelas, req, new Date().toISOString());
+          if (resposta.log && resposta.log.length) registrarLog(planilha, resposta.log);
+          delete resposta.log;
+          if (req.acao === 'ping') resposta.planilha = planilha.getUrl();
+        }
       } finally {
         trava.releaseLock();
       }

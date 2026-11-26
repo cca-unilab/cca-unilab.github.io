@@ -31,14 +31,17 @@ function configurar() {
   var padrao = planilha.getSheetByName('Página1') || planilha.getSheetByName('Sheet1');
   if (padrao && planilha.getSheets().length > 1) planilha.deleteSheet(padrao);
 
-  // 3. Token secreto
+  // 3. Sincronização diária com o PNCP (pncp.js)
+  garantirGatilhoPncp();
+
+  // 4. Token secreto
   var token = props.getProperty(PROP_TOKEN);
   if (!token) {
     token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
     props.setProperty(PROP_TOKEN, token);
   }
 
-  // 4. Código de conexão
+  // 5. Código de conexão
   Logger.log('Planilha: ' + planilha.getUrl());
   if (!URL_PUBLICA) {
     Logger.log('⚠️ Preencha URL_PUBLICA em configurar.js (endereço /exec da implantação) e execute de novo.');

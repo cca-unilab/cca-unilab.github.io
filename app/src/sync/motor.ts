@@ -187,6 +187,27 @@ export async function baixarTudo() {
   await sincronizar();
 }
 
+/* ---------------- Módulo 1: PNCP ---------------- */
+
+export interface ResultadoPncp {
+  resultado: 'ok' | 'aviso' | 'erro';
+  resumo: string;
+  detalhes: string;
+}
+
+/**
+ * Botão "Sincronizar agora": pede ao backend para buscar o PNCP já (leva alguns segundos)
+ * e em seguida baixa o resultado. Exige conexão com a planilha.
+ */
+export async function sincronizarPncpAgora(): Promise<ResultadoPncp> {
+  const conexao = await lerInterno<Conexao>('_conexao');
+  if (!conexao) throw new ErroApi('Conecte o app à planilha em Ajustes primeiro.');
+  if (semInternet()) throw new ErroApi('Sem internet.');
+  const r = (await chamar(conexao, { acao: 'sincronizar_pncp' })) as RespostaSync & { pncp?: ResultadoPncp };
+  await sincronizar();
+  return r.pncp ?? { resultado: 'erro', resumo: 'O servidor não devolveu o resultado', detalhes: '' };
+}
+
 /* ---------------- Ciclo de sincronização ---------------- */
 
 let rodando: Promise<void> | null = null;

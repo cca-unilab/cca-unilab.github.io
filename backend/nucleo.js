@@ -18,6 +18,42 @@ var ESQUEMA = {
       ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // ---- Módulo 1: Plano de Contratações (PNCP). Gravadas SÓ pelo backend (pncp.js); o app só lê. ----
+  contratacoes: {
+    aba: 'Contratacoes',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['pgc', 's'], ['ano', 'n'], ['objeto', 's'], ['categoria', 's'], ['valor_estimado', 'n'],
+      ['previsao_inicio', 's?'], ['qtd_itens', 'n'], ['situacao_pncp', 's'],
+      ['pca_status', 's'], ['pca_ud', 's'], ['pca_integrante', 's'], ['pca_processo', 's'], ['pca_modalidade', 's'], ['pca_id', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  pncp_itens: {
+    aba: 'PNCP_Itens',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['ano', 'n'], ['numero_item', 'n'], ['descricao', 's'], ['classificacao', 's'],
+      ['categoria_pncp', 's'], ['quantidade', 'n'], ['valor_unitario', 'n'], ['valor_total', 'n'], ['data_desejada', 's?'],
+      ['situacao', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  historico: {
+    aba: 'Historico',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['data', 's'], ['tipo', 's'], ['campo', 's'], ['de', 's'], ['para', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  sincronizacoes: {
+    aba: 'Sincronizacoes',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['inicio', 's'], ['fim', 's'], ['origem', 's'], ['resultado', 's'], ['resumo', 's'], ['detalhes', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
 };
 
 var COLUNA_RECEBIDO = '_recebido_em';
@@ -79,6 +115,7 @@ function aplicarOperacoes(tabelas, operacoes, agora) {
     var r = { id: op.id, ok: true };
     try {
       if (!ESQUEMA[op.entidade]) throw new Error('Entidade desconhecida: ' + op.entidade);
+      if (ESQUEMA[op.entidade].somenteServidor) throw new Error('Estes dados vêm do PNCP e não podem ser alterados pelo app');
       var reg = op.payload;
       if (!reg || reg.id !== op.registro_id) throw new Error('Registro inválido');
       var tabela = tabelas[op.entidade];
