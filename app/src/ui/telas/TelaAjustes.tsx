@@ -55,7 +55,7 @@ function CartaoTestePncp() {
     const r = await perguntar(
       'Copiar os dados do PCA atual?',
       [{ valor: 'sim', rotulo: 'Copiar', estilo: 'primario' }],
-      'Cria a ficha de cada demanda com status, modalidade, integrante (titular), UD, processos e valores da planilha do PCA atual. ' +
+      'Cria a ficha de cada demanda com status, modalidade, titular e suplente, UD, processos e valores da planilha do PCA atual. ' +
         'A prioridade vem da Portaria 811: (5) vira Altíssima, (3) vira Média e (1) vira Baixíssima. ' +
         'SUBSTITUI o que foi registrado na tela Demandas. A planilha do PCA não é alterada.',
     );

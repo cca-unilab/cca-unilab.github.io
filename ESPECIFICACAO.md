@@ -248,7 +248,7 @@ _A tela "Plano" (lista por número, sem segmentos) continua como visão de consu
     **Altíssima**; Acadêmico/Expansão (3) → **Média**; Demais demandas (1) → **Baixíssima**; sem
     Portaria 811 → **Não classificada**. A ordem inicial segue a prioridade; dentro do mesmo nível,
     a maior nota GUT primeiro e, empatando, o número da contratação.
-  - Integrante do PCA vira o **titular**; o suplente começa vazio.
+  - Integrante do PCA vira o **titular**; o **suplente** vem da coluna `Suplente` do PCA.
   - As listas de **modalidades, integrantes e UDs** são lidas das abas do PCA atual (`Modalidades`,
     `Integrantes` — só perfis Planejamento/Todos, pelo Vocativo —, `Unidades`).
 

@@ -150,20 +150,20 @@ describe('cópia do PCA (backend/fichas_nucleo.js)', () => {
     expect(copia.numeroBR('')).toBe(0);
   });
 
-  it('gera uma ficha por contratação, ordenada por prioridade, GUT e número; integrante vira titular', () => {
+  it('gera uma ficha por contratação, ordenada por prioridade, GUT e número; integrante vira titular e suplente vem da coluna Suplente', () => {
     const mapa = copia.indexarFichasPca([
       {
-        cabecalho: ['PGC', 'Status', 'Portaria 811', 'GUT (Grau de Prioridade)', 'Integrante administrativo do planejamento', 'Valor de pesquisa'],
+        cabecalho: ['PGC', 'Status', 'Portaria 811', 'GUT (Grau de Prioridade)', 'Integrante administrativo do planejamento', 'Valor de pesquisa', 'Suplente'],
         linhas: [
           ['01/2026', '1 - Em planejamento', 'Demais demandas (1)', '10', 'Lanna', '1.000,00'],
           ['02/2026', '0 - Sem processo', 'TED/Serviços Contínuos (5)', '20', '', ''],
-          ['03/2026', '2 - Preparação', 'TED/Serviços Contínuos (5)', '90', 'Iristenio', ''],
+          ['03/2026', '2 - Preparação', 'TED/Serviços Contínuos (5)', '90', 'Iristenio', '', 'Lanna'],
         ],
       },
     ]);
     const fichas = copia.fichasDoPca([contratacao(1), contratacao(2), contratacao(3), contratacao(4)], mapa, 'T');
     const por = Object.fromEntries(fichas.map((f: Ficha) => [f.id.split('-')[1], f]));
-    expect(por['3/2026']).toMatchObject({ prioridade: 1, ordem: 1, integrante_titular: 'Iristenio', status: '2 - Preparação' });
+    expect(por['3/2026']).toMatchObject({ prioridade: 1, ordem: 1, integrante_titular: 'Iristenio', integrante_suplente: 'Lanna', status: '2 - Preparação' });
     expect(por['2/2026']).toMatchObject({ prioridade: 1, ordem: 2 });
     expect(por['1/2026']).toMatchObject({ prioridade: 5, ordem: 3, valor_pesquisa: 1000, integrante_suplente: '' });
     expect(por['4/2026']).toMatchObject({ prioridade: 0, ordem: 0, status: '0 - Sem processo' });
