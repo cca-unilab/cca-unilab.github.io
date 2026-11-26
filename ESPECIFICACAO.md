@@ -1,0 +1,294 @@
+# Sistema CCA — Especificação
+
+> Documento vivo: reúne as **regras de negócio** do sistema antes de qualquer programação.
+> Cada seção é preenchida à medida que os assuntos são decididos.
+> Situação de cada seção: ✅ decidida · 🟡 em discussão · ⬜ não iniciada.
+
+Última atualização: 26/11/2026
+
+---
+
+## 1. Objetivo e escopo 🟡
+
+### Objetivo
+Reunir em **um único sistema** o trabalho de todas as subunidades da CCA (Coordenação de Contratações e
+Aquisições — Unilab), para que cada processo de contratação siga uma **linha de produção** contínua e,
+sempre que possível, automatizada — da demanda até o acompanhamento dos prazos contratuais.
+
+### Quem faz o quê hoje
+| Unidade | Responsabilidade |
+|---|---|
+| **CCA** (coordenação) | Cadastra as demandas no PNCP, estabelece as regras para início dos processos, monitora o andamento e cobra prazos. |
+| **DAPC** | Acompanha as unidades demandantes na construção dos processos de contratação, registrando a evolução e as observações. |
+| **DILIC** (e a **SAD**, subdivisão) | Minuta editais e avisos de dispensa eletrônica, opera pregões e dispensas e encaminha os resultados para homologação. |
+| **DCCA** | Coleta as assinaturas para formalização dos contratos, opera prorrogações e repactuações e monitora os prazos contratuais de modo geral. |
+
+### Fora do escopo
+- **Gestão e fiscalização de contratos**: são responsabilidade das unidades demandantes, não da CCA.
+
+### Também faz parte do objetivo
+- **Integrações com sistemas do governo**, como o PNCP, sempre que possível.
+- **Consulta por pessoas de fora da CCA**: painéis e calendário de contratações (visitantes) e painéis
+  próprios para a gestão superior.
+- **Possibilidade remota**: um canal (chat) para as unidades tirarem dúvidas pontuais sobre os processos.
+
+### Ponto de partida
+O sistema atual (Web App do PCA em Apps Script) já cobre a coordenação (CCA) e a DAPC. O novo sistema
+herda essas funcionalidades e acrescenta DILIC, SAD e DCCA.
+
+---
+
+## 2. Plataforma 🟡
+
+- **Aplicativo** publicado no **GitHub Pages**, construído a partir da base de apps
+  (`D:\03-PESSOAL\_BASE-APP`).
+- **Backend** em **Google Apps Script**, com os dados em planilha, na **conta da Unilab** — de preferência
+  num **Drive compartilhado da CCA**, para que os arquivos pertençam à unidade e não a uma pessoa.
+- O código começa na **conta pessoal do GitHub** do administrador, com transferência futura para outra
+  pessoa ou para a unidade. Recomendação: criar uma **organização no GitHub** desde o início, para que o
+  endereço do app não mude na transferência.
+- **Sem funcionamento offline**: o sistema exige internet (vários servidores editam os mesmos processos).
+- **Teste de viabilidade**: será feito quando existir uma interface mínima — confirmar se a conta da
+  Unilab aceita chamadas do app hospedado no GitHub.
+  - **Plano B**: conta pessoal do Google. ⚠️ Dados institucionais num Drive pessoal têm implicações de
+    LGPD e de propriedade — combinar com a chefia antes de adotar.
+
+### Regras para facilitar uma futura passagem
+- Nenhum e-mail ou endereço escrito no código: tudo em configuração.
+- Um documento de passagem no repositório (onde está cada coisa e como republicar).
+- Pelo menos duas pessoas com acesso a cada parte (GitHub, Drive compartilhado).
+- Usuários identificados por um **código interno fixo**, nunca pelo e-mail (e-mails da Unilab podem mudar).
+
+---
+
+## 3. Usuários e perfis ✅
+
+Cada usuário tem três partes:
+
+### 3.1 Nível de acesso
+| Nível | O que pode |
+|---|---|
+| **Administrador** | Tudo, inclusive gestão de usuários. Ver item 3.4. |
+| **Coordenação** | Tudo, **exceto** a gestão de usuários (criar, desativar, resetar senha, alterar perfis). Edita todas as fases. |
+| **Chefe de Divisão** | Por enquanto, o mesmo que Servidor. Nível reservado para poderes futuros. |
+| **Servidor** | Vê tudo; edita apenas a fase da(s) sua(s) área(s). |
+
+### 3.2 Áreas
+- **CCA, DAPC, DILIC, SAD, DCCA.**
+- Um usuário pode ter **mais de uma área** (ex.: quem atua na DAPC e na DILIC).
+  - Se as áreas tiverem telas diferentes, decidir depois se a pessoa vê as duas juntas ou troca de visão.
+- **SAD tem as mesmas permissões da DILIC.**
+- **Princípio da linha de produção**: todos da CCA **veem tudo**; cada área **edita só a sua fase**;
+  a Coordenação edita todas.
+
+### 3.3 Funções temporárias
+| Função | Quem liga e desliga | Regras |
+|---|---|---|
+| **Coordenador substituto** | Somente o Coordenador e o Administrador | Data de término opcional (desliga sozinha). Hoje o substituto é o próprio administrador. |
+| **Administrador delegado** | Somente o Administrador | Pode ser delegado a **qualquer usuário**. **Sem senha adicional** de administrador. Data de término **obrigatória**. |
+
+- Ninguém pode alterar ou desativar o **Administrador principal**, nem quem estiver com a delegação.
+- Ligar e desligar funções temporárias fica registrado.
+
+### 3.4 Administrador
+- **Uma única conta.** No dia a dia, o administrador vê o sistema **como Coordenador**.
+- **Modo administrador**: ativado por um botão, exige a **senha de administrador** — uma senha
+  **separada e diferente** da senha de uso diário (se a senha comum vazar, a de administrador continua segura).
+  - Desliga sozinho após **15 minutos**.
+  - **3 erros** bloqueiam o modo administrador por **1 hora**.
+  - Cada uso fica registrado.
+- **"Ver como..."**: o administrador pode enxergar o sistema exatamente como outro perfil o veria
+  (para testes e suporte), sem poder gravar nada nesse modo.
+- **Recuperação de último recurso**: se o administrador esquecer as duas senhas, uma função executada
+  diretamente no editor do Apps Script (acessível só a quem é dono do Drive) restaura o acesso.
+
+### 3.5 Pessoas de fora da CCA
+| Perfil | Como acessa | O que vê |
+|---|---|---|
+| **Visitante** | Apenas pelo link, sem login | Painéis e calendário de contratações (critério a detalhar). |
+| **Gestão superior** | **Link pessoal** para cada dirigente, sem senha, **revogável individualmente** (ex.: quando muda a gestão) | Painéis específicos e um balanço no estilo da apresentação da DAPC. **Sem observações internas.** |
+
+Todas as demais pessoas entram como **visitantes**.
+
+---
+
+## 4. Login e segurança ✅
+
+### Senha
+- **Cadastro pelo Administrador** → o sistema gera uma **senha provisória aleatória**
+  no formato `NOVA-1234` (números sorteados, nunca um padrão fixo).
+  - Vale por **48 horas** e para **um único uso**.
+  - No primeiro acesso, o usuário é **obrigado a criar a própria senha**.
+- **A senha não expira.** A troca só é obrigatória no primeiro acesso, após um reset ou em caso de
+  suspeita de vazamento.
+- **Regras**: no mínimo 8 caracteres; senhas óbvias recusadas (ex.: `12345678`, `unilab2026`).
+  Sem exigência de símbolos e maiúsculas.
+- A planilha guarda apenas uma **impressão digital embaralhada** da senha (hash com sal) — nunca a senha.
+- **Bloqueio**: 5 erros seguidos bloqueiam a conta por 15 minutos.
+
+### Sessão
+- Depois do login, o aparelho guarda um **código de sessão** forte; a senha não é digitada a cada tela.
+- A sessão termina:
+  - **ao fim do dia**;
+  - após **2 horas sem uso**;
+  - ao clicar em **Sair**.
+- **Não há** opção "manter conectado".
+- A Coordenação e o Administrador podem **encerrar as sessões** de um usuário (desconecta todos os aparelhos dele).
+
+### Recuperação
+- **Reset pelo Administrador** (ou por quem estiver com a delegação de administrador): gera nova senha
+  provisória. A Coordenação **não** reseta senhas — nas ausências do administrador, a função de
+  administrador é delegada.
+- **"Esqueci minha senha"** (opcional): envio de senha provisória ao e-mail cadastrado.
+
+### Cuidados de construção
+- Testes automáticos de cada regra de login.
+- Nenhuma senha em registros de erro.
+- Revisão específica de segurança antes de liberar para a equipe.
+
+---
+
+## 5. A linha de produção ⬜
+
+_Próximo assunto._ Definir:
+- as fases do processo, da demanda ao acompanhamento contratual;
+- o que cada área faz em cada fase;
+- como o processo passa de uma área para outra (quem entrega, quem recebe, o que é obrigatório para passar);
+- prazos e alertas de cada fase;
+- o que o sistema atual já registra (status do PCA, entregas da DAPC, checklist) e como isso se encaixa.
+
+### Regras já registradas
+- **Contratação formalizada por nota de empenho** (26/11/2026): nem toda contratação gera um contrato.
+  Em alguns casos (ex.: dispensa por valor; compras com entrega imediata e integral, sem obrigações
+  futuras — Lei 14.133, art. 95) o instrumento de contrato é substituído pela **nota de empenho**.
+  - Nesses casos **não há formalização de contrato** (sem coleta de assinaturas pela DCCA).
+  - O sistema precisa prever os dois caminhos depois da homologação: **com contrato** e **só com empenho**.
+  - Nos dados públicos, os empenhos aparecem junto com os contratos (tipo "Empenho"), também com
+    vigência e ligação à licitação de origem.
+  - O CheckList atual já pergunta "Haverá contrato?" na fase de planejamento — essa informação pode
+    indicar o caminho desde cedo.
+  - A decidir: se a DCCA acompanha algo nas contratações só com empenho (prazos de entrega, vigência)
+    ou se elas terminam na emissão do empenho.
+
+---
+
+## 5A. Módulo 1 — Plano de Contratações a partir do PNCP 🟡
+
+_Rascunho para discussão (26/11/2026). Desenho "do zero", aproveitando o sistema atual._
+
+### Aproveitado do sistema atual
+- Fonte: API pública do PNCP — busca o sequencial do plano do ano
+  (`/orgaos/{cnpj}/pca/{uasg}/{ano}/sequenciaisplano`) e depois os itens (`/orgaos/{cnpj}/pca/{ano}/{seq}/itens`).
+- Itens agrupados por `grupoContratacaoCodigo` (uma contratação = vários itens), somando os valores.
+- Conversão das categorias do PNCP: Material → Aquisição; Serviço → Serviços; Soluções de TIC → TIC;
+  Obras e Serviços de Engenharia → Engenharia.
+
+### Diferente do sistema atual
+1. **Dados do PNCP separados dos dados da CCA**: um *espelho do PNCP* (só leitura, atualizado a cada
+   sincronização) e a *ficha da contratação* (dados de trabalho da CCA), ligados por um código fixo.
+   A sincronização nunca apaga o que a equipe preencheu.
+2. **Chave = código completo** do PNCP (ex.: `158565-57/2026`), não o encurtado `57/2026`.
+3. **Mudanças registradas**: resumo a cada sincronização ("3 novas, 2 com valor alterado, 1 retirada")
+   e histórico por contratação. Contratação retirada do PNCP é **marcada, não apagada**.
+4. **Linhas nunca mudam de aba**: status é um campo (evita as inconsistências que exigiram o Reconciliar).
+5. **Vários anos convivem**: o ano é um campo; a "virada de ciclo" vira troca de filtro.
+6. **Sincronização automática diária** no backend + botão **"Sincronizar agora"**.
+
+### Planilha
+| Aba | Conteúdo |
+|---|---|
+| `PNCP_Itens` | Cada item do plano, como veio do PNCP |
+| `Contratacoes` | Uma linha por contratação: código, ano, objeto, valor, categoria, previsão, situação no PNCP |
+| `Historico` | Cada mudança detectada: o quê, de quanto para quanto, quando |
+| `Sincronizacoes` | Registro de cada busca: data, resultado, erros |
+
+### Tela
+- Topo: "Plano de Contratações {ano}", horário da última sincronização, botão "Sincronizar agora".
+- Cartões: total de contratações, valor total, divisão por categoria.
+- Lista com busca e filtros (ano, categoria, situação no PNCP).
+- Clique numa contratação → painel lateral com os itens e o histórico de mudanças.
+- Computador primeiro; funcionando no tablet.
+
+### Etapas propostas
+- **Etapa 1**: este módulo + tela, usado só pelo administrador, protegido pelo token simples da base de
+  apps. Serve também para o **teste de viabilidade**.
+- **Etapa 2**: login completo (seção 4) antes de qualquer outra pessoa usar.
+
+### Não verificado
+- Se o PNCP aceita chamadas diretas do navegador (por isso a busca fica no backend).
+
+---
+
+## 6. Telas por perfil ⬜
+
+---
+
+## 7. Integrações ⬜
+
+### Teste das APIs de licitações (26/11/2026)
+Objetivo: localizar as licitações da Unilab em andamento e as últimas concluídas. **Funcionou.**
+
+| Fonte | Para quê | Observações |
+|---|---|---|
+| Compras.gov — dados abertos, `modulo-contratacoes/1_consultarContratacoes_PNCP_14133` (filtro UASG 158565 + modalidade + período) | Lista de compras | Rápida (< 1 s). Traz nº do processo SEI, valores estimado e homologado, `existeResultado`. Filtra por **UASG**; bateu com o PNCP para a UASG 158565. |
+| PNCP — consulta, `/api/consulta/v1/contratacoes/publicacao` (CNPJ + modalidade + período ≤ 365 dias) | Lista de compras (fonte oficial) | Completa, mas **lenta (~45 s por consulta)** e bloqueia chamadas em paralelo (erro 429). Rodar em rotina agendada, nunca na hora do clique. |
+| PNCP — `/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens` | **Situação de cada item**: Em andamento, Homologado, Fracassado, Deserto, Anulado/Revogado/Cancelado | Rápida (< 1 s). É o que define se a compra está em andamento ou concluída. |
+| PNCP — `.../itens/{n}/resultados` | Fornecedor, valor homologado e **data do resultado** | Rápida. Uma chamada por item. |
+
+Regras aprendidas:
+- **A Unilab tem duas UASGs com o mesmo CNPJ** (12397930000100): **158565** (Redenção/CE — a da CCA) e
+  **158634** (Campus dos Malês, São Francisco do Conde/BA). Consultas por CNPJ trazem as duas; filtrar
+  pela UASG (`unidadeOrgao.codigoUnidade`).
+  - ✅ **Decidido (26/11/2026): o sistema acompanha somente a UASG 158565 (Ceará).** O código da UASG fica
+    em configuração, não no código.
+- **"Sem resultado" não significa "em andamento"**: compras desertas ou fracassadas nunca recebem resultado.
+  A situação tem que vir dos itens.
+- Uma compra pode terminar com itens homologados **e** fracassados/desertos ao mesmo tempo.
+- O PNCP traz o **número do processo SEI** — é a ponte natural com a ficha da contratação.
+- Possível resíduo: Dispensa 66/2026 (SEI 23282.015983/2025-21) com 1 item ainda "Em andamento" desde maio.
+
+### Teste das APIs de contratos (26/11/2026)
+
+| Fonte | Para quê | Observações |
+|---|---|---|
+| PNCP — consulta, `/api/consulta/v1/contratos` (CNPJ + período de publicação) | Contratos e empenhos publicados | **Atualizado** (último: contrato 00030/2026, publicado em 11/11/2026). Lento (~48 s); janela grande dá erro 504 — usar janelas de poucos meses. Traz o processo SEI, vigência, valores, fornecedor e o **código da licitação de origem** (`numeroControlePncpCompra`) e da ata. Traz as duas UASGs: filtrar 158565. |
+| PNCP — `/api/pncp/v1/orgaos/{cnpj}/contratos/{ano}/{seq}/termos` | **Termos aditivos e apostilamentos** (prorrogações, reajustes, nova vigência) | Rápida. Base para a DCCA. |
+| Compras.gov — dados abertos, `modulo-contratos/1_consultarContratos` (órgão **26442** + UASG 158565 + período de início de vigência) | Contratos e empenhos (origem: Contratos.gov.br) | Rápida (~1 s), mas **defasada**: último registro em 02/09/2026 (faltam os contratos 26 a 30/2026). |
+| Compras.gov — `modulo-contratos/1.2_consultarContratos_FimVigencia` (período de **fim** de vigência) | Contratos que vencem num período | Pronta para alertas de vencimento; inclui contratos antigos (2021, 2022). Mesma defasagem. |
+| Contratos.gov.br — API própria (`contratos.comprasnet.gov.br/api`) | — | **Conexão recusada** daqui; não testado a fundo. |
+
+Regras aprendidas:
+- Os registros misturam **contratos** e **empenhos** (nota de empenho com força de contrato): separar pelo tipo.
+  Contratação só com empenho **não tem formalização de contrato** — ver seção 5, "Regras já registradas".
+- O contrato traz o código da licitação que o originou → **a linha licitação → contrato se liga sozinha**.
+- Hipótese a verificar: contratos antigos (Lei 8.666, 2021–2022) podem não estar no PNCP. Nesse caso, o
+  estoque de contratos vem do Compras.gov e as novidades, do PNCP.
+
+### Candidatas
+APIs do **PNCP** (contratações, resultados, atas, contratos), **Compras.gov.br** e
+dados abertos, **Contratos.gov.br** (DCCA). A integração com o **SEI** está possivelmente indisponível
+após os incidentes de segurança.
+
+---
+
+## 8. Painéis externos e dispositivos 🟡
+
+- **Equipe da CCA**: **computador** (dispositivo principal, ~90% dos casos) e **tablet**. Nunca celular.
+- **Visitantes e gestão superior**: computador; **versão simplificada para celular** a ser pensada depois
+  (números principais em cartões, calendário em lista).
+- Painéis públicos como **páginas estáticas** geradas automaticamente, sem dados sensíveis.
+
+---
+
+## 9. Migração do sistema atual ⬜
+
+---
+
+## 10. Decisões em aberto
+
+1. **Usuário com várias áreas**: telas juntas ou troca manual de visão.
+2. **Critério do que o visitante vê** (painéis e calendário — detalhar).
+3. **Conteúdo dos painéis da gestão superior.**
+4. **Chat com as unidades** (possibilidade remota).
+5. **Teste de viabilidade** do backend na conta da Unilab (na primeira interface mínima).
+6. **Contratações só com empenho**: a DCCA acompanha algo depois do empenho, ou o processo termina ali?
