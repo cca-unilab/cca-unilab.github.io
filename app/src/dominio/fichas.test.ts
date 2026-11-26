@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import type { Contratacao, Ficha, Prioridade } from './tipos';
-import { classificar, demandasDoAno, fichaPadrao, moverPara, secaoDe, separarEmSecoes, type Demanda } from './fichas';
+import { classificar, demandasDoAno, fichaPadrao, moverPara, reposicionar, secaoDe, separarEmSecoes, type Demanda } from './fichas';
 
 const require = createRequire(import.meta.url);
 const copia = require('../../../backend/fichas_nucleo.js');
@@ -136,6 +136,60 @@ describe('mudar a ordem', () => {
   });
 });
 
+describe('numeração por seção', () => {
+  const ANDAMENTO = '1 - Em planejamento';
+  // Não iniciadas: 1, 2, 3 · Em andamento: 1, 2 (cada seção com a sua sequência)
+  const base = () =>
+    montar([
+      [1, 1, 1],
+      [2, 2, 2],
+      [3, 3, 3],
+      [4, 1, 1, ANDAMENTO],
+      [5, 3, 2, ANDAMENTO],
+    ]);
+  const daSecao = (d: Demanda[], alt: Ficha[], status: string) =>
+    estado(
+      d.filter((x) => x.ficha.status.startsWith(status)),
+      alt,
+    );
+
+  it('mover dentro da seção não mexe na outra', () => {
+    const d = base();
+    const m = moverPara(d, '158565-3/2026', 2);
+    expect(daSecao(d, m.alteradas, '0')).toEqual(['1:1:1', '3:2:2', '2:2:3']);
+    expect(m.alteradas.map((f) => f.id)).not.toContain('158565-4/2026');
+  });
+
+  it('mudar o status leva para o fim do nível na seção nova e fecha o buraco na antiga', () => {
+    const d = base();
+    const alt = reposicionar(d, '158565-2/2026', { status: ANDAMENTO });
+    const nova = alt.find((f) => f.id === '158565-2/2026');
+    expect(nova).toMatchObject({ status: ANDAMENTO, ordem: 2 }); // depois da Altíssima (4), antes da Média (5)
+    expect(alt.find((f) => f.id === '158565-5/2026')?.ordem).toBe(3);
+    expect(alt.find((f) => f.id === '158565-3/2026')?.ordem).toBe(2); // fechou o buraco em Não iniciadas
+  });
+
+  it('concluir: vai para Concluídas com número próprio', () => {
+    const d = base();
+    const alt = reposicionar(d, '158565-4/2026', { status: '4 - Concluído' });
+    expect(alt.find((f) => f.id === '158565-4/2026')).toMatchObject({ ordem: 1 });
+    expect(alt.find((f) => f.id === '158565-5/2026')?.ordem).toBe(1);
+  });
+
+  it('tirar a classificação: vai para Não classificadas, sem ordem', () => {
+    const d = base();
+    const alt = reposicionar(d, '158565-1/2026', { prioridade: 0 });
+    expect(alt.find((f) => f.id === '158565-1/2026')).toMatchObject({ prioridade: 0, ordem: 0 });
+    expect(secaoDe(alt.find((f) => f.id === '158565-1/2026')!)).toBe('nao_classificadas');
+  });
+
+  it('mudar outro campo (ex.: modalidade) não mexe na ordem', () => {
+    const d = base();
+    expect(reposicionar(d, '158565-2/2026', { modalidade: 'Pregão (SRP)' })).toEqual([{ ...d[1].ficha, modalidade: 'Pregão (SRP)' }]);
+    expect(reposicionar(d, '158565-2/2026', {})).toEqual([]);
+  });
+});
+
 describe('cópia do PCA (backend/fichas_nucleo.js)', () => {
   it('Portaria 811: pesos 5, 3 e 1 → Altíssima, Média e Baixíssima', () => {
     expect(copia.prioridadeDaPortaria811('TED/Serviços Contínuos (5)')).toBe(1);
@@ -150,7 +204,7 @@ describe('cópia do PCA (backend/fichas_nucleo.js)', () => {
     expect(copia.numeroBR('')).toBe(0);
   });
 
-  it('gera uma ficha por contratação, ordenada por prioridade, GUT e número; integrante vira titular e suplente vem da coluna Suplente', () => {
+  it('gera uma ficha por contratação, numerada por seção (prioridade, GUT e número); integrante vira titular e suplente vem da coluna Suplente', () => {
     const mapa = copia.indexarFichasPca([
       {
         cabecalho: ['PGC', 'Status', 'Portaria 811', 'GUT (Grau de Prioridade)', 'Integrante administrativo do planejamento', 'Valor de pesquisa', 'Suplente'],
@@ -163,9 +217,10 @@ describe('cópia do PCA (backend/fichas_nucleo.js)', () => {
     ]);
     const fichas = copia.fichasDoPca([contratacao(1), contratacao(2), contratacao(3), contratacao(4)], mapa, 'T');
     const por = Object.fromEntries(fichas.map((f: Ficha) => [f.id.split('-')[1], f]));
+    // numeração por seção: 03 e 01 estão Em andamento; 02 está Não iniciada
     expect(por['3/2026']).toMatchObject({ prioridade: 1, ordem: 1, integrante_titular: 'Iristenio', integrante_suplente: 'Lanna', status: '2 - Preparação' });
-    expect(por['2/2026']).toMatchObject({ prioridade: 1, ordem: 2 });
-    expect(por['1/2026']).toMatchObject({ prioridade: 5, ordem: 3, valor_pesquisa: 1000, integrante_suplente: '' });
+    expect(por['1/2026']).toMatchObject({ prioridade: 5, ordem: 2, valor_pesquisa: 1000, integrante_suplente: '' });
+    expect(por['2/2026']).toMatchObject({ prioridade: 1, ordem: 1 });
     expect(por['4/2026']).toMatchObject({ prioridade: 0, ordem: 0, status: '0 - Sem processo' });
   });
 

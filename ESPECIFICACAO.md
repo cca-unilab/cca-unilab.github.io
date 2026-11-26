@@ -272,6 +272,10 @@ Saem: **GUT**, **Data Estimada**, **Observações**.
 
 ### Ordem de processamento
 - Número em sequência = **a ordem em que as demandas serão executadas**, dado conforme a prioridade.
+- **Numerada dentro de cada seção** (decidido 26/11/2026): cada seção tem a sua sequência 1..N
+  (Não classificadas não tem número). Mudar o número sempre move a linha dentro da seção.
+- Ao mudar de seção (ex.: status de 0 para 1), a demanda entra no **fim do seu nível** na seção nova
+  e a seção antiga fecha o buraco.
 - Demanda recém-classificada entra **no fim do seu nível** (ex.: nova "Alta" vira a última das Altas;
   as seguintes andam uma posição).
 - O coordenador muda a ordem **digitando o novo número**; as demais se ajustam sozinhas.

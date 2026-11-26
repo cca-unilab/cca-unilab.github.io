@@ -58,9 +58,19 @@ function numeroDoPgc(pgc) {
   return isNaN(n) ? 0 : n;
 }
 
+/** Mesma regra de secaoDe (app/src/dominio/fichas.ts): seção da tela da Coordenação. */
+function secaoDaFicha(f) {
+  var n = Number((String(f.status).match(/^(\d)/) || [0, 0])[1]);
+  if (n === 4) return 'concluidas';
+  if (n === 6) return 'canceladas';
+  if (n === 5) return 'suspensas';
+  if (!f.prioridade) return 'nao_classificadas';
+  return n === 0 ? 'nao_iniciadas' : 'em_andamento';
+}
+
 /**
  * Uma ficha para CADA contratação (as que não estão no PCA ficam vazias e não classificadas).
- * Ordem de processamento por ano: prioridade, depois maior GUT, depois número da contratação.
+ * Ordem de processamento numerada DENTRO DE CADA SEÇÃO do ano: prioridade, maior GUT, número.
  */
 function fichasDoPca(contratacoes, mapaPca, agora) {
   var fichas = (contratacoes || []).map(function (c) {
@@ -86,12 +96,17 @@ function fichasDoPca(contratacoes, mapaPca, agora) {
     };
   });
 
-  var porAno = {};
-  fichas.forEach(function (f) { (porAno[f.ano] = porAno[f.ano] || []).push(f); });
-  Object.keys(porAno).forEach(function (ano) {
-    porAno[ano]
-      .filter(function (f) { return f.prioridade > 0; })
-      .sort(function (a, b) { return a.prioridade - b.prioridade || b._gut - a._gut || a._numero - b._numero; })
+  var grupos = {};
+  fichas.forEach(function (f) {
+    var secao = secaoDaFicha(f);
+    if (secao === 'nao_classificadas') return;
+    var chave = f.ano + '|' + secao;
+    (grupos[chave] = grupos[chave] || []).push(f);
+  });
+  var nivel = function (p) { return p || 6; };
+  Object.keys(grupos).forEach(function (chave) {
+    grupos[chave]
+      .sort(function (a, b) { return nivel(a.prioridade) - nivel(b.prioridade) || b._gut - a._gut || a._numero - b._numero; })
       .forEach(function (f, i) { f.ordem = i + 1; });
   });
 

@@ -1,7 +1,7 @@
 // Painel lateral da tela da Coordenação: edição da ficha + dados do PNCP (só leitura) logo abaixo.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { STATUS_PCA } from '../../dominio/contratacoes';
-import { classificar, demandasDoAno, fichaPadrao, PRIORIDADES, rotuloPrioridade } from '../../dominio/fichas';
+import { demandasDoAno, fichaPadrao, PRIORIDADES, reposicionar, rotuloPrioridade, SECOES, secaoDe } from '../../dominio/fichas';
 import type { Ficha, Prioridade } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
@@ -20,6 +20,15 @@ export function textoParaValor(t: string): number | null {
   if (!limpo) return 0;
   const n = Number(limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo);
   return isNaN(n) || n < 0 ? null : Math.round(n * 100) / 100;
+}
+
+/** Texto do campo "Ordem de processamento": o número atual ou para onde a demanda vai ao salvar. */
+function descreverOrdem(original: Ficha, form: Ficha): string {
+  const secaoNova = secaoDe(form);
+  if (secaoDe(original) === secaoNova && original.prioridade === form.prioridade) return original.ordem ? `${original.ordem}º na seção` : '—';
+  if (secaoNova === 'nao_classificadas') return 'sem ordem (não classificada)';
+  const titulo = SECOES.find((s) => s.id === secaoNova)?.titulo ?? '';
+  return `fim do nível ${rotuloPrioridade(form.prioridade)} em ${titulo}`;
 }
 
 export function PainelDemanda({ id }: { id: string }) {
@@ -63,16 +72,10 @@ export function PainelDemanda({ id }: { id: string }) {
       return setErro('O suplente precisa ser diferente do titular.');
     }
     const demandas = demandasDoAno(contratacoes, fichas, contratacao!.ano);
-    // Mudou a prioridade: reposiciona (fim do novo nível) e renumera as outras
-    const reposicionadas = form!.prioridade !== original!.prioridade ? classificar(demandas, id, form!.prioridade) : [];
-    const daDemanda = reposicionadas.find((f) => f.id === id);
-    const editada: Ficha = {
-      ...form!,
-      ordem: daDemanda ? daDemanda.ordem : form!.ordem,
-      valor_pesquisa: pesquisa,
-      valor_homologado: homologado,
-    };
-    const alteradas = [editada, ...reposicionadas.filter((f) => f.id !== id)];
+    // Mudou prioridade ou status (seção): vai para o fim do nível na seção e renumera as outras
+    const { ordem: _ordem, ...campos } = form!;
+    const alteradas = reposicionar(demandas, id, { ...campos, valor_pesquisa: pesquisa, valor_homologado: homologado });
+    if (!alteradas.length) return fecharPainel();
     const desfazer = await salvarFichas(alteradas, demandas.map((d) => d.ficha));
     avisar({ texto: `Demanda ${contratacao!.pgc} salva`, desfazer });
     fecharPainel();
@@ -98,11 +101,7 @@ export function PainelDemanda({ id }: { id: string }) {
             <div class="rotulo">
               Ordem de processamento
               <span class="valor-fixo">
-                {form.prioridade === original.prioridade
-                  ? original.ordem || '—'
-                  : form.prioridade
-                    ? `vai para o fim do nível ${rotuloPrioridade(form.prioridade)}`
-                    : 'sai da ordem'}
+                {descreverOrdem(original, form)}
               </span>
             </div>
             <label class="rotulo inteira">

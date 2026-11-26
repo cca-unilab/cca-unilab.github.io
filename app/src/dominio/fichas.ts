@@ -75,46 +75,79 @@ export function demandasDoAno(contratacoes: Contratacao[], fichas: Ficha[], ano:
     .filter((d) => d.contratacao.situacao_pncp === 'no_plano' || d.ficha.prioridade > 0);
 }
 
-/** Classificadas, na ordem de processamento (empates/sem número: prioridade e número da contratação). */
-function sequencia(demandas: Demanda[]): Demanda[] {
+/* ---------------- Ordem de processamento: numerada DENTRO DE CADA SEÇÃO (decidido 26/11/2026) ----------------
+   "Não classificadas" não tem ordem. Nas demais, 1..N na seção, e a prioridade nunca "desce" ao longo da
+   sequência (uma Baixa nunca fica entre Altas). */
+
+/** Para comparar níveis: não classificada (0) conta como depois da Baixíssima. */
+const nivel = (p: Prioridade) => p || 6;
+
+/** A seção que tem numeração (todas menos "Não classificadas"). */
+const temOrdem = (s: Secao) => s !== 'nao_classificadas';
+
+/** Demandas de uma seção, na ordem atual (sem número / empate: prioridade e número da contratação). */
+function sequencia(demandas: Demanda[], secao: Secao): Demanda[] {
   return demandas
-    .filter((d) => d.ficha.prioridade > 0)
+    .filter((d) => secaoDe(d.ficha) === secao)
     .sort(
       (a, b) =>
         (a.ficha.ordem || Infinity) - (b.ficha.ordem || Infinity) ||
-        a.ficha.prioridade - b.ficha.prioridade ||
+        nivel(a.ficha.prioridade) - nivel(b.ficha.prioridade) ||
         numeroPgc(a.contratacao.pgc) - numeroPgc(b.contratacao.pgc),
     );
 }
 
-/** Numera 1..n e devolve só as fichas que mudaram (ordem ou prioridade). */
-function renumerar(seq: Demanda[], alvo: Ficha | null, originais: Map<string, Ficha>): Ficha[] {
-  const novas = seq.map((d, i) => ({ ...(alvo && d.ficha.id === alvo.id ? alvo : d.ficha), ordem: i + 1 }));
-  if (alvo && !alvo.prioridade) novas.push({ ...alvo, ordem: 0 });
-  return novas.filter((f) => {
+/** Posição de entrada no FIM do nível `prioridade` (depois da última de prioridade igual ou maior). */
+function fimDoNivel(seq: Demanda[], prioridade: Prioridade): number {
+  let pos = 0;
+  seq.forEach((d, i) => {
+    if (nivel(d.ficha.prioridade) <= nivel(prioridade)) pos = i + 1;
+  });
+  return pos;
+}
+
+/** Numera 1..N e junta as fichas que mudaram (ordem, prioridade ou qualquer outro campo do alvo). */
+function coletar(seqs: Demanda[][], alvo: Ficha, originais: Map<string, Ficha>): Ficha[] {
+  const saida = new Map<string, Ficha>();
+  for (const seq of seqs) {
+    seq.forEach((d, i) => {
+      const f = d.ficha.id === alvo.id ? alvo : d.ficha;
+      saida.set(f.id, { ...f, ordem: i + 1 });
+    });
+  }
+  if (!saida.has(alvo.id)) saida.set(alvo.id, { ...alvo, ordem: 0 });
+  return [...saida.values()].filter((f) => {
     const o = originais.get(f.id);
-    return !o || !o.criado_em || o.ordem !== f.ordem || o.prioridade !== f.prioridade;
+    return f.id === alvo.id ? !o || !o.criado_em || JSON.stringify(o) !== JSON.stringify(f) : !o || o.ordem !== f.ordem;
   });
 }
 
 /**
- * Muda a prioridade de uma demanda. Ela vai para o FIM do seu novo nível e as seguintes andam uma
- * posição; sem prioridade (0), sai da sequência e as demais fecham o buraco.
+ * Aplica mudanças na ficha de uma demanda (prioridade, status ou outros campos). Se ela mudar de seção
+ * ou de prioridade, vai para o FIM do seu nível na seção nova e a seção antiga fecha o buraco.
+ * Devolve as fichas que mudaram (vazio se nada mudou).
  */
-export function classificar(demandas: Demanda[], id: string, prioridade: Prioridade): Ficha[] {
+export function reposicionar(demandas: Demanda[], id: string, mudancas: Partial<Ficha>): Ficha[] {
   const alvo = demandas.find((d) => d.ficha.id === id);
-  if (!alvo || alvo.ficha.prioridade === prioridade) return [];
+  if (!alvo) return [];
   const originais = new Map(demandas.map((d) => [d.ficha.id, d.ficha]));
-  const ficha: Ficha = { ...alvo.ficha, prioridade };
-  const seq = sequencia(demandas).filter((d) => d.ficha.id !== id);
-  if (prioridade) {
-    let pos = 0;
-    seq.forEach((d, i) => {
-      if (d.ficha.prioridade <= prioridade) pos = i + 1;
-    });
-    seq.splice(pos, 0, { ...alvo, ficha });
-  }
-  return renumerar(seq, ficha, originais);
+  const antiga = alvo.ficha;
+  const ficha: Ficha = { ...antiga, ...mudancas };
+  const secaoAntiga = secaoDe(antiga);
+  const secaoNova = secaoDe(ficha);
+  const mudouLugar = secaoAntiga !== secaoNova || antiga.prioridade !== ficha.prioridade;
+  if (!mudouLugar) return JSON.stringify(antiga) === JSON.stringify(ficha) && antiga.criado_em ? [] : [ficha];
+
+  const seqAntiga = temOrdem(secaoAntiga) ? sequencia(demandas, secaoAntiga).filter((d) => d.ficha.id !== id) : [];
+  const seqNova =
+    secaoNova === secaoAntiga ? seqAntiga : temOrdem(secaoNova) ? sequencia(demandas, secaoNova).filter((d) => d.ficha.id !== id) : [];
+  if (temOrdem(secaoNova)) seqNova.splice(fimDoNivel(seqNova, ficha.prioridade), 0, { ...alvo, ficha });
+  return coletar(seqNova === seqAntiga ? [seqNova] : [seqAntiga, seqNova], ficha, originais);
+}
+
+/** Muda só a prioridade (atalho de reposicionar). */
+export function classificar(demandas: Demanda[], id: string, prioridade: Prioridade): Ficha[] {
+  return reposicionar(demandas, id, { prioridade });
 }
 
 export interface Movimento {
@@ -124,24 +157,27 @@ export interface Movimento {
 }
 
 /**
- * Leva uma demanda classificada para a posição `novaOrdem` (1 = primeira); as outras se ajustam.
- * Se ela cair no meio de outro nível, a prioridade muda para manter a sequência coerente
- * (nunca uma Baixa entre Altas).
+ * Leva uma demanda para a posição `novaOrdem` DENTRO DA SUA SEÇÃO (1 = primeira); as outras se ajustam.
+ * Se ela cair no meio de outro nível, a prioridade muda para manter a sequência coerente.
  */
 export function moverPara(demandas: Demanda[], id: string, novaOrdem: number): Movimento {
   const alvo = demandas.find((d) => d.ficha.id === id);
-  if (!alvo || !alvo.ficha.prioridade) return { alteradas: [], prioridadeNova: null };
+  const secao = alvo && secaoDe(alvo.ficha);
+  if (!alvo || !secao || !temOrdem(secao)) return { alteradas: [], prioridadeNova: null };
   const originais = new Map(demandas.map((d) => [d.ficha.id, d.ficha]));
-  const seq = sequencia(demandas).filter((d) => d.ficha.id !== id);
+  const seq = sequencia(demandas, secao).filter((d) => d.ficha.id !== id);
   const pos = Math.min(Math.max(1, Math.round(novaOrdem) || 1), seq.length + 1) - 1;
   const antes = seq[pos - 1]?.ficha.prioridade;
   const depois = seq[pos]?.ficha.prioridade;
   let p: Prioridade = alvo.ficha.prioridade;
-  if (antes !== undefined && antes > p) p = antes;
-  else if (depois !== undefined && depois < p) p = depois;
+  // Não classificadas (só existem nas seções por status: suspensas, concluídas, canceladas) não mudam de nível
+  if (p) {
+    if (antes && antes > p) p = antes;
+    else if (depois && depois < p) p = depois;
+  }
   const ficha: Ficha = { ...alvo.ficha, prioridade: p };
   seq.splice(pos, 0, { ...alvo, ficha });
-  return { alteradas: renumerar(seq, ficha, originais), prioridadeNova: p !== alvo.ficha.prioridade ? p : null };
+  return { alteradas: coletar([seq], ficha, originais), prioridadeNova: p !== alvo.ficha.prioridade ? p : null };
 }
 
 /** Separa as demandas nas seções, cada uma na ordem de processamento (sem ordem: pelo número). */
