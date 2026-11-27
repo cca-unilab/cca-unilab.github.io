@@ -1,9 +1,10 @@
 // Tela Ajustes: conexão com o Google, preferências e informações do aparelho.
 import { useEffect, useState } from 'preact/hooks';
 import type { Config, Tema } from '../../dominio/tipos';
-import { lerInterno, listarFila, salvarConfig } from '../../dados/repositorio';
+import { lerInterno, salvarConfig } from '../../dados/repositorio';
 import { useConfig, useConsulta } from '../../dados/ganchos';
-import { baixarTudo, copiarDadosPca, sair, sincronizar, zerarDadosPncp } from '../../sync/motor';
+import { baixarTudo, copiarDadosPca, sincronizar, zerarDadosPncp } from '../../sync/motor';
+import { useSair } from '../acoes/sair';
 import { editaTudo, rotuloNivel } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
 import { FormSenha } from './TelaLogin';
@@ -100,21 +101,10 @@ function CartaoTestePncp() {
 
 function CartaoConta() {
   const usuario = useUsuario();
-  const { avisar, perguntar } = useEstado();
+  const { avisar } = useEstado();
+  const aoSair = useSair();
   const [trocando, setTrocando] = useState(false);
   if (!usuario) return null;
-
-  async function aoSair() {
-    const pendentes = (await listarFila()).length;
-    const r = await perguntar(
-      'Sair do sistema?',
-      [{ valor: 'sim', rotulo: 'Sair', estilo: pendentes ? 'perigo' : 'primario' }],
-      pendentes
-        ? `Atenção: ${pendentes} alteraç${pendentes > 1 ? 'ões ainda não foram enviadas' : 'ão ainda não foi enviada'} e ${pendentes > 1 ? 'serão perdidas' : 'será perdida'}. Se puder, conecte-se à internet e espere sincronizar antes de sair.`
-        : 'Os dados guardados neste aparelho são apagados (eles continuam na planilha e voltam no próximo login).',
-    );
-    if (r) await sair();
-  }
 
   return (
     <section class="cartao">

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { irPara, MENU, type Tela } from '../rotas';
 import { ROTULO_STATUS, useSync } from '../../sync/ganchos';
 import { useUsuario } from '../sessao';
+import { useSair } from '../acoes/sair';
+import { IconeSair } from '../icones';
 
 function useOnline() {
   const [online, setOnline] = useState(navigator.onLine);
@@ -22,6 +24,7 @@ export function MenuLateral({ atual }: { atual: Tela }) {
   const online = useOnline();
   const sync = useSync();
   const usuario = useUsuario();
+  const aoSair = useSair();
   const status = !online && sync.status !== 'desconectado' ? 'offline' : sync.status;
   return (
     <nav class="menu" aria-label="Navegação principal">
@@ -37,6 +40,13 @@ export function MenuLateral({ atual }: { atual: Tela }) {
         {ROTULO_STATUS[status]}
         {status === 'pendente' && <small>{sync.pendentes}</small>}
       </button>
+      {usuario && (
+        <button class="menu-item menu-sair" onClick={aoSair} title={`Sair (${usuario.nome})`}>
+          <span class="menu-usuario">{usuario.nome.split(' ')[0]}</span>
+          <IconeSair />
+          Sair
+        </button>
+      )}
     </nav>
   );
 }
