@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AJUSTES, gruposDaArea, gruposDoUsuario, grupoDaTela, INICIO, irPara, type GrupoMenu, type ItemMenu, type Tela } from '../rotas';
 import { ROTULO_STATUS, useSync } from '../../sync/ganchos';
-import { useUsuario } from '../sessao';
+import { useUsuario, useUsuarioReal } from '../sessao';
 import { useSair } from '../acoes/sair';
 import { IconeBusca, IconeFechar, IconeMenu, IconeRecolher, IconeSair, IconeSeta } from '../icones';
 import { BuscaMenu } from './BuscaMenu';
@@ -47,7 +47,8 @@ function useOnline() {
 export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: ReadonlySet<Tela> }) {
   const online = useOnline();
   const sync = useSync();
-  const usuario = useUsuario();
+  const usuario = useUsuario(); // no "Ver como…", o menu é o da pessoa vista
+  const real = useUsuarioReal();
   const aoSair = useSair();
   const status = !online && sync.status !== 'desconectado' ? 'offline' : sync.status;
   const grupos = gruposDoUsuario(usuario);
@@ -164,11 +165,11 @@ export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: Readonly
             </span>
           </button>
           <Item item={AJUSTES} />
-          {usuario && (
-            <button class="menu-link menu-sair" onClick={aoSair} title={`Sair (${usuario.nome})`}>
+          {real && (
+            <button class="menu-link menu-sair" onClick={aoSair} title={`Sair (${real.nome})`}>
               <IconeSair />
               <span class="menu-rotulo">
-                <strong>{usuario.nome.split(' ')[0]}</strong> · Sair
+                <strong>{real.nome.split(' ')[0]}</strong> · Sair
               </span>
             </button>
           )}

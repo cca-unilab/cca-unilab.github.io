@@ -1,6 +1,6 @@
 // Estado global da interface: painel lateral aberto, aviso "Desfazer" e diálogos de escolha.
 import { createContext, type ComponentChildren } from 'preact';
-import { useCallback, useContext, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 /** ► Novo formulário/painel: acrescente um tipo aqui e trate em App.tsx (título e conteúdo). */
 export type Painel = { tipo: 'contratacao'; id: string } | { tipo: 'demanda'; id: string } | { tipo: 'usuario'; id: string };
@@ -44,6 +44,19 @@ export function ProvedorEstado({ children }: { children: ComponentChildren }) {
   const timer = useRef<number>();
 
   const fecharPainel = useCallback(() => setPainel(null), []);
+
+  // Gravação bloqueada pelo "Ver como…": vira um aviso em vez de um erro silencioso
+  useEffect(() => {
+    const aoRejeitar = (e: PromiseRejectionEvent) => {
+      if (e.reason?.name !== 'SomenteLeitura') return;
+      e.preventDefault();
+      clearTimeout(timer.current);
+      setAviso({ texto: String(e.reason.message) });
+      timer.current = window.setTimeout(() => setAviso(null), 4500);
+    };
+    window.addEventListener('unhandledrejection', aoRejeitar);
+    return () => window.removeEventListener('unhandledrejection', aoRejeitar);
+  }, []);
   const fecharAviso = useCallback(() => setAviso(null), []);
   const avisar = useCallback((a: Aviso) => {
     clearTimeout(timer.current);

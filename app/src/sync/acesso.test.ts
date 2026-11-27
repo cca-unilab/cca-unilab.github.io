@@ -36,14 +36,26 @@ beforeEach(() => {
   relogio('2026-11-27T12:00:00Z');
 });
 
-/** Cria o admin, troca a provisória e devolve a sessão. */
+const SENHA_ADMIN = 'cofre forte 99';
+
+/**
+ * Na primeira vez: cria o admin, troca a provisória e cria a senha de administrador.
+ * Sempre: abre uma sessão nova, liga o modo administrador e devolve a sessão.
+ */
 function adminPronto() {
-  const { senha } = acesso.prepararAdministrador(ctx, 'chefe@unilab.edu.br', 'Chefe');
-  const l = acesso.entrar(ctx, 'chefe', senha);
-  const s = acesso.validarSessao(ctx, l.token, true);
-  acesso.trocarSenha(ctx, s, '', 'girassol azul');
-  return { token: l.token, sessao: acesso.validarSessao(ctx, l.token, true) };
+  if (!ctx.usuarios.linhas().length) {
+    const { senha } = acesso.prepararAdministrador(ctx, 'chefe@unilab.edu.br', 'Chefe');
+    const l = acesso.entrar(ctx, 'chefe', senha);
+    acesso.trocarSenha(ctx, acesso.validarSessao(ctx, l.token, true), '', 'girassol azul');
+    acesso.definirSenhaAdmin(ctx, acesso.validarSessao(ctx, l.token, true), 'girassol azul', '', SENHA_ADMIN);
+  }
+  const token = acesso.entrar(ctx, 'chefe', 'girassol azul').token;
+  acesso.entrarModoAdmin(ctx, acesso.validarSessao(ctx, token, true), SENHA_ADMIN);
+  return { token, sessao: acesso.validarSessao(ctx, token, true) };
 }
+
+/** O administrador com o modo administrador ligado. */
+const adminComModo = () => adminPronto().sessao.usuario;
 
 function criar(dados: object) {
   const { sessao } = adminPronto();
@@ -182,7 +194,7 @@ describe('gestão de usuários', () => {
 
   it('não aceita usuário repetido nem um segundo administrador', () => {
     criar({ nome: 'Maria', login: 'maria' });
-    const admin = acesso.validarSessao(ctx, acesso.entrar(ctx, 'chefe', 'girassol azul').token, true).usuario;
+    const admin = adminComModo();
     expect(acesso.salvarUsuario(ctx, admin, { nome: 'Outra Maria', login: 'MARIA', nivel: 'servidor', areas: [] }).erro).toMatch(/Já existe/);
     expect(acesso.salvarUsuario(ctx, admin, { nome: 'Fulano', login: 'fulano', nivel: 'administrador', areas: [] }).erro).toMatch(/um administrador/);
   });
@@ -198,7 +210,7 @@ describe('gestão de usuários', () => {
 
   it('ninguém altera o administrador principal; ele não se desativa', () => {
     const coord = criar({ nome: 'Coord Geral', login: 'coord', nivel: 'coordenacao' }).usuario;
-    const admin = acesso.validarSessao(ctx, acesso.entrar(ctx, 'chefe', 'girassol azul').token, true).usuario;
+    const admin = adminComModo();
     expect(acesso.encerrarSessoesDe(ctx, coord, admin.id).erro).toMatch(/administrador principal/);
     expect(acesso.salvarUsuario(ctx, admin, { ...admin, ativo: false }).ok).toBe(true); // ignora a desativação
     expect(acesso.entrar(ctx, 'chefe', 'girassol azul').ok).toBe(true);
@@ -207,7 +219,7 @@ describe('gestão de usuários', () => {
 
   it('desativar ou resetar derruba as sessões do usuário', () => {
     const r = criar({ nome: 'Servidor Um', login: 'serv1' });
-    const admin = acesso.validarSessao(ctx, acesso.entrar(ctx, 'chefe', 'girassol azul').token, true).usuario;
+    const admin = adminComModo();
     const l = acesso.entrar(ctx, 'serv1', r.senha_provisoria);
     acesso.trocarSenha(ctx, acesso.validarSessao(ctx, l.token, true), '', 'jardim florido');
     relogio('2026-11-27T12:00:01Z');
@@ -229,6 +241,159 @@ describe('gestão de usuários', () => {
     expect(r.login).toBe('chefe');
     expect(acesso.entrar(ctx, 'chefe', r.senha).trocar_senha).toBe(true);
     expect(ctx.usuarios.linhas().filter((l: string[]) => l[0])).toHaveLength(1);
+  });
+});
+
+describe('modo administrador (2B)', () => {
+  /** Admin com senha comum trocada, SEM senha de administrador. */
+  function adminSemSenhaAdmin() {
+    const { senha } = acesso.prepararAdministrador(ctx, 'chefe', 'Chefe');
+    const l = acesso.entrar(ctx, 'chefe', senha);
+    acesso.trocarSenha(ctx, acesso.validarSessao(ctx, l.token, true), '', 'girassol azul');
+    return l.token;
+  }
+
+  it('fora do modo, o administrador age como Coordenação: não gerencia usuários', () => {
+    const token = adminSemSenhaAdmin();
+    const s = acesso.validarSessao(ctx, token, true);
+    expect(s.usuario.poderes).toMatchObject({ coordena: true, gerencia: false });
+    expect(acesso.salvarUsuario(ctx, s.usuario, { nome: 'Maria', login: 'maria', nivel: 'servidor', areas: [] }).codigo).toBe(403);
+    expect(acesso.listarUsuarios(ctx, s.usuario).ok).toBe(true);
+  });
+
+  it('a senha de administrador é criada com a senha do dia a dia e precisa ser diferente dela', () => {
+    const token = adminSemSenhaAdmin();
+    const s = () => acesso.validarSessao(ctx, token, true);
+    expect(acesso.entrarModoAdmin(ctx, s(), 'qualquer').erro).toMatch(/Crie a senha/);
+    expect(acesso.definirSenhaAdmin(ctx, s(), 'errada', '', SENHA_ADMIN).erro).toMatch(/dia a dia está incorreta/);
+    expect(acesso.definirSenhaAdmin(ctx, s(), 'girassol azul', '', 'girassol azul').erro).toMatch(/diferente/);
+    expect(acesso.definirSenhaAdmin(ctx, s(), 'girassol azul', '', SENHA_ADMIN).ok).toBe(true);
+    // trocar exige a senha de administrador atual
+    expect(acesso.definirSenhaAdmin(ctx, s(), 'girassol azul', 'errada', 'outro cofre 77').erro).toMatch(/administrador atual/);
+    expect(acesso.definirSenhaAdmin(ctx, s(), '', SENHA_ADMIN, 'outro cofre 77').ok).toBe(true);
+    expect(JSON.stringify(ctx.usuarios.linhas())).not.toContain('outro cofre 77');
+  });
+
+  it('liga por 15 minutos e desliga sozinho; "Voltar ao normal" desliga na hora', () => {
+    const { token } = adminPronto();
+    expect(acesso.validarSessao(ctx, token, true).usuario.poderes.gerencia).toBe(true);
+    relogio('2026-11-27T12:15:01Z');
+    expect(acesso.validarSessao(ctx, token, true).usuario.poderes.gerencia).toBe(false);
+    acesso.entrarModoAdmin(ctx, acesso.validarSessao(ctx, token, true), SENHA_ADMIN);
+    acesso.sairModoAdmin(ctx, acesso.validarSessao(ctx, token, true));
+    expect(acesso.validarSessao(ctx, token, true).usuario.poderes.gerencia).toBe(false);
+  });
+
+  it('vale só para a sessão em que foi ligado', () => {
+    adminPronto();
+    const outra = acesso.entrar(ctx, 'chefe', 'girassol azul').token;
+    expect(acesso.validarSessao(ctx, outra, true).usuario.poderes.gerencia).toBe(false);
+  });
+
+  it('3 erros bloqueiam o modo administrador por 1 hora (o login continua funcionando)', () => {
+    const { token } = adminPronto();
+    acesso.sairModoAdmin(ctx, acesso.validarSessao(ctx, token, true));
+    const tentar = (senha: string) => acesso.entrarModoAdmin(ctx, acesso.validarSessao(ctx, token, true), senha);
+    expect(tentar('errada 1').codigo).toBe(400);
+    expect(tentar('errada 2').codigo).toBe(400);
+    expect(tentar('errada 3').erro).toMatch(/bloqueado por 1 hora/);
+    expect(tentar(SENHA_ADMIN).erro).toMatch(/bloqueado/);
+    expect(acesso.entrar(ctx, 'chefe', 'girassol azul').ok).toBe(true);
+    relogio('2026-11-27T13:00:01Z');
+    expect(tentar(SENHA_ADMIN).ok).toBe(true);
+  });
+
+  it('cada uso fica na auditoria', () => {
+    adminPronto();
+    expect(auditoria.map((l) => l[2])).toContain('modo_admin_ligado');
+    expect(JSON.stringify(auditoria)).not.toContain(SENHA_ADMIN);
+  });
+});
+
+describe('funções temporárias (2B)', () => {
+  it('coordenador substituto edita tudo enquanto a função vale; sem data, até ser desligado', () => {
+    const serv = criar({ nome: 'Servidor Um', login: 'serv1', areas: ['DAPC'] }).usuario;
+    const coord = criar({ nome: 'Coord Geral', login: 'coord', nivel: 'coordenacao' }).usuario;
+    expect(acesso.definirSubstituto(ctx, serv, serv.id, '').codigo).toBe(403); // servidor não define
+    expect(acesso.definirSubstituto(ctx, coord, serv.id, '2026-11-30').ok).toBe(true);
+    const u = () => acesso.listarUsuarios(ctx, coord).usuarios.find((x: { id: string }) => x.id === serv.id);
+    expect(u().poderes.coordena).toBe(true);
+    expect(acesso.camposPermitidos(u(), 'fichas')).toBe('*');
+    relogio('2026-12-01T12:00:00Z');
+    expect(u().poderes.coordena).toBe(false);
+    expect(acesso.camposPermitidos(u(), 'fichas')).toEqual(['valor_pesquisa']);
+    acesso.definirSubstituto(ctx, coord, serv.id, '');
+    expect(u().substituto_ate).toBe(acesso.SEM_PRAZO);
+    expect(u().poderes.coordena).toBe(true);
+    acesso.definirSubstituto(ctx, coord, '', '');
+    expect(u().poderes.coordena).toBe(false);
+  });
+
+  it('um substituto por vez; data no passado é recusada', () => {
+    const a = criar({ nome: 'Servidor Um', login: 'serv1' }).usuario;
+    const b = criar({ nome: 'Servidor Dois', login: 'serv2' }).usuario;
+    const admin = adminComModo();
+    expect(acesso.definirSubstituto(ctx, admin, a.id, '2026-11-01').erro).toMatch(/hoje ou depois/);
+    acesso.definirSubstituto(ctx, admin, a.id, '');
+    const lista = acesso.definirSubstituto(ctx, admin, b.id, '').usuarios;
+    expect(lista.filter((u: { substituto_ate: string }) => u.substituto_ate).map((u: { login: string }) => u.login)).toEqual(['serv2']);
+  });
+
+  it('delegação: só o administrador com o modo ligado; data obrigatória; o delegado gerencia sem senha extra', () => {
+    const serv = criar({ nome: 'Servidor Um', login: 'serv1' }).usuario;
+    const coord = criar({ nome: 'Coord Geral', login: 'coord', nivel: 'coordenacao' }).usuario;
+    const admin = adminComModo();
+    expect(acesso.delegarAdministrador(ctx, coord, serv.id, '2026-12-10').codigo).toBe(403);
+    expect(acesso.delegarAdministrador(ctx, admin, serv.id, '').erro).toMatch(/data de término/);
+    expect(acesso.delegarAdministrador(ctx, admin, serv.id, '2026-12-10').ok).toBe(true);
+    // o delegado entra e já gerencia
+    const r = acesso.resetarSenha(ctx, admin, serv.id);
+    expect(r.codigo).toBe(403); // ninguém altera quem está com a delegação
+  });
+
+  it('o delegado cadastra usuários, mas não altera o administrador nem delega de novo; vence na data', () => {
+    const serv = criar({ nome: 'Servidor Um', login: 'serv1' });
+    const tokenServ = acesso.entrar(ctx, 'serv1', serv.senha_provisoria).token;
+    acesso.trocarSenha(ctx, acesso.validarSessao(ctx, tokenServ, true), '', 'jardim florido');
+    const admin = adminComModo();
+    acesso.delegarAdministrador(ctx, admin, serv.usuario.id, '2026-11-28');
+    const delegado = () => acesso.validarSessao(ctx, tokenServ, true).usuario;
+    expect(delegado().poderes).toMatchObject({ gerencia: true, delegado: true });
+    expect(acesso.salvarUsuario(ctx, delegado(), { nome: 'Nova Pessoa', login: 'nova.pessoa', nivel: 'servidor', areas: [] }).ok).toBe(true);
+    expect(acesso.encerrarSessoesDe(ctx, delegado(), admin.id).codigo).toBe(403);
+    expect(acesso.delegarAdministrador(ctx, delegado(), '', '').codigo).toBe(403);
+    relogio('2026-11-29T08:00:00Z');
+    const t2 = acesso.entrar(ctx, 'serv1', 'jardim florido').token;
+    expect(acesso.validarSessao(ctx, t2, true).usuario.poderes.gerencia).toBe(false);
+  });
+
+  it('desativar alguém desliga as funções temporárias dele', () => {
+    const serv = criar({ nome: 'Servidor Um', login: 'serv1' }).usuario;
+    const admin = adminComModo();
+    acesso.definirSubstituto(ctx, admin, serv.id, '');
+    acesso.salvarUsuario(ctx, admin, { ...serv, ativo: false });
+    const u = acesso.listarUsuarios(ctx, admin).usuarios.find((x: { id: string }) => x.id === serv.id);
+    expect(u.substituto_ate).toBe('');
+  });
+});
+
+describe('auditoria e "Ver como…" (2B)', () => {
+  it('a auditoria só aparece com o modo administrador ligado, do mais novo para o mais antigo', () => {
+    ctx.lerAuditoria = () => auditoria;
+    const { token } = adminPronto();
+    const r = acesso.listarAuditoria(ctx, acesso.validarSessao(ctx, token, true).usuario);
+    expect(r.ok).toBe(true);
+    expect(r.registros[0].acao).toBe('modo_admin_ligado');
+    acesso.sairModoAdmin(ctx, acesso.validarSessao(ctx, token, true));
+    expect(acesso.listarAuditoria(ctx, acesso.validarSessao(ctx, token, true).usuario).codigo).toBe(403);
+  });
+
+  it('"Ver como…" exige o modo administrador e fica registrado', () => {
+    const serv = criar({ nome: 'Servidor Um', login: 'serv1', areas: ['DAPC'] }).usuario;
+    const admin = adminComModo();
+    const r = acesso.registrarVerComo(ctx, admin, serv.id);
+    expect(r.usuario.areas).toEqual(['DAPC']);
+    expect(auditoria.some((l) => l[2] === 'ver_como' && l[3] === 'serv1')).toBe(true);
   });
 });
 
@@ -277,6 +442,8 @@ describe('permissões de gravação', () => {
       { nivel: 'administrador', areas: [] }, { nivel: 'coordenacao', areas: [] }, { nivel: 'chefe', areas: ['DILIC'] },
       { nivel: 'servidor', areas: ['DAPC'] }, { nivel: 'servidor', areas: ['SAD', 'DAPC'] }, { nivel: 'servidor', areas: ['CCA', 'DCCA'] },
     ];
+    perfis.push({ nivel: 'servidor', areas: ['DAPC'], poderes: { coordena: true } } as never); // substituto em exercício
+    perfis.push({ nivel: 'coordenacao', areas: [], poderes: { coordena: false } } as never);
     for (const p of perfis) for (const e of ['fichas', 'itens']) {
       expect(camposEditaveis(p as never, e as never), `${p.nivel} ${p.areas} ${e}`).toEqual(acesso.camposPermitidos(p, e));
     }

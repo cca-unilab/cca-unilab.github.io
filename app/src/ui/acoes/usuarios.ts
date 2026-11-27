@@ -29,6 +29,12 @@ export async function carregarUsuarios() {
   avisar();
 }
 
+/** Troca a lista inteira (ações que devolvem todos os usuários, como as funções temporárias). */
+export function substituirLista(nova: Usuario[]) {
+  lista = [...nova].sort((a, b) => a.nome.localeCompare(b.nome));
+  avisar();
+}
+
 function guardar(u: Usuario) {
   lista = [...(lista ?? []).filter((x) => x.id !== u.id), u].sort((a, b) => a.nome.localeCompare(b.nome));
   avisar();

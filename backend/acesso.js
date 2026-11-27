@@ -32,6 +32,8 @@ function acessoDoAdministrador() {
 /** Tabela simples sobre uma aba (cabeçalho na linha 1). */
 function tabelaDaAba(planilha, nome, campos) {
   var aba = planilha.getSheetByName(nome) || prepararAba(planilha, nome, campos);
+  // Colunas novas (ex.: Etapa 2B): acrescenta no cabeçalho antes de ler
+  if (aba.getLastColumn() < campos.length) aba = prepararAba(planilha, nome, campos);
   var cache = null;
   var ler = function () {
     if (cache === null) {
@@ -66,6 +68,7 @@ function contextoAcesso(planilha) {
       var excesso = aba.getLastRow() - 1 - MAX_LINHAS_AUDITORIA;
       if (excesso > 500) aba.deleteRows(2, excesso);
     },
+    lerAuditoria: auditoria.linhas,
     cripto: criptoDoGoogle(),
     agora: agora.toISOString(),
     hoje: Utilities.formatDate(agora, Session.getScriptTimeZone(), 'yyyy-MM-dd'),
@@ -106,6 +109,16 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'trocar_senha') return trocarSenha(ctx, sessao, req.atual, req.nova);
   if (sessao.trocar_senha) return { ok: false, erro: 'Crie a sua senha antes de continuar.', codigo: 403, trocar_senha: true };
 
+  // Etapa 2B
+  if (req.acao === 'eu') return { ok: true, usuario: usuarioPublico(u, ctx.agora, ctx, sessao.sessao) };
+  if (req.acao === 'senha_admin') return definirSenhaAdmin(ctx, sessao, req.senha_comum, req.admin_atual, req.nova);
+  if (req.acao === 'modo_admin') return entrarModoAdmin(ctx, sessao, req.senha);
+  if (req.acao === 'sair_modo_admin') return sairModoAdmin(ctx, sessao);
+  if (req.acao === 'substituto') return definirSubstituto(ctx, u, req.id, req.ate);
+  if (req.acao === 'delegar') return delegarAdministrador(ctx, u, req.id, req.ate);
+  if (req.acao === 'auditoria') return listarAuditoria(ctx, u, req.limite);
+  if (req.acao === 'ver_como') return registrarVerComo(ctx, u, req.id);
+
   if (req.acao === 'usuarios') return listarUsuarios(ctx, u);
   if (req.acao === 'salvar_usuario') return salvarUsuario(ctx, u, req.usuario);
   if (req.acao === 'resetar_senha') return resetarSenha(ctx, u, req.id);
@@ -127,7 +140,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     registrarLog(planilha, resposta.log);
   }
   delete resposta.log;
-  resposta.usuario = usuarioPublico(u, ctx.agora);
+  resposta.usuario = usuarioPublico(u, ctx.agora, ctx, sessao.sessao);
   if (u.nivel === 'administrador') resposta.planilha = planilha.getUrl();
   resposta.geracao_pncp = geracaoPncp();
   resposta.modo_teste_pncp = MODO_TESTE_PNCP;

@@ -10,7 +10,10 @@ import {
   IconeEscudo, IconeFluxo, IconeGrafico, IconeHoje, IconeLink, IconeLista, IconeMartelo, IconeOlho, IconePrancheta,
   IconePredio, IconeRelogio, IconeRepetir, IconeTarefas,
 } from './icones';
-import { editaTudo, gerenciaUsuarios, type Usuario } from '../dominio/acesso';
+import { defineSubstituto, editaTudo, ehAdministrador, type Usuario } from '../dominio/acesso';
+
+const veAdministracao = (u: Usuario | null) => editaTudo(u) || ehAdministrador(u);
+const soAdministrador = (u: Usuario | null) => ehAdministrador(u);
 
 export const TELAS = [
   'inicio',
@@ -120,19 +123,19 @@ export const GRUPOS: GrupoMenu[] = [
     ],
   },
   {
-    id: 'admin', rotulo: 'Administração', Icone: IconeEscudo, visivel: editaTudo,
+    id: 'admin', rotulo: 'Administração', Icone: IconeEscudo, visivel: veAdministracao,
     itens: [
-      { tela: 'usuarios', rotulo: 'Usuários', Icone: IconeEquipe, visivel: editaTudo,
+      { tela: 'usuarios', rotulo: 'Usuários', Icone: IconeEquipe, visivel: veAdministracao,
         descricao: 'Cadastro de usuários, níveis, áreas e senhas.' },
-      { tela: 'funcoes', rotulo: 'Funções temporárias', Icone: IconeRepetir, origem: '2B', visivel: gerenciaUsuarios,
+      { tela: 'funcoes', rotulo: 'Funções temporárias', Icone: IconeRepetir, visivel: (u) => defineSubstituto(u) || ehAdministrador(u),
         descricao: 'Coordenador substituto e delegação de administrador, com datas de término.' },
-      { tela: 'auditoria', rotulo: 'Auditoria', Icone: IconeDocumento, origem: '2B', visivel: gerenciaUsuarios,
+      { tela: 'auditoria', rotulo: 'Auditoria', Icone: IconeDocumento, visivel: soAdministrador,
         descricao: 'Quem fez o quê: logins, alterações de usuários e usos do modo administrador.' },
-      { tela: 'ver-como', rotulo: 'Ver como…', Icone: IconeOlho, origem: '2B', visivel: gerenciaUsuarios,
+      { tela: 'ver-como', rotulo: 'Ver como…', Icone: IconeOlho, visivel: soAdministrador,
         descricao: 'Enxergar o sistema exatamente como outra pessoa o vê, sem poder gravar nada.' },
-      { tela: 'modo-admin', rotulo: 'Modo administrador', Icone: IconeCadeado, origem: '2B', visivel: gerenciaUsuarios,
+      { tela: 'modo-admin', rotulo: 'Modo administrador', Icone: IconeCadeado, visivel: (u) => u?.nivel === 'administrador',
         descricao: 'Liga as ações de gestão com a senha de administrador (separada da senha do dia a dia); desliga sozinho em 15 minutos.' },
-      { tela: 'planilha', rotulo: 'Planilha e backups', Icone: IconeBanco, origem: 'atual', visivel: gerenciaUsuarios,
+      { tela: 'planilha', rotulo: 'Planilha e backups', Icone: IconeBanco, origem: 'atual', visivel: soAdministrador,
         descricao: 'Abrir a planilha de dados do sistema e consultar os backups.' },
     ],
   },

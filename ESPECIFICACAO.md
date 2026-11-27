@@ -165,6 +165,26 @@ Todas as demais pessoas entram como **visitantes**.
   a Coordenação vê a lista e só encerra sessões. O nível Administrador não pode ser dado a ninguém pela tela.
 - Fica para a **Etapa 2B**: modo administrador com senha separada, coordenador substituto, delegação, "Ver como…".
 
+### Construído na Etapa 2B (27/11/2026)
+- **Modo administrador** (tela Administração → Modo administrador; sem sair e entrar de novo):
+  - a **senha de administrador** é criada na primeira vez informando também a senha do dia a dia, e precisa ser
+    **diferente** dela; para trocá-la, pede a senha de administrador atual;
+  - liga por **15 minutos**, **só na sessão** (aparelho) em que foi ligado; faixa amarela no topo com os minutos e
+    o botão "Voltar ao normal"; **3 erros** bloqueiam o modo por **1 hora** (o login normal continua funcionando);
+  - fora do modo, o administrador é Coordenação: vê Usuários, mas cadastrar, alterar, gerar senha, delegar,
+    ver a auditoria e usar o "Ver como…" exigem o modo.
+- **Coordenador substituto** (tela Funções temporárias): ligado pelo Coordenador ou pelo Administrador (sem precisar
+  do modo); **um por vez**; data de término opcional (sem data = até ser desligado); enquanto vale, edita tudo
+  como a Coordenação. Não se aplica a quem já é da Coordenação.
+- **Administrador delegado**: só o Administrador **com o modo ligado** delega; **um por vez**; data de término
+  **obrigatória**; o delegado gerencia usuários **sem senha adicional**, mas não delega de novo e não altera o
+  administrador. Ninguém (além dele mesmo, só nome e áreas) altera quem está com a delegação.
+- Desativar alguém desliga as funções temporárias dele. Ligar e desligar fica na auditoria.
+- **Auditoria**: últimos 500 registros, com filtro; exige o modo administrador (ou a delegação).
+- **"Ver como…"**: o administrador (com o modo) escolhe uma pessoa e vê menu, telas e campos liberados como ela;
+  faixa azul no topo com "Voltar"; **nada é gravado** (o aparelho bloqueia gravações e avisa); vale só até
+  voltar, recarregar ou sair; cada uso fica na auditoria.
+
 ---
 
 ## 5. A linha de produção ⬜

@@ -37,3 +37,10 @@ npx @google/clasp update-deployment <ID_DA_IMPLANTACAO> --description "..."
 Se acrescentar escopos em `appsscript.json`: push → executar `configurar()` e autorizar → só então update-deployment.
 
 Se desconfiar que o código vazou, execute `trocarToken()` e reconecte os aparelhos.
+
+## Pendências técnicas
+
+- **Trocar `var` por `const`/`let`** nos arquivos antigos do backend (vieram do modelo _BASE-APP). Código novo já usa
+  `const`/`let`. Fazer junto com a revisão de segurança, antes de liberar o sistema para a equipe, rodando os testes depois.
+  Cuidado: no Apps Script todos os arquivos dividem o mesmo escopo global — `const`/`let` no topo de um arquivo não podem
+  ser declarados de novo em outro e não podem ser lidos durante o carregamento antes do arquivo que os declara.

@@ -13,6 +13,11 @@ import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
 import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
+import { TelaModoAdmin } from './telas/TelaModoAdmin';
+import { TelaFuncoes } from './telas/TelaFuncoes';
+import { TelaAuditoria } from './telas/TelaAuditoria';
+import { TelaVerComo } from './telas/TelaVerComo';
+import { FaixasTopo } from './layout/FaixasTopo';
 import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
 import { PainelUsuario } from './paineis/PainelUsuario';
 import { useSessao, useUsuario } from './sessao';
@@ -28,6 +33,10 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   demandas: TelaDemandas,
   plano: TelaPlano,
   usuarios: TelaUsuarios,
+  funcoes: TelaFuncoes,
+  auditoria: TelaAuditoria,
+  'ver-como': TelaVerComo,
+  'modo-admin': TelaModoAdmin,
   config: TelaAjustes,
 };
 const PRONTAS: ReadonlySet<Tela> = new Set(Object.keys(TELA) as Tela[]);
@@ -70,6 +79,7 @@ function Estrutura() {
     <div class="estrutura">
       <MenuLateral atual={telaVisivel} prontas={PRONTAS} />
       <main class="principal">
+        <FaixasTopo />
         {Pronta ? <Pronta /> : <TelaEmConstrucao tela={telaVisivel} />}
       </main>
       {painel && (

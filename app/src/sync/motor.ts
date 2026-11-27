@@ -15,6 +15,7 @@ import {
   listarFila,
   registrarFalhas,
   salvarInterno,
+  definirSomenteLeitura,
   substituirLocais,
 } from '../dados/repositorio';
 import type { Usuario } from '../dominio/acesso';
@@ -153,6 +154,25 @@ let motivoSaida = '';
 const ouvintesSessao = new Set<() => void>();
 
 export const lerSessao = () => sessao;
+
+/** Troca os dados do usuário da sessão (ex.: ao ligar/desligar o modo administrador). */
+export async function atualizarUsuario(usuario: Usuario) {
+  if (!sessao) return;
+  const s = { ...sessao, usuario };
+  await salvarInterno('_sessao', s);
+  definirSessao(s);
+}
+
+/* "Ver como…" (Etapa 2B): a tela passa a mostrar o sistema como OUTRA pessoa o vê, e nada é gravado.
+   Vale só na memória (recarregar a página ou sair encerra). */
+let verComo: Usuario | null = null;
+export const lerVerComo = () => verComo;
+
+export function definirVerComo(u: Usuario | null) {
+  verComo = u;
+  definirSomenteLeitura(!!u);
+  ouvintesSessao.forEach((fn) => fn());
+}
 /** Por que a pessoa voltou à tela de login (sessão venceu, foi encerrada…). */
 export const lerMotivoSaida = () => motivoSaida;
 
@@ -289,6 +309,7 @@ export async function encerrarLocal(motivo: string, apagarTudo = false) {
   await salvarInterno('_sessao', undefined);
   if (apagarTudo || !pendentes) await apagarDadosLocais();
   motivoSaida = motivo;
+  definirVerComo(null);
   definirSessao(null);
   await atualizarStatus(null);
 }

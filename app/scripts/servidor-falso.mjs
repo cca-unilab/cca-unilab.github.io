@@ -15,13 +15,19 @@ const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nu
 const usuarios = nucleo.tabelaEmMemoria();
 const sessoes = nucleo.tabelaEmMemoria();
 
+const auditoria = [];
+
 function contexto() {
   const agora = new Date();
   const p = (n) => String(n).padStart(2, '0');
   return {
     usuarios,
     sessoes,
-    auditar: (l) => console.log('[auditoria]', l.slice(1).filter(Boolean).join(' · ')),
+    auditar: (l) => {
+      auditoria.push(l);
+      console.log('[auditoria]', l.slice(1).filter(Boolean).join(' · '));
+    },
+    lerAuditoria: () => auditoria,
     cripto: {
       sha256: (t) => createHash('sha256').update(t, 'utf8').digest('hex'),
       aleatorioHex: (n) => randomBytes(n).toString('hex').slice(0, n),
@@ -63,13 +69,21 @@ function atender(req) {
   if (req.acao === 'sair') return acesso.sair(ctx, sessao);
   if (req.acao === 'trocar_senha') return acesso.trocarSenha(ctx, sessao, req.atual, req.nova);
   if (sessao.trocar_senha) return { ok: false, erro: 'Crie a sua senha antes de continuar.', codigo: 403, trocar_senha: true };
+  if (req.acao === 'eu') return { ok: true, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao) };
+  if (req.acao === 'senha_admin') return acesso.definirSenhaAdmin(ctx, sessao, req.senha_comum, req.admin_atual, req.nova);
+  if (req.acao === 'modo_admin') return acesso.entrarModoAdmin(ctx, sessao, req.senha);
+  if (req.acao === 'sair_modo_admin') return acesso.sairModoAdmin(ctx, sessao);
+  if (req.acao === 'substituto') return acesso.definirSubstituto(ctx, u, req.id, req.ate);
+  if (req.acao === 'delegar') return acesso.delegarAdministrador(ctx, u, req.id, req.ate);
+  if (req.acao === 'auditoria') return acesso.listarAuditoria(ctx, u, req.limite);
+  if (req.acao === 'ver_como') return acesso.registrarVerComo(ctx, u, req.id);
   if (req.acao === 'usuarios') return acesso.listarUsuarios(ctx, u);
   if (req.acao === 'salvar_usuario') return acesso.salvarUsuario(ctx, u, req.usuario);
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
   const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio));
   delete r.log;
-  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora), modo_teste_pncp: true, geracao_pncp: '1' };
+  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1' };
 }
 
 createServer((req, res) => {

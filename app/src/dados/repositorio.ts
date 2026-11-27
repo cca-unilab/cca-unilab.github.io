@@ -18,6 +18,20 @@ export type MapaEntidades = {
 
 export const novoId = (): string => crypto.randomUUID();
 
+/* ---------------- Somente leitura ("Ver como…", Etapa 2B) ---------------- */
+
+/** Erro de gravação bloqueada; a interface mostra a mensagem como aviso (estado.tsx). */
+export class ErroSomenteLeitura extends Error {
+  name = 'SomenteLeitura';
+}
+
+let somenteLeitura = false;
+
+/** Liga/desliga o bloqueio de gravações neste aparelho (usado pelo "Ver como…"). */
+export function definirSomenteLeitura(valor: boolean) {
+  somenteLeitura = valor;
+}
+
 /* ---------------- Avisos de mudança (para a interface se atualizar) ---------------- */
 
 const ouvintes = new Set<() => void>();
@@ -68,6 +82,7 @@ export type Alteracao = {
  * Retorna as versões anteriores (para "Desfazer").
  */
 export async function gravar(alteracoes: Alteracao[], agora = new Date()): Promise<(Registro | undefined)[]> {
+  if (somenteLeitura) throw new ErroSomenteLeitura('Modo “Ver como…”: nada é gravado. Use “Voltar” na faixa azul para sair dele.');
   const db = await abrirBanco();
   const nomes = [...new Set<Entidade | 'fila_sync'>([...alteracoes.map((a) => a.entidade), 'fila_sync'])];
   const tx = db.transaction(nomes, 'readwrite');

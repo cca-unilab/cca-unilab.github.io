@@ -26,12 +26,37 @@ export interface Usuario {
   /** Ainda não trocou a senha provisória. */
   senha_pendente: boolean;
   bloqueado: boolean;
+  /** Coordenador substituto: 'SEM_PRAZO', 'AAAA-MM-DD' ou '' (não é). */
+  substituto_ate?: string;
+  /** Administrador delegado até 'AAAA-MM-DD' ('' = não é). */
+  delegado_ate?: string;
+  admin_senha_definida?: boolean;
+  /** Calculados pelo servidor (Etapa 2B). */
+  poderes?: Poderes;
 }
 
+export interface Poderes {
+  /** Edita tudo (Coordenação, Administrador, substituto em exercício). */
+  coordena: boolean;
+  /** Gestão de usuários (modo administrador ligado ou administrador delegado). */
+  gerencia: boolean;
+  substituto?: boolean;
+  delegado?: boolean;
+  /** Até quando o modo administrador fica ligado nesta sessão ('' = desligado). */
+  modo_admin_ate?: string;
+}
+
+export const SEM_PRAZO = 'SEM_PRAZO';
+
+type Perfil = Pick<Usuario, 'nivel' | 'areas'> & { poderes?: Pick<Poderes, 'coordena'> & Partial<Poderes> };
+
+/** Coordena = edita tudo. Sem os poderes calculados pelo servidor, vale o nível. */
+const coordena = (u: Perfil) => (u.poderes ? u.poderes.coordena : u.nivel === 'administrador' || u.nivel === 'coordenacao');
+
 /** Campos que o usuário pode gravar: '*' = todos; [] = só visualiza. */
-export function camposEditaveis(u: Pick<Usuario, 'nivel' | 'areas'> | null, entidade: Entidade): '*' | string[] {
+export function camposEditaveis(u: Perfil | null, entidade: Entidade): '*' | string[] {
   if (!u) return [];
-  if (u.nivel === 'administrador' || u.nivel === 'coordenacao') return '*';
+  if (coordena(u)) return '*';
   if (entidade !== 'fichas') return [];
   const campos: string[] = [];
   if (u.areas.includes('DAPC')) campos.push('valor_pesquisa');
@@ -39,11 +64,16 @@ export function camposEditaveis(u: Pick<Usuario, 'nivel' | 'areas'> | null, enti
   return campos;
 }
 
-export function podeEditar(u: Pick<Usuario, 'nivel' | 'areas'> | null, entidade: Entidade, campo: string): boolean {
+export function podeEditar(u: Perfil | null, entidade: Entidade, campo: string): boolean {
   const c = camposEditaveis(u, entidade);
   return c === '*' || c.includes(campo);
 }
 
 /** Coordenação e Administrador: editam tudo e usam as ferramentas de teste/importação. */
-export const editaTudo = (u: Pick<Usuario, 'nivel'> | null) => u?.nivel === 'administrador' || u?.nivel === 'coordenacao';
-export const gerenciaUsuarios = (u: Pick<Usuario, 'nivel'> | null) => u?.nivel === 'administrador';
+export const editaTudo = (u: Perfil | null) => !!u && coordena(u);
+/** Gestão de usuários agora (modo administrador ligado, ou delegado). */
+export const gerenciaUsuarios = (u: Perfil | null) => !!u?.poderes?.gerencia;
+/** É o administrador principal ou o delegado (vê o grupo Administração completo). */
+export const ehAdministrador = (u: Perfil | null) => u?.nivel === 'administrador' || !!u?.poderes?.delegado;
+/** Define o coordenador substituto (Coordenador e Administrador — ESPECIFICACAO 3.3). */
+export const defineSubstituto = (u: Perfil | null) => u?.nivel === 'coordenacao' || u?.nivel === 'administrador';

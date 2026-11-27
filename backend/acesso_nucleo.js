@@ -1,4 +1,4 @@
-// Usuários, senhas, sessões e permissões (Etapa 2A). JavaScript puro — roda no Apps Script e nos testes.
+// Usuários, senhas, sessões e permissões (Etapas 2A e 2B). JavaScript puro — roda no Apps Script e nos testes.
 // Regras: ESPECIFICACAO.md, seções 3 e 4.
 //
 // Estes dados ficam em abas SÓ DO SERVIDOR (Usuarios, Sessoes, Auditoria): nunca vão para os aparelhos.
@@ -18,8 +18,10 @@ var AREAS = ['CCA', 'DAPC', 'DILIC', 'SAD', 'DCCA'];
 var CAMPOS_USUARIO = [
   'id', 'login', 'nome', 'nivel', 'areas', 'ativo', 'senha_sal', 'senha_hash', 'provisoria', 'provisoria_expira',
   'erros', 'bloqueado_ate', 'sessoes_desde', 'criado_em', 'atualizado_em',
+  // Etapa 2B (campos novos sempre no fim)
+  'admin_sal', 'admin_hash', 'admin_erros', 'admin_bloqueado_ate', 'substituto_ate', 'delegado_ate',
 ];
-var CAMPOS_SESSAO = ['token_hash', 'usuario_id', 'criada_em', 'ultimo_uso', 'dia', 'encerrada'];
+var CAMPOS_SESSAO = ['token_hash', 'usuario_id', 'criada_em', 'ultimo_uso', 'dia', 'encerrada', 'admin_ate'];
 var CAMPOS_AUDITORIA = ['data', 'usuario', 'acao', 'alvo', 'detalhe'];
 
 var ITERACOES_SENHA = 2000;
@@ -30,6 +32,13 @@ var PROVISORIA_HORAS = 48;
 var OCIOSO_MIN = 120;
 
 var ERRO_LOGIN = 'Usuário ou senha incorretos.';
+
+// Etapa 2B — modo administrador
+const MODO_ADMIN_MIN = 15;
+const LIMITE_ERROS_ADMIN = 3;
+const BLOQUEIO_ADMIN_MIN = 60;
+/** Coordenador substituto sem data de término. */
+const SEM_PRAZO = 'SEM_PRAZO';
 
 /* ---------------- Linhas ↔ objetos ---------------- */
 
@@ -48,6 +57,7 @@ function lerUsuario(linha) {
   try { u.areas = u.areas ? JSON.parse(u.areas) : []; } catch (e) { u.areas = []; }
   u.ativo = u.ativo === 'SIM';
   u.erros = Number(u.erros) || 0;
+  u.admin_erros = Number(u.admin_erros) || 0;
   return u;
 }
 
@@ -146,7 +156,34 @@ function definirProvisoria(ctx, u) {
 
 /* ---------------- O que o app pode saber do usuário ---------------- */
 
-function usuarioPublico(u, agora) {
+/* ---------------- Poderes (Etapa 2B) ---------------- */
+
+/** A função vale até o fim do dia `ate` (inclusive); SEM_PRAZO vale até alguém desligar. */
+function funcaoAtiva(ate, hoje) {
+  return ate === SEM_PRAZO || (!!ate && ate >= hoje);
+}
+
+/**
+ * O que a pessoa pode fazer AGORA:
+ *  coordena — edita tudo (Coordenação, Administrador, coordenador substituto em exercício);
+ *  gerencia — gestão de usuários (Administrador com o modo administrador ligado, ou o administrador delegado).
+ * `sessao` (opcional) = linha da sessão atual, para saber se o modo administrador está ligado.
+ */
+function poderes(u, ctx, sessao) {
+  const admin = u.nivel === 'administrador';
+  const substituto = funcaoAtiva(u.substituto_ate, ctx.hoje);
+  const delegado = !admin && funcaoAtiva(u.delegado_ate, ctx.hoje) && u.delegado_ate !== SEM_PRAZO;
+  const modoAdminAte = admin && sessao && sessao.admin_ate && sessao.admin_ate > ctx.agora ? sessao.admin_ate : '';
+  return {
+    coordena: admin || u.nivel === 'coordenacao' || substituto,
+    gerencia: !!modoAdminAte || delegado,
+    substituto: substituto,
+    delegado: delegado,
+    modo_admin_ate: modoAdminAte,
+  };
+}
+
+function usuarioPublico(u, agora, ctx, sessao) {
   return {
     id: u.id,
     login: u.login,
@@ -157,6 +194,10 @@ function usuarioPublico(u, agora) {
     /** Tem senha provisória ainda não trocada. */
     senha_pendente: u.provisoria === 'SIM' || u.provisoria === 'USADA',
     bloqueado: !!(u.bloqueado_ate && agora && u.bloqueado_ate > agora),
+    substituto_ate: u.substituto_ate || '',
+    delegado_ate: u.delegado_ate || '',
+    admin_senha_definida: !!u.admin_hash,
+    poderes: ctx ? poderes(u, ctx, sessao) : u.poderes,
   };
 }
 
@@ -217,7 +258,7 @@ function entrar(ctx, login, senha) {
   else ctx.sessoes.atualizar(livre, objetoParaLinha(CAMPOS_SESSAO, sessao));
 
   auditar(ctx, u.login, 'login', '', u.provisoria === 'USADA' ? 'senha provisória' : '');
-  return { ok: true, token: token, usuario: usuarioPublico(u, ctx.agora), trocar_senha: u.provisoria === 'USADA' };
+  return { ok: true, token: token, usuario: usuarioPublico(u, ctx.agora, ctx), trocar_senha: u.provisoria === 'USADA' };
 }
 
 function encerrarSessaoNaLinha(ctx, i, s) {
@@ -250,7 +291,8 @@ function validarSessao(ctx, token, ativo) {
       s.ultimo_uso = ctx.agora;
       ctx.sessoes.atualizar(i, objetoParaLinha(CAMPOS_SESSAO, s));
     }
-    return { ok: true, usuario: achado.u, i_usuario: achado.i, i_sessao: i, trocar_senha: achado.u.provisoria === 'USADA' };
+    achado.u.poderes = poderes(achado.u, ctx, s);
+    return { ok: true, usuario: achado.u, i_usuario: achado.i, i_sessao: i, sessao: s, trocar_senha: achado.u.provisoria === 'USADA' };
   }
   return { ok: false, erro: 'A sessão não é mais válida. Entre novamente.', codigo: 401 };
 }
@@ -284,13 +326,17 @@ function trocarSenha(ctx, sessao, atual, nova) {
     if (i !== sessao.i_sessao && s.usuario_id === u.id && s.encerrada !== 'SIM') encerrarSessaoNaLinha(ctx, i, s);
   });
   auditar(ctx, u.login, 'troca_senha');
-  return { ok: true, usuario: usuarioPublico(u, ctx.agora) };
+  return { ok: true, usuario: usuarioPublico(u, ctx.agora, ctx, sessao.sessao) };
 }
 
 /* ---------------- Gestão de usuários ---------------- */
 
-var gerencia = function (u) { return u.nivel === 'administrador'; };
-var encerraSessoes = function (u) { return u.nivel === 'administrador' || u.nivel === 'coordenacao'; };
+/** Gestão de usuários: modo administrador ligado, ou administrador delegado (poderes calculados em validarSessao). */
+const gerencia = (u) => !!(u.poderes && u.poderes.gerencia);
+/** Ver a lista e encerrar sessões: quem coordena (inclui o substituto) ou quem gerencia. */
+const encerraSessoes = (u) => !!(u.poderes && (u.poderes.coordena || u.poderes.gerencia));
+/** Protegidos: o administrador principal e quem está com a delegação. */
+const protegido = (alvo, ctx) => alvo.nivel === 'administrador' || poderes(alvo, ctx).delegado;
 
 function negar(msg) { return { ok: false, erro: msg || 'Você não tem permissão para isso.', codigo: 403 }; }
 
@@ -298,7 +344,7 @@ function listarUsuarios(ctx, autor) {
   if (!encerraSessoes(autor)) return negar();
   return {
     ok: true,
-    usuarios: todosUsuarios(ctx).map(function (u) { return usuarioPublico(u, ctx.agora); }).sort(function (a, b) { return a.nome.localeCompare(b.nome); }),
+    usuarios: todosUsuarios(ctx).map(function (u) { return usuarioPublico(u, ctx.agora, ctx); }).sort(function (a, b) { return a.nome.localeCompare(b.nome); }),
   };
 }
 
@@ -329,16 +375,18 @@ function salvarUsuario(ctx, autor, dados) {
     var senha = definirProvisoria(ctx, novo);
     gravarUsuario(ctx, -1, novo);
     auditar(ctx, autor.login, 'usuario_criado', login, ROTULO_NIVEL[nivel] + ' · ' + areas.join(', '));
-    return { ok: true, usuario: usuarioPublico(novo, ctx.agora), senha_provisoria: senha };
+    return { ok: true, usuario: usuarioPublico(novo, ctx.agora, ctx), senha_provisoria: senha };
   }
 
   var achado = alvo;
   if (!achado) return negar('Usuário não encontrado.');
   var u = achado.u;
-  if (u.nivel === 'administrador') {
-    // O administrador principal só pode ter o próprio nome e áreas alterados (nunca nível nem desativação)
-    if (u.id !== autor.id) return negar('Ninguém pode alterar o administrador principal.');
-    nivel = 'administrador';
+  if (protegido(u, ctx)) {
+    // Administrador principal e delegado: só a própria pessoa altera, e só nome e áreas (nunca nível nem desativação)
+    if (u.id !== autor.id) {
+      return negar(u.nivel === 'administrador' ? 'Ninguém pode alterar o administrador principal.' : 'Ninguém pode alterar quem está com a delegação de administrador.');
+    }
+    nivel = u.nivel;
     dados.ativo = true;
   }
   if (u.id === autor.id && dados.ativo === false) return negar('Você não pode desativar a sua própria conta.');
@@ -349,11 +397,15 @@ function salvarUsuario(ctx, autor, dados) {
   u.nivel = nivel;
   u.areas = areas;
   u.ativo = dados.ativo !== false;
-  if (desativou) u.sessoes_desde = ctx.agora;
+  if (desativou) {
+    u.sessoes_desde = ctx.agora;
+    u.substituto_ate = ''; // desativado não exerce função temporária
+    u.delegado_ate = '';
+  }
   u.atualizado_em = ctx.agora;
   gravarUsuario(ctx, achado.i, u);
   auditar(ctx, autor.login, 'usuario_alterado', login, antes + ' → ' + ROTULO_NIVEL[nivel] + ' · ' + areas.join(', ') + (u.ativo ? '' : ' · desativado'));
-  return { ok: true, usuario: usuarioPublico(u, ctx.agora) };
+  return { ok: true, usuario: usuarioPublico(u, ctx.agora, ctx) };
 }
 
 function resetarSenha(ctx, autor, id) {
@@ -361,17 +413,18 @@ function resetarSenha(ctx, autor, id) {
   var achado = acharUsuario(ctx, function (u) { return u.id === id; });
   if (!achado) return negar('Usuário não encontrado.');
   if (achado.u.nivel === 'administrador') return negar('A senha do administrador só é recuperada pelo editor do Apps Script.');
+  if (protegido(achado.u, ctx)) return negar('Ninguém pode alterar quem está com a delegação de administrador.');
   var senha = definirProvisoria(ctx, achado.u);
   gravarUsuario(ctx, achado.i, achado.u);
   auditar(ctx, autor.login, 'senha_resetada', achado.u.login);
-  return { ok: true, usuario: usuarioPublico(achado.u, ctx.agora), senha_provisoria: senha };
+  return { ok: true, usuario: usuarioPublico(achado.u, ctx.agora, ctx), senha_provisoria: senha };
 }
 
 function encerrarSessoesDe(ctx, autor, id) {
   if (!encerraSessoes(autor)) return negar();
   var achado = acharUsuario(ctx, function (u) { return u.id === id; });
   if (!achado) return negar('Usuário não encontrado.');
-  if (achado.u.nivel === 'administrador' && autor.id !== achado.u.id) return negar('Ninguém pode alterar o administrador principal.');
+  if (protegido(achado.u, ctx) && autor.id !== achado.u.id) return negar('Ninguém pode alterar o administrador principal nem quem está com a delegação.');
   achado.u.sessoes_desde = ctx.agora;
   achado.u.atualizado_em = ctx.agora;
   gravarUsuario(ctx, achado.i, achado.u);
@@ -396,6 +449,166 @@ function prepararAdministrador(ctx, login, nome) {
   return { login: u.login, senha: senha };
 }
 
+/* ---------------- Modo administrador (Etapa 2B) ---------------- */
+
+/**
+ * Cria ou troca a senha de administrador (só o Administrador). Ela precisa ser DIFERENTE da senha do dia a dia.
+ * Criar pede a senha do dia a dia (protege uma sessão deixada aberta); trocar pede a senha de administrador atual.
+ */
+function definirSenhaAdmin(ctx, sessao, senhaComum, adminAtual, nova) {
+  const u = sessao.usuario;
+  if (u.nivel !== 'administrador') return negar();
+  if (u.admin_hash) {
+    if (!iguais(hashSenha(ctx.cripto, String(adminAtual || ''), u.admin_sal), u.admin_hash)) {
+      auditar(ctx, u.login, 'senha_admin_recusada', '', 'senha de administrador atual incorreta');
+      return { ok: false, erro: 'A senha de administrador atual está incorreta.', codigo: 400 };
+    }
+  } else if (!iguais(hashSenha(ctx.cripto, String(senhaComum || ''), u.senha_sal), u.senha_hash)) {
+    auditar(ctx, u.login, 'senha_admin_recusada', '', 'senha do dia a dia incorreta');
+    return { ok: false, erro: 'A sua senha do dia a dia está incorreta.', codigo: 400 };
+  }
+  const problema = problemaDaSenha(nova, u.login, u.nome);
+  if (problema) return { ok: false, erro: problema, codigo: 400 };
+  if (iguais(hashSenha(ctx.cripto, String(nova), u.senha_sal), u.senha_hash)) {
+    return { ok: false, erro: 'A senha de administrador precisa ser diferente da senha do dia a dia.', codigo: 400 };
+  }
+  u.admin_sal = ctx.cripto.aleatorioHex(32);
+  u.admin_hash = hashSenha(ctx.cripto, String(nova), u.admin_sal);
+  u.admin_erros = 0;
+  u.admin_bloqueado_ate = '';
+  u.atualizado_em = ctx.agora;
+  gravarUsuario(ctx, sessao.i_usuario, u);
+  auditar(ctx, u.login, adminAtual ? 'senha_admin_trocada' : 'senha_admin_criada');
+  return { ok: true, usuario: usuarioPublico(u, ctx.agora, ctx, sessao.sessao) };
+}
+
+/** Liga o modo administrador nesta sessão por 15 minutos. 3 erros bloqueiam o modo por 1 hora. */
+function entrarModoAdmin(ctx, sessao, senha) {
+  const u = sessao.usuario;
+  if (u.nivel !== 'administrador') return negar();
+  if (!u.admin_hash) return { ok: false, erro: 'Crie a senha de administrador primeiro.', codigo: 400 };
+  if (u.admin_bloqueado_ate && u.admin_bloqueado_ate > ctx.agora) {
+    const min = Math.ceil((new Date(u.admin_bloqueado_ate).getTime() - new Date(ctx.agora).getTime()) / 60000);
+    return { ok: false, erro: 'Modo administrador bloqueado por excesso de tentativas. Tente de novo em ' + min + ' min.', codigo: 423 };
+  }
+  if (!iguais(hashSenha(ctx.cripto, String(senha || ''), u.admin_sal), u.admin_hash)) {
+    u.admin_erros += 1;
+    let detalhe = 'erro ' + u.admin_erros + ' de ' + LIMITE_ERROS_ADMIN;
+    let erro = 'Senha de administrador incorreta.';
+    if (u.admin_erros >= LIMITE_ERROS_ADMIN) {
+      u.admin_erros = 0;
+      u.admin_bloqueado_ate = somarMinutos(ctx.agora, BLOQUEIO_ADMIN_MIN);
+      detalhe = 'modo administrador bloqueado por 1 hora';
+      erro = 'Senha incorreta ' + LIMITE_ERROS_ADMIN + ' vezes: modo administrador bloqueado por 1 hora.';
+    }
+    gravarUsuario(ctx, sessao.i_usuario, u);
+    auditar(ctx, u.login, 'modo_admin_recusado', '', detalhe);
+    return { ok: false, erro: erro, codigo: u.admin_bloqueado_ate > ctx.agora ? 423 : 400 };
+  }
+  u.admin_erros = 0;
+  gravarUsuario(ctx, sessao.i_usuario, u);
+  const s = sessao.sessao;
+  s.admin_ate = somarMinutos(ctx.agora, MODO_ADMIN_MIN);
+  ctx.sessoes.atualizar(sessao.i_sessao, objetoParaLinha(CAMPOS_SESSAO, s));
+  auditar(ctx, u.login, 'modo_admin_ligado', '', 'até ' + s.admin_ate);
+  return { ok: true, usuario: usuarioPublico(u, ctx.agora, ctx, s) };
+}
+
+function sairModoAdmin(ctx, sessao) {
+  const s = sessao.sessao;
+  if (s.admin_ate) {
+    s.admin_ate = '';
+    ctx.sessoes.atualizar(sessao.i_sessao, objetoParaLinha(CAMPOS_SESSAO, s));
+    auditar(ctx, sessao.usuario.login, 'modo_admin_desligado');
+  }
+  return { ok: true, usuario: usuarioPublico(sessao.usuario, ctx.agora, ctx, s) };
+}
+
+/* ---------------- Funções temporárias (Etapa 2B) ---------------- */
+
+/** "AAAA-MM-DD" válido e não no passado. */
+const dataValida = (d, hoje) => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) && d >= hoje;
+
+/**
+ * Coordenador substituto: liga (id + data de término opcional) ou desliga (id vazio). Um por vez.
+ * Só o Coordenador e o Administrador (ESPECIFICACAO.md 3.3).
+ */
+function definirSubstituto(ctx, autor, id, ate) {
+  if (autor.nivel !== 'coordenacao' && autor.nivel !== 'administrador') return negar('Só o Coordenador e o Administrador definem o substituto.');
+  const fim = ate ? String(ate) : SEM_PRAZO;
+  if (id && fim !== SEM_PRAZO && !dataValida(fim, ctx.hoje)) return negar('A data de término precisa ser hoje ou depois.');
+  const alvo = id ? acharUsuario(ctx, (u) => u.id === id) : null;
+  if (id && (!alvo || !alvo.u.ativo)) return negar('Usuário não encontrado ou desativado.');
+  if (alvo && alvo.u.nivel === 'coordenacao') return negar('Quem já é da Coordenação não precisa ser substituto.');
+  // Um substituto por vez: desliga o anterior
+  todosUsuarios(ctx).forEach((u) => {
+    if (u.substituto_ate && (!alvo || u.id !== alvo.u.id)) {
+      const a = acharUsuario(ctx, (x) => x.id === u.id);
+      a.u.substituto_ate = '';
+      a.u.atualizado_em = ctx.agora;
+      gravarUsuario(ctx, a.i, a.u);
+      auditar(ctx, autor.login, 'substituto_desligado', u.login);
+    }
+  });
+  if (alvo) {
+    alvo.u.substituto_ate = fim;
+    alvo.u.atualizado_em = ctx.agora;
+    gravarUsuario(ctx, alvo.i, alvo.u);
+    auditar(ctx, autor.login, 'substituto_ligado', alvo.u.login, fim === SEM_PRAZO ? 'sem data de término' : 'até ' + fim);
+  }
+  return listarUsuarios(ctx, autor);
+}
+
+/**
+ * Delegação de administrador: liga (id + data de término OBRIGATÓRIA) ou desliga (id vazio). Uma por vez.
+ * Só o Administrador, com o modo administrador ligado (quem está com a delegação não delega).
+ */
+function delegarAdministrador(ctx, autor, id, ate) {
+  if (autor.nivel !== 'administrador' || !gerencia(autor)) return negar('Só o Administrador, com o modo administrador ligado, delega a função.');
+  const alvo = id ? acharUsuario(ctx, (u) => u.id === id) : null;
+  if (id && (!alvo || !alvo.u.ativo)) return negar('Usuário não encontrado ou desativado.');
+  if (alvo && alvo.u.nivel === 'administrador') return negar('O administrador não delega para si mesmo.');
+  if (alvo && !dataValida(ate, ctx.hoje)) return negar('Informe a data de término da delegação (hoje ou depois).');
+  todosUsuarios(ctx).forEach((u) => {
+    if (u.delegado_ate && (!alvo || u.id !== alvo.u.id)) {
+      const a = acharUsuario(ctx, (x) => x.id === u.id);
+      a.u.delegado_ate = '';
+      a.u.atualizado_em = ctx.agora;
+      gravarUsuario(ctx, a.i, a.u);
+      auditar(ctx, autor.login, 'delegacao_desligada', u.login);
+    }
+  });
+  if (alvo) {
+    alvo.u.delegado_ate = String(ate);
+    alvo.u.atualizado_em = ctx.agora;
+    gravarUsuario(ctx, alvo.i, alvo.u);
+    auditar(ctx, autor.login, 'delegacao_ligada', alvo.u.login, 'até ' + ate);
+  }
+  return listarUsuarios(ctx, autor);
+}
+
+/* ---------------- Auditoria e "Ver como…" (Etapa 2B) ---------------- */
+
+/** Últimos registros da auditoria, do mais novo para o mais antigo (só quem gerencia). */
+function listarAuditoria(ctx, autor, limite) {
+  if (!gerencia(autor)) return negar('Ligue o modo administrador para ver a auditoria.');
+  const linhas = ctx.lerAuditoria ? ctx.lerAuditoria() : [];
+  const n = Math.min(Number(limite) || 500, 2000);
+  return {
+    ok: true,
+    registros: linhas.slice(-n).reverse().map((l) => linhaParaObjeto(CAMPOS_AUDITORIA, l)),
+  };
+}
+
+/** Registra o início de um "Ver como…" (a tela fica só para leitura no aparelho). */
+function registrarVerComo(ctx, autor, id) {
+  if (!gerencia(autor)) return negar('Ligue o modo administrador para usar o "Ver como…".');
+  const alvo = acharUsuario(ctx, (u) => u.id === id);
+  if (!alvo) return negar('Usuário não encontrado.');
+  auditar(ctx, autor.login, 'ver_como', alvo.u.login);
+  return { ok: true, usuario: usuarioPublico(alvo.u, ctx.agora, ctx) };
+}
+
 /* ---------------- Permissões de gravação (o servidor confere; a tela só ajuda) ---------------- */
 
 /**
@@ -405,7 +618,8 @@ function prepararAdministrador(ctx, login, nome) {
  */
 function camposPermitidos(u, entidade) {
   if (!u) return [];
-  if (u.nivel === 'administrador' || u.nivel === 'coordenacao') return '*';
+  const coordena = u.poderes ? u.poderes.coordena : u.nivel === 'administrador' || u.nivel === 'coordenacao';
+  if (coordena) return '*';
   if (entidade !== 'fichas') return [];
   var campos = [];
   var areas = u.areas || [];
@@ -443,6 +657,9 @@ if (typeof module !== 'undefined') {
     entrar: entrar, validarSessao: validarSessao, sair: sair, trocarSenha: trocarSenha,
     listarUsuarios: listarUsuarios, salvarUsuario: salvarUsuario, resetarSenha: resetarSenha, encerrarSessoesDe: encerrarSessoesDe,
     prepararAdministrador: prepararAdministrador, camposPermitidos: camposPermitidos, filtroDePermissao: filtroDePermissao,
-    usuarioPublico: usuarioPublico,
+    usuarioPublico: usuarioPublico, poderes: poderes, SEM_PRAZO: SEM_PRAZO,
+    definirSenhaAdmin: definirSenhaAdmin, entrarModoAdmin: entrarModoAdmin, sairModoAdmin: sairModoAdmin,
+    definirSubstituto: definirSubstituto, delegarAdministrador: delegarAdministrador,
+    listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
   };
 }
