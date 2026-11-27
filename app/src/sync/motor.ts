@@ -8,13 +8,17 @@ import { ENTIDADES, ENTIDADES_PNCP } from '../dominio/tipos';
 import {
   aoGravarLocal,
   aplicarRemotos,
+  apagarDadosLocais,
   confirmarEnvio,
   lerInterno,
   limparEntidades,
   listarFila,
   registrarFalhas,
   salvarInterno,
+  substituirLocais,
 } from '../dados/repositorio';
+import type { Usuario } from '../dominio/acesso';
+import { URL_BACKEND } from '../app.config';
 
 export interface Conexao {
   url: string;
@@ -36,28 +40,6 @@ const TAMANHO_LOTE = 50;
 const INTERVALO_MS = 5 * 60_000;
 const ESPERA_ENVIO_MS = 2_500;
 const FALHAS_PARA_ERRO = 5;
-
-/* ---------------- Código de conexão ---------------- */
-
-/** Prefixo do código de conexão (o backend usa o mesmo, em configurar.js). */
-export const PREFIXO_CODIGO = 'APP1:';
-
-/** "APP1:<base64url de {u, t}>" → conexão. */
-export function decodificarCodigo(codigo: string): Conexao | null {
-  const limpo = codigo.trim().replace(/\s+/g, '');
-  if (!limpo.startsWith(PREFIXO_CODIGO)) return null;
-  try {
-    const b64 = limpo.slice(PREFIXO_CODIGO.length).replace(/-/g, '+').replace(/_/g, '/');
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const json = JSON.parse(new TextDecoder().decode(bytes));
-    // http://localhost só é aceito para testes com o servidor falso
-    const urlValida = typeof json.u === 'string' && (json.u.startsWith('https://') || json.u.startsWith('http://localhost:'));
-    if (!urlValida || typeof json.t !== 'string') return null;
-    return { url: json.u, token: json.t };
-  } catch {
-    return null;
-  }
-}
 
 /* ---------------- Estado observável ---------------- */
 
@@ -91,7 +73,10 @@ interface RespostaSync {
   ok: boolean;
   erro?: string;
   codigo?: number;
-  resultados?: { id: string; ok: boolean; erro?: string; ignorado?: boolean }[];
+  resultados?: { id: string; ok: boolean; erro?: string; ignorado?: boolean; negado?: boolean; atual?: Registro | null; ajustado?: Registro }[];
+  /** Quem está conectado (nível e áreas podem mudar enquanto a sessão está aberta). */
+  usuario?: Usuario;
+  trocar_senha?: boolean;
   dados?: Partial<Record<Entidade, Registro[]>>;
   cursor?: string;
   planilha?: string;
@@ -112,7 +97,7 @@ async function tentar(conexao: Conexao, corpo: object): Promise<RespostaSync> {
     resposta = await fetch(conexao.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ...corpo, token: conexao.token }),
+      body: JSON.stringify({ ...corpo, token: conexao.token, ativo: consumirInteracao() }),
       redirect: 'follow',
       credentials: 'omit',
     });
@@ -150,27 +135,158 @@ async function chamar(conexao: Conexao, corpo: object): Promise<RespostaSync> {
   throw new ErroApi(`${ultimoErro}. O app tentará de novo sozinho em instantes.`);
 }
 
-/* ---------------- Conectar / desconectar ---------------- */
+/* ---------------- Sessão (login) ---------------- */
 
-/** Testa o código de conexão e, se funcionar, guarda e dispara a primeira sincronização. */
-export async function conectar(codigo: string): Promise<void> {
-  const conexao = decodificarCodigo(codigo);
-  if (!conexao) throw new ErroApi('Código de conexão inválido. Ele começa com "APP1:".');
-  if (/\/dev\/?$/.test(conexao.url)) {
-    throw new ErroApi('Este código aponta para o endereço de teste do Apps Script (/dev), que exige login. Execute configurar() de novo para gerar um código com o endereço público.');
-  }
-  const r = await chamar(conexao, { acao: 'ping' });
-  await salvarInterno('_conexao', { ...conexao, planilha: r.planilha });
-  await salvarInterno('_cursor', undefined);
-  definir({ planilha: r.planilha ?? null, erro: null });
-  await sincronizar();
+export interface Sessao {
+  usuario: Usuario;
+  /** Entrou com senha provisória: precisa criar a própria senha antes de usar o app. */
+  trocar_senha: boolean;
+  /** Dia (AAAA-MM-DD, horário do aparelho) em que entrou: a sessão termina no fim dele. */
+  dia: string;
 }
 
-export async function desconectar() {
+const OCIOSO_MS = 2 * 60 * 60_000;
+const CHAVE_INTERACAO = 'cca_ultima_interacao';
+
+let sessao: Sessao | null | undefined; // undefined = ainda carregando
+let motivoSaida = '';
+const ouvintesSessao = new Set<() => void>();
+
+export const lerSessao = () => sessao;
+/** Por que a pessoa voltou à tela de login (sessão venceu, foi encerrada…). */
+export const lerMotivoSaida = () => motivoSaida;
+
+export function aoMudarSessao(fn: () => void): () => void {
+  ouvintesSessao.add(fn);
+  return () => ouvintesSessao.delete(fn);
+}
+
+function definirSessao(s: Sessao | null) {
+  sessao = s;
+  ouvintesSessao.forEach((fn) => fn());
+}
+
+const diaLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/* Uso do app: só toques e teclas contam (a sincronização automática não mantém a sessão viva). */
+let interagiu = false;
+
+function lerUltimaInteracao(): number {
+  try {
+    return Number(localStorage.getItem(CHAVE_INTERACAO)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function registrarInteracao() {
+  interagiu = true;
+  try {
+    localStorage.setItem(CHAVE_INTERACAO, String(Date.now()));
+  } catch {
+    /* navegação privada: o servidor continua conferindo */
+  }
+}
+
+function consumirInteracao(): boolean {
+  const v = interagiu;
+  interagiu = false;
+  return v;
+}
+
+/** A sessão deste aparelho já venceu pelas regras (fim do dia, 2h sem uso)? Confere mesmo sem internet. */
+function motivoDeVencimento(s: Sessao, agora = new Date()): string {
+  if (s.dia !== diaLocal(agora)) return 'A sessão termina no fim de cada dia. Entre novamente.';
+  const ultima = lerUltimaInteracao();
+  if (ultima && agora.getTime() - ultima > OCIOSO_MS) return 'A sessão terminou depois de 2 horas sem uso. Entre novamente.';
+  return '';
+}
+
+/** Lê a sessão guardada ao abrir o app (e encerra se já venceu). */
+export async function carregarSessao(): Promise<Sessao | null> {
+  const s = (await lerInterno<Sessao>('_sessao')) ?? null;
+  const conexao = await lerInterno<Conexao>('_conexao');
+  if (s && conexao) {
+    const motivo = motivoDeVencimento(s);
+    if (!motivo) {
+      definirSessao(s);
+      return s;
+    }
+    await encerrarLocal(motivo);
+  } else definirSessao(null);
+  return null;
+}
+
+/** Usuário e senha → sessão. Se outra pessoa usou este aparelho antes, apaga os dados dela primeiro. */
+export async function entrar(login: string, senha: string): Promise<Sessao> {
+  if (semInternet()) throw new ErroApi('Sem internet: o login precisa de conexão.');
+  const r = (await chamar({ url: URL_BACKEND, token: '' }, { acao: 'login', usuario: login, senha })) as RespostaSync & {
+    token: string;
+    usuario: Usuario;
+    trocar_senha: boolean;
+  };
+  const dono = await lerInterno<string>('_dono');
+  if (dono && dono !== r.usuario.id) await apagarDadosLocais();
+  await salvarInterno('_dono', r.usuario.id);
+  await salvarInterno('_conexao', { url: URL_BACKEND, token: r.token });
+  const s: Sessao = { usuario: r.usuario, trocar_senha: r.trocar_senha, dia: diaLocal() };
+  await salvarInterno('_sessao', s);
+  registrarInteracao();
+  motivoSaida = '';
+  definirSessao(s);
+  if (!s.trocar_senha) void sincronizar();
+  return s;
+}
+
+/** Chamada de uma ação com a sessão atual (Usuários, troca de senha…). Exige internet. */
+export async function chamarComSessao<T = Record<string, unknown>>(acao: string, dados: object = {}): Promise<T> {
+  const conexao = await lerInterno<Conexao>('_conexao');
+  if (!conexao) throw new ErroApi('Entre com seu usuário e senha.');
+  if (semInternet()) throw new ErroApi('Sem internet.');
+  try {
+    return (await chamar(conexao, { acao, ...dados })) as unknown as T;
+  } catch (e) {
+    if (e instanceof ErroApi && e.codigo === 401) await encerrarLocal(e.message);
+    throw e;
+  }
+}
+
+export async function trocarSenha(atual: string, nova: string): Promise<void> {
+  const r = await chamarComSessao<{ usuario: Usuario }>('trocar_senha', { atual, nova });
+  if (!sessao) return;
+  const s: Sessao = { ...sessao, usuario: r.usuario, trocar_senha: false };
+  await salvarInterno('_sessao', s);
+  definirSessao(s);
+  void sincronizar();
+}
+
+/** Botão Sair: encerra a sessão no servidor (se houver internet) e apaga os dados deste aparelho. */
+export async function sair(): Promise<void> {
+  const conexao = await lerInterno<Conexao>('_conexao');
+  if (conexao && !semInternet()) {
+    try {
+      await tentar(conexao, { acao: 'sair' });
+    } catch {
+      /* sem resposta: a sessão vence sozinha no fim do dia */
+    }
+  }
+  await encerrarLocal('', true);
+}
+
+/**
+ * Fim da sessão neste aparelho. Os dados são apagados — exceto se houver alterações ainda não enviadas
+ * e a saída não foi pedida pela pessoa (sessão venceu): aí ficam guardados até ELA entrar de novo
+ * (se outra pessoa entrar, tudo é apagado antes).
+ */
+export async function encerrarLocal(motivo: string, apagarTudo = false) {
+  clearTimeout(timerRetentativa);
+  const pendentes = (await listarFila()).length;
   await salvarInterno('_conexao', undefined);
-  await salvarInterno('_cursor', undefined);
-  definir({ planilha: null, erro: null });
-  await atualizarStatus();
+  await salvarInterno('_sessao', undefined);
+  if (apagarTudo || !pendentes) await apagarDadosLocais();
+  motivoSaida = motivo;
+  definirSessao(null);
+  await atualizarStatus(null);
 }
 
 /**
@@ -205,7 +321,7 @@ export interface ResultadoPncp {
  */
 export async function sincronizarPncpAgora(): Promise<ResultadoPncp> {
   const conexao = await lerInterno<Conexao>('_conexao');
-  if (!conexao) throw new ErroApi('Conecte o app à planilha em Ajustes primeiro.');
+  if (!conexao) throw new ErroApi('Entre com seu usuário e senha.');
   if (semInternet()) throw new ErroApi('Sem internet.');
   const r = (await chamar(conexao, { acao: 'sincronizar_pncp' })) as RespostaSync & { pncp?: ResultadoPncp };
   await sincronizar();
@@ -215,7 +331,7 @@ export async function sincronizarPncpAgora(): Promise<ResultadoPncp> {
 /** Ajustes → "Copiar dados do PCA" (só no modo de teste): recria as fichas a partir do PCA atual. */
 export async function copiarDadosPca(): Promise<{ fichas: number; classificadas: number }> {
   const conexao = await lerInterno<Conexao>('_conexao');
-  if (!conexao) throw new ErroApi('Conecte o app à planilha em Ajustes primeiro.');
+  if (!conexao) throw new ErroApi('Entre com seu usuário e senha.');
   const r = (await chamar(conexao, { acao: 'copiar_pca' })) as RespostaSync & { copia?: { fichas: number; classificadas: number } };
   await sincronizar();
   return r.copia ?? { fichas: 0, classificadas: 0 };
@@ -224,7 +340,7 @@ export async function copiarDadosPca(): Promise<{ fichas: number; classificadas:
 /** Ajustes → "Apagar dados importados" (só no modo de teste): apaga na planilha e neste aparelho. */
 export async function zerarDadosPncp(): Promise<void> {
   const conexao = await lerInterno<Conexao>('_conexao');
-  if (!conexao) throw new ErroApi('Conecte o app à planilha em Ajustes primeiro.');
+  if (!conexao) throw new ErroApi('Entre com seu usuário e senha.');
   await chamar(conexao, { acao: 'zerar_pncp' });
   await sincronizar();
 }
@@ -267,7 +383,7 @@ async function atualizarStatus(erro: string | null = estado.erro) {
         : fila.length
           ? 'pendente'
           : 'sincronizado';
-  definir({ status, pendentes: fila.length, erro, planilha: conexao?.planilha ?? null });
+  definir({ status, pendentes: fila.length, erro, planilha: (await lerInterno<string>('_planilha')) ?? null });
 }
 
 /** Executa um ciclo completo. Chamadas simultâneas são agrupadas. */
@@ -292,7 +408,7 @@ export function sincronizar(): Promise<void> {
 async function ciclo() {
   clearTimeout(timerRetentativa);
   const conexao = await lerInterno<Conexao>('_conexao');
-  if (!conexao || semInternet()) return atualizarStatus(null);
+  if (!conexao || semInternet() || sessao?.trocar_senha) return atualizarStatus(null);
 
   definir({ status: 'sincronizando' });
   try {
@@ -310,19 +426,33 @@ async function ciclo() {
       const porId = new Map(lote.map((i) => [i.id, i]));
       const sucessos: ItemFila[] = [];
       const falhas: { item: ItemFila; erro: string }[] = [];
+      // O servidor corrigiu (gravou só os campos permitidos) ou recusou: o aparelho fica com a versão dele
+      const correcoes: { entidade: Entidade; id: string; registro: Registro | null }[] = [];
       for (const res of r.resultados ?? []) {
         const item = porId.get(res.id);
         if (!item) continue;
-        if (res.ok) sucessos.push(item);
-        else falhas.push({ item, erro: res.erro ?? 'erro' });
+        if (res.ok) {
+          sucessos.push(item);
+          if (res.ajustado) correcoes.push({ entidade: item.entidade, id: item.registro_id, registro: res.ajustado });
+        } else if (res.negado) {
+          sucessos.push(item); // sai da fila: reenviar não adianta
+          correcoes.push({ entidade: item.entidade, id: item.registro_id, registro: res.atual ?? null });
+        } else falhas.push({ item, erro: res.erro ?? 'erro' });
       }
       await confirmarEnvio(sucessos);
+      if (correcoes.length) await substituirLocais(correcoes);
       if (falhas.length) await registrarFalhas(falhas);
+      if (r.usuario && sessao && JSON.stringify(r.usuario) !== JSON.stringify(sessao.usuario)) {
+        const s = { ...sessao, usuario: r.usuario };
+        await salvarInterno('_sessao', s);
+        definirSessao(s);
+      }
       if (await conferirGeracaoPncp(r)) {
         repetir = true; // baixa tudo de novo no próximo ciclo
         break;
       }
       await aplicarRemotos(r.dados ?? {});
+      if (r.planilha) await salvarInterno('_planilha', r.planilha);
       if (r.cursor) await salvarInterno('_cursor', r.cursor);
       await salvarInterno('_entidades', [...ENTIDADES]);
 
@@ -338,8 +468,9 @@ async function ciclo() {
     definir({ ultimaSync: agora });
     await atualizarStatus(null);
   } catch (e) {
+    if (e instanceof ErroApi && e.codigo === 401) return encerrarLocal(e.message);
     falhasSeguidas++;
-    const msg = e instanceof ErroApi && e.codigo === 401 ? 'O código de conexão não é mais válido — conecte de novo.' : e instanceof Error ? e.message : String(e);
+    const msg = e instanceof Error ? e.message : String(e);
     await atualizarStatus(semInternet() ? null : msg);
     // RS06 — nova tentativa com intervalo crescente (5 s, 15 s, 45 s… até 5 min)
     const espera = Math.min(INTERVALO_MS, 5_000 * 3 ** (falhasSeguidas - 1));
@@ -363,6 +494,12 @@ export async function iniciarSincronizacao() {
     timerEnvio = setTimeout(() => sincronizar(), ESPERA_ENVIO_MS);
     void atualizarStatus();
   });
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, registrarInteracao, { passive: true, capture: true });
+  // Confere a cada minuto se a sessão venceu (fim do dia, 2h sem uso), mesmo sem internet
+  setInterval(() => {
+    const motivo = sessao ? motivoDeVencimento(sessao) : '';
+    if (motivo) void encerrarLocal(motivo);
+  }, 60_000);
   window.addEventListener('online', () => sincronizar());
   window.addEventListener('offline', () => atualizarStatus(null));
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sincronizar());

@@ -3,12 +3,13 @@ import { App } from './ui/App';
 import { APP, somenteCelular, somentePc, usaDispositivo } from './app.config';
 import { garantirDadosIniciais, lerConfig, pedirArmazenamentoPersistente } from './dados/repositorio';
 import { aplicarTema } from './ui/tema';
-import { iniciarSincronizacao } from './sync/motor';
+import { carregarSessao, iniciarSincronizacao } from './sync/motor';
 import './estilos/global.css';
 import './estilos/formularios.css';
 import './estilos/itens.css';
 import './estilos/ajustes.css';
 import './estilos/plano.css';
+import './estilos/acesso.css';
 
 // Perfil de dispositivos (app.config.ts) → classes que ajustam o layout (ver global.css)
 const html = document.documentElement;
@@ -19,7 +20,10 @@ html.style.setProperty('--primaria-app', APP.corPrimaria);
 document.title = APP.nome;
 
 lerConfig().then((c) => aplicarTema(c.tema));
-garantirDadosIniciais().then(() => iniciarSincronizacao());
+// A sessão é conferida antes de qualquer sincronização (sem sessão válida, abre a tela de login)
+garantirDadosIniciais()
+  .then(() => carregarSessao())
+  .then(() => iniciarSincronizacao());
 pedirArmazenamentoPersistente();
 
 render(<App />, document.getElementById('app')!);

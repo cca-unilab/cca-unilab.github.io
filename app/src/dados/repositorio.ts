@@ -211,6 +211,36 @@ export async function limparEntidades(entidades: readonly Entidade[]) {
   avisarMudanca();
 }
 
+/**
+ * Troca registros locais pela versão do servidor (ou apaga, se null) SEM passar pela fila.
+ * Usado quando o servidor recusa ou corrige uma alteração (permissões).
+ */
+export async function substituirLocais(lista: { entidade: Entidade; id: string; registro: Registro | null }[]) {
+  const db = await abrirBanco();
+  const lojas = [...new Set(lista.map((c) => c.entidade))];
+  const tx = db.transaction(lojas, 'readwrite');
+  for (const c of lista) {
+    const loja = tx.objectStore(c.entidade);
+    if (c.registro) await loja.put(c.registro as never);
+    else await loja.delete(c.id);
+  }
+  await tx.done;
+  avisarMudanca();
+}
+
+/** Apaga tudo o que veio da planilha, a fila e os controles internos. Ficam só as preferências (tema…). */
+export async function apagarDadosLocais() {
+  const db = await abrirBanco();
+  const lojas = [...ENTIDADES, 'fila_sync', 'config'] as const;
+  const tx = db.transaction([...lojas], 'readwrite');
+  await Promise.all(ENTIDADES.map((e) => tx.objectStore(e).clear()));
+  await tx.objectStore('fila_sync').clear();
+  const config = tx.objectStore('config');
+  for (const chave of await config.getAllKeys()) if (String(chave).startsWith('_')) await config.delete(chave);
+  await tx.done;
+  avisarMudanca();
+}
+
 export async function salvarConfig(parcial: Partial<Config>) {
   const db = await abrirBanco();
   const tx = db.transaction('config', 'readwrite');

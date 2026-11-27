@@ -1,59 +1,90 @@
-// Servidor local que imita o Apps Script (mesmo núcleo: backend/nucleo.js), para testes.
-// Uso: node scripts/servidor-falso.mjs  → imprime um código de conexão para http://localhost:8787
+// Servidor local que imita o Apps Script (mesmos núcleos: backend/nucleo.js e backend/acesso_nucleo.js), para testes.
+// Uso: node scripts/servidor-falso.mjs   e, em outro terminal:  VITE_URL_BACKEND=http://localhost:8787 npm run dev
+// Ao iniciar, cria o administrador ("admin") e mostra a senha provisória. Tudo fica só na memória.
+import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const nucleo = require('../../backend/nucleo.js');
-const TOKEN = 'token-de-teste';
+const acesso = require('../../backend/acesso_nucleo.js');
+const { fichaVazia } = require('../../backend/fichas_nucleo.js');
 const PORTA = 8787;
+
 const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
+const usuarios = nucleo.tabelaEmMemoria();
+const sessoes = nucleo.tabelaEmMemoria();
 
-const AGENDAS = [
-  { id: 'eu@unilab.edu.br', nome: 'Iristenio (UNILAB)', cor: '#039be5', principal: true, acesso: 'owner' },
-  { id: 'pessoal@gmail.com', nome: 'Agenda pessoal (Gmail)', cor: '#8e24aa', principal: false, acesso: 'writer' },
-  { id: 'feriados', nome: 'Feriados no Brasil', cor: '#0b8043', principal: false, acesso: 'reader' },
-];
-
-/** Eventos de exemplo: hoje e amanhã, em cada agenda pedida. */
-function externosDeExemplo(agendas) {
-  const hoje = new Date();
-  const d = (dias) => {
-    const x = new Date(hoje);
-    x.setDate(x.getDate() + dias);
-    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+function contexto() {
+  const agora = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return {
+    usuarios,
+    sessoes,
+    auditar: (l) => console.log('[auditoria]', l.slice(1).filter(Boolean).join(' · ')),
+    cripto: {
+      sha256: (t) => createHash('sha256').update(t, 'utf8').digest('hex'),
+      aleatorioHex: (n) => randomBytes(n).toString('hex').slice(0, n),
+    },
+    agora: agora.toISOString(),
+    hoje: `${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}`,
   };
-  const todos = [
-    { agenda_id: 'eu@unilab.edu.br', id: 'r1', titulo: 'Reunião do colegiado', local: 'Sala de reuniões', inicio: `${d(0)}T14:30`, fim: `${d(0)}T16:00`, dia_inteiro: false, livre: false },
-    { agenda_id: 'eu@unilab.edu.br', id: 'r2', titulo: 'Banca de TCC', local: 'Auditório', inicio: `${d(1)}T09:00`, fim: `${d(1)}T11:00`, dia_inteiro: false, livre: false },
-    { agenda_id: 'pessoal@gmail.com', id: 'p1', titulo: 'Academia', local: '', inicio: `${d(0)}T18:00`, fim: `${d(0)}T19:00`, dia_inteiro: false, livre: false },
-    { agenda_id: 'feriados', id: 'f1', titulo: 'Feriado de exemplo', local: '', inicio: `${d(2)}T00:00`, fim: `${d(2)}T23:59`, dia_inteiro: true, livre: true },
-  ];
-  return todos
-    .filter((e) => agendas.includes(e.agenda_id))
-    .map((e) => ({ ...e, id: `${e.agenda_id}|${e.id}`, link: 'https://calendar.google.com/' }));
+}
+
+// Algumas demandas de exemplo
+const T = new Date().toISOString();
+const contratacoes = [
+  ['158565-1/2026', '1/2026', 'Serviço de limpeza e conservação', 1],
+  ['158565-2/2026', '2/2026', 'Aquisição de material de expediente', 3],
+  ['158565-3/2026', '3/2026', 'Manutenção predial preventiva', 0],
+];
+for (const [id, pgc, objeto, prioridade] of contratacoes) {
+  tabelas.contratacoes.anexar(
+    nucleo.registroParaLinha('contratacoes', {
+      id, pgc, ano: 2026, objeto, categoria: 'Serviço', valor_estimado: 100000, previsao_inicio: '2026-03-01', qtd_itens: 1,
+      situacao_pncp: 'no_plano', pca_status: '', pca_ud: '', pca_integrante: '', pca_processo: '', pca_modalidade: '', pca_id: '',
+      criado_em: T, atualizado_em: T,
+    }, T),
+  );
+  if (prioridade) tabelas.fichas.anexar(nucleo.registroParaLinha('fichas', { ...fichaVazia(id, 2026), prioridade, ordem: prioridade === 1 ? 1 : 2, criado_em: T, atualizado_em: T }, T));
+}
+
+const adm = acesso.prepararAdministrador(contexto(), 'admin', 'Administrador');
+console.log(`\nServidor falso em http://localhost:${PORTA}\nAdministrador: ${adm.login} · senha provisória: ${adm.senha}\n`);
+
+const vazio = (e, novo) => (e === 'fichas' ? fichaVazia(novo.id, novo.ano) : null);
+
+function atender(req) {
+  const ctx = contexto();
+  if (req.acao === 'login') return acesso.entrar(ctx, req.usuario, req.senha);
+  const sessao = acesso.validarSessao(ctx, req.token, req.ativo === true);
+  if (!sessao.ok) return sessao;
+  const u = sessao.usuario;
+  if (req.acao === 'sair') return acesso.sair(ctx, sessao);
+  if (req.acao === 'trocar_senha') return acesso.trocarSenha(ctx, sessao, req.atual, req.nova);
+  if (sessao.trocar_senha) return { ok: false, erro: 'Crie a sua senha antes de continuar.', codigo: 403, trocar_senha: true };
+  if (req.acao === 'usuarios') return acesso.listarUsuarios(ctx, u);
+  if (req.acao === 'salvar_usuario') return acesso.salvarUsuario(ctx, u, req.usuario);
+  if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
+  if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
+  const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio));
+  delete r.log;
+  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora), modo_teste_pncp: true, geracao_pncp: '1' };
 }
 
 createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  if (req.method !== 'POST') return res.end('Agenda API (falsa) ativa');
+  if (req.method !== 'POST') return res.end('API (falsa) ativa');
   let corpo = '';
   req.on('data', (c) => (corpo += c));
   req.on('end', () => {
-    const r = JSON.parse(corpo);
     let resposta;
-    if (r.token !== TOKEN) resposta = { ok: false, erro: 'Token inválido', codigo: 401 };
-    else if (r.acao === 'agendas') resposta = { ok: true, agendas: AGENDAS };
-    else {
-      resposta = { ...nucleo.processar(tabelas, r, new Date().toISOString()), planilha: 'https://docs.google.com/spreadsheets/d/exemplo' };
-      if (r.externos) resposta.externos = { itens: externosDeExemplo(r.externos.agendas), falhas: [], em: new Date().toISOString() };
+    try {
+      resposta = atender(JSON.parse(corpo));
+    } catch (e) {
+      resposta = { ok: false, erro: String(e.message || e) };
     }
-    delete resposta.log;
-    console.log(r.acao, (r.operacoes ?? []).length, 'operações');
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(resposta));
   });
-}).listen(PORTA, () => {
-  const codigo = 'AGENDA1:' + Buffer.from(JSON.stringify({ u: `http://localhost:${PORTA}/exec`, t: TOKEN })).toString('base64url');
-  console.log('Código de conexão:', codigo);
-});
+}).listen(PORTA);

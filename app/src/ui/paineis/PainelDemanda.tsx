@@ -7,6 +7,8 @@ import { useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { salvarFichas } from '../acoes/fichas';
 import { PainelContratacao } from './PainelContratacao';
+import { editaTudo, podeEditar } from '../../dominio/acesso';
+import { useUsuario } from '../sessao';
 
 /** Modalidades do sistema atual, usadas se a lista do PCA ainda não chegou (MODALIDADES_PADRAO). */
 const MODALIDADES_PADRAO = ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)'];
@@ -33,6 +35,11 @@ function descreverOrdem(original: Ficha, form: Ficha): string {
 
 export function PainelDemanda({ id }: { id: string }) {
   const { avisar, fecharPainel } = useEstado();
+  const usuario = useUsuario();
+  const coord = editaTudo(usuario);
+  const editaPesquisa = podeEditar(usuario, 'fichas', 'valor_pesquisa');
+  const editaHomologado = podeEditar(usuario, 'fichas', 'valor_homologado');
+  const editaAlgo = coord || editaPesquisa || editaHomologado;
   const contratacoes = useEntidade('contratacoes');
   const fichas = useEntidade('fichas');
   const opcoes = useEntidade('opcoes');
@@ -84,8 +91,8 @@ export function PainelDemanda({ id }: { id: string }) {
   return (
     <>
       <form class="formulario" onSubmit={salvar}>
-        <fieldset>
-          <legend>Coordenação</legend>
+        <fieldset disabled={!coord}>
+          <legend>Coordenação{!coord && <small> (somente leitura)</small>}</legend>
           <div class="grade-campos">
             <label class="rotulo">
               Prioridade
@@ -164,11 +171,11 @@ export function PainelDemanda({ id }: { id: string }) {
           <div class="grade-campos">
             <label class="rotulo">
               Valor de pesquisa <small>(DAPC)</small>
-              <input class="campo" inputMode="decimal" placeholder="0,00" value={valores.pesquisa} onInput={(e) => setValores({ ...valores, pesquisa: e.currentTarget.value })} />
+              <input class="campo" inputMode="decimal" placeholder="0,00" disabled={!editaPesquisa} value={valores.pesquisa} onInput={(e) => setValores({ ...valores, pesquisa: e.currentTarget.value })} />
             </label>
             <label class="rotulo">
               Valor homologado <small>(DILIC)</small>
-              <input class="campo" inputMode="decimal" placeholder="0,00" value={valores.homologado} onInput={(e) => setValores({ ...valores, homologado: e.currentTarget.value })} />
+              <input class="campo" inputMode="decimal" placeholder="0,00" disabled={!editaHomologado} value={valores.homologado} onInput={(e) => setValores({ ...valores, homologado: e.currentTarget.value })} />
             </label>
           </div>
         </fieldset>
@@ -176,11 +183,13 @@ export function PainelDemanda({ id }: { id: string }) {
         {erro && <p class="erros">{erro}</p>}
         <div class="acoes-form">
           <button type="button" class="botao" onClick={fecharPainel}>
-            Cancelar
+            {editaAlgo ? 'Cancelar' : 'Fechar'}
           </button>
-          <button type="submit" class="botao primario">
-            Salvar
-          </button>
+          {editaAlgo && (
+            <button type="submit" class="botao primario">
+              Salvar
+            </button>
+          )}
         </div>
       </form>
       <div class="separador-painel">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { irPara, MENU, type Tela } from '../rotas';
 import { ROTULO_STATUS, useSync } from '../../sync/ganchos';
+import { useUsuario } from '../sessao';
 
 function useOnline() {
   const [online, setOnline] = useState(navigator.onLine);
@@ -20,10 +21,11 @@ function useOnline() {
 export function MenuLateral({ atual }: { atual: Tela }) {
   const online = useOnline();
   const sync = useSync();
+  const usuario = useUsuario();
   const status = !online && sync.status !== 'desconectado' ? 'offline' : sync.status;
   return (
     <nav class="menu" aria-label="Navegação principal">
-      {MENU.map(({ tela, rotulo, Icone }) => (
+      {MENU.filter((m) => !m.visivel || m.visivel(usuario)).map(({ tela, rotulo, Icone }) => (
         <button key={tela} class="menu-item" aria-current={tela === atual ? 'page' : undefined} onClick={() => irPara(tela)}>
           <Icone />
           {rotulo}

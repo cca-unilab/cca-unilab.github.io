@@ -4,24 +4,37 @@ import 'fake-indexeddb/auto';
 import { createRequire } from 'node:module';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirBanco, fecharBanco, NOME_BANCO } from '../dados/db';
-import { buscar, lerInterno, listarFila, salvar, salvarInterno } from '../dados/repositorio';
+import { buscar, lerInterno, listarFila, salvar, salvarInterno, substituirLocais } from '../dados/repositorio';
 import { novoItem } from '../dominio/itens';
-import { baixarTudo, decodificarCodigo, lerEstadoSync, sincronizar } from './motor';
+import { baixarTudo, entrar, lerEstadoSync, lerMotivoSaida, lerSessao, sair, sincronizar } from './motor';
 
 const require = createRequire(import.meta.url);
 const nucleo = require('../../../backend/nucleo.js');
+const acesso = require('../../../backend/acesso_nucleo.js');
+const { fichaVazia } = require('../../../backend/fichas_nucleo.js');
 
 const TOKEN = 'segredo';
 let tabelas: Record<string, ReturnType<typeof nucleo.tabelaEmMemoria>>;
 let relogio = 0;
 let geracaoPncp: string | undefined;
+/** Quem o servidor falso considera conectado (permissões); null = grava tudo. */
+let usuarioServidor: { nivel: string; areas: string[] } | null = null;
 const agoraServidor = () => new Date(Date.UTC(2026, 0, 1, 12, 0, relogio++)).toISOString();
 
 function instalarServidor() {
   tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
     const req = JSON.parse(String(init.body));
-    const corpo = req.token !== TOKEN ? { ok: false, erro: 'Token inválido', codigo: 401 } : { ...nucleo.processar(tabelas, req, agoraServidor()), geracao_pncp: geracaoPncp };
+    const vazio = (e: string, novo: { id: string; ano: number }) => (e === 'fichas' ? fichaVazia(novo.id, novo.ano) : null);
+    const filtro = usuarioServidor ? acesso.filtroDePermissao(usuarioServidor, vazio) : undefined;
+    const corpo =
+      req.acao === 'login'
+        ? { ok: true, token: TOKEN, trocar_senha: false, usuario: { id: req.usuario, login: req.usuario, nome: req.usuario, nivel: 'coordenacao', areas: [] } }
+        : req.token !== TOKEN
+          ? { ok: false, erro: 'A sessão não é mais válida. Entre novamente.', codigo: 401 }
+          : req.acao === 'sair'
+            ? { ok: true }
+            : { ...nucleo.processar(tabelas, req, agoraServidor(), filtro), geracao_pncp: geracaoPncp };
     return { ok: true, status: 200, json: async () => corpo } as Response;
   });
 }
@@ -38,20 +51,13 @@ beforeEach(async () => {
     req.onsuccess = req.onerror = req.onblocked = () => ok();
   });
   geracaoPncp = undefined;
+  usuarioServidor = null;
   instalarServidor();
   await salvarInterno('_conexao', { url: 'https://exemplo/exec', token: TOKEN });
 });
 
 const item = (id: string, titulo: string, atualizado = '2026-01-01T10:00:00.000Z') =>
   ({ ...novoItem({ id, titulo }), atualizado_em: atualizado, criado_em: atualizado });
-
-describe('código de conexão', () => {
-  it('decodifica o formato APP1', () => {
-    const b64 = btoa(JSON.stringify({ u: 'https://script.google.com/macros/s/x/exec', t: 'abc' })).replace(/\+/g, '-').replace(/\//g, '_');
-    expect(decodificarCodigo(`  APP1:${b64} `)).toEqual({ url: 'https://script.google.com/macros/s/x/exec', token: 'abc' });
-    expect(decodificarCodigo('qualquer coisa')).toBeNull();
-  });
-});
 
 describe('núcleo do backend', () => {
   it('linha ↔ registro preserva tipos', () => {
@@ -81,12 +87,58 @@ describe('sincronização', () => {
     expect(await listarFila()).toHaveLength(0);
   });
 
-  it('token inválido vira erro e mantém a fila', async () => {
+  it('sessão vencida: volta ao login, mas guarda as alterações ainda não enviadas', async () => {
     await salvarInterno('_conexao', { url: 'https://exemplo/exec', token: 'errado' });
     await salvar('itens', item('i1', 'x'));
     await sincronizar();
-    expect(lerEstadoSync().status).toBe('erro');
+    expect(lerEstadoSync().status).toBe('desconectado');
+    expect(lerSessao()).toBeNull();
+    expect(lerMotivoSaida()).toMatch(/Entre novamente/);
     expect(await listarFila()).toHaveLength(1);
+    expect(await buscar('itens', 'i1')).toBeTruthy();
+  });
+
+  it('sessão vencida sem nada pendente: apaga os dados do aparelho', async () => {
+    outroAparelhoEnvia('itens', item('i9', 'Do celular'));
+    await sincronizar();
+    await salvarInterno('_conexao', { url: 'https://exemplo/exec', token: 'errado' });
+    await sincronizar();
+    expect(await buscar('itens', 'i9')).toBeUndefined();
+  });
+
+  it('Sair apaga os dados; outra pessoa que entra não vê nada da anterior', async () => {
+    await entrar('maria', 'x');
+    await sincronizar();
+    // Algo que só existe neste aparelho (não está na planilha) e uma alteração ainda não enviada
+    await substituirLocais([{ entidade: 'itens', id: 'z', registro: item('z', 'só no aparelho') }]);
+    await salvarInterno('_conexao', undefined); // sem conexão: a alteração fica na fila
+    await salvar('itens', item('i1', 'da Maria'));
+    await entrar('joao', 'x'); // mesmo aparelho, outra pessoa (sem ter saído)
+    await sincronizar();
+    expect(await buscar('itens', 'z')).toBeUndefined();
+    expect(await buscar('itens', 'i1')).toBeUndefined();
+    expect(await listarFila()).toHaveLength(0);
+    await sair();
+    expect(lerSessao()).toBeNull();
+    expect(await lerInterno('_conexao')).toBeUndefined();
+  });
+
+  it('o servidor recusa ou corrige: o aparelho fica com a versão do servidor', async () => {
+    const ficha = (m: object) => ({ ...fichaVazia('c1', 2026), criado_em: '2026-01-01T10:00:00.000Z', atualizado_em: '2026-01-01T10:00:00.000Z', ...m });
+    outroAparelhoEnvia('fichas', ficha({ prioridade: 2 }));
+    await sincronizar();
+    // DAPC: muda a prioridade (não pode) e o valor de pesquisa (pode)
+    usuarioServidor = { nivel: 'servidor', areas: ['DAPC'] };
+    await salvar('fichas', ficha({ prioridade: 5, valor_pesquisa: 99 }));
+    await sincronizar();
+    expect(await buscar('fichas', 'c1')).toMatchObject({ prioridade: 2, valor_pesquisa: 99 });
+    // Sem permissão nenhuma: a alteração sai da fila e o aparelho volta à versão do servidor
+    usuarioServidor = { nivel: 'servidor', areas: ['CCA'] };
+    await salvar('fichas', ficha({ prioridade: 1, valor_pesquisa: 99 }));
+    await sincronizar();
+    expect(await listarFila()).toHaveLength(0);
+    expect((await buscar('fichas', 'c1'))?.prioridade).toBe(2);
+    expect(lerEstadoSync().status).toBe('sincronizado');
   });
 
   it('envia em lotes', async () => {

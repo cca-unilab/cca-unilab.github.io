@@ -9,9 +9,13 @@ import { useEstado } from '../estado';
 import { salvarFichas } from '../acoes/fichas';
 import { IconeTarefas } from '../icones';
 import { SeloStatusPca } from '../componentes/SeloStatusPca';
+import { editaTudo } from '../../dominio/acesso';
+import { useUsuario } from '../sessao';
 
 export function TelaDemandas() {
   const { abrirPainel, painel, avisar, perguntar } = useEstado();
+  /** Só a Coordenação (e o administrador) muda prioridade e ordem; os demais só visualizam. */
+  const editavel = editaTudo(useUsuario());
   const contratacoes = useEntidade('contratacoes');
   const fichas = useEntidade('fichas');
   const [anoEscolhido, setAno] = useState<number | null>(null);
@@ -141,6 +145,7 @@ export function TelaDemandas() {
                           aoAbrir={() => abrirPainel({ tipo: 'demanda', id: d.ficha.id })}
                           aoClassificar={(p) => aoClassificar(d, p)}
                           aoMudarOrdem={(v, campo) => aoMudarOrdem(d, v, campo)}
+                          editavel={editavel}
                         />
                       ))}
                   </section>
@@ -160,15 +165,18 @@ interface PropsLinha {
   aoAbrir: () => void;
   aoClassificar: (p: Prioridade) => void;
   aoMudarOrdem: (valor: string, campo: HTMLInputElement) => void;
+  editavel: boolean;
 }
 
-function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem }: PropsLinha) {
+function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem, editavel }: PropsLinha) {
   const { contratacao: c, ficha: f } = d;
   const parar = (e: Event) => e.stopPropagation();
   return (
     <div class={`linha-demanda${c.situacao_pncp === 'retirada' ? ' retirada' : ''}`} aria-current={atual} onClick={aoAbrir}>
       <span onClick={parar}>
-        {f.prioridade ? (
+        {f.prioridade && !editavel ? (
+          <span class="ordem-fixa">{f.ordem || '—'}</span>
+        ) : f.prioridade ? (
           <input
             key={f.ordem}
             class="campo campo-ordem"
@@ -194,7 +202,10 @@ function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem }: PropsL
           {!f.status.startsWith('0') && <SeloStatusPca status={f.status} />}
         </small>
       </span>
-      <span onClick={parar}>
+      <span onClick={editavel ? parar : undefined}>
+        {!editavel ? (
+          <span class={`prioridade-fixa p${f.prioridade}`}>{f.prioridade ? rotuloPrioridade(f.prioridade) : 'Não classificada'}</span>
+        ) : (
         <select
           class={`campo campo-prioridade p${f.prioridade}`}
           aria-label={`Prioridade de ${c.pgc}`}
@@ -208,6 +219,7 @@ function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem }: PropsL
             </option>
           ))}
         </select>
+        )}
       </span>
       <span class="modalidade">{f.modalidade || '—'}</span>
       <span class="integrantes">

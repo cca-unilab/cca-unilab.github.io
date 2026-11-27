@@ -53,6 +53,15 @@ function indexarFichasPca(abas) {
   return mapa;
 }
 
+/** Ficha em branco (mesmos valores de fichaPadrao em app/src/dominio/fichas.ts). */
+function fichaVazia(id, ano) {
+  return {
+    id: id, ano: Number(ano) || 0, prioridade: 0, ordem: 0, status: '0 - Sem processo', modalidade: '',
+    integrante_titular: '', integrante_suplente: '', ud: '', processo_origem: '', processo_contratacao: '',
+    valor_pesquisa: 0, valor_homologado: 0, criado_em: '', atualizado_em: '',
+  };
+}
+
 function numeroDoPgc(pgc) {
   var n = parseInt(String(pgc).split('/')[0], 10);
   return isNaN(n) ? 0 : n;
@@ -158,5 +167,6 @@ if (typeof module !== 'undefined') {
     indexarFichasPca: indexarFichasPca,
     fichasDoPca: fichasDoPca,
     opcoesDoPca: opcoesDoPca,
+    fichaVazia: fichaVazia,
   };
 }

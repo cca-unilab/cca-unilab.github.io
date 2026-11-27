@@ -3,12 +3,15 @@ import { aoMudarSync, lerEstadoSync, type EstadoSync } from './motor';
 
 export function useSync(): EstadoSync {
   const [estado, setEstado] = useState(lerEstadoSync);
-  useEffect(() => aoMudarSync(setEstado), []);
+  useEffect(() => {
+    setEstado(lerEstadoSync()); // pode ter mudado entre a montagem e a inscrição
+    return aoMudarSync(setEstado);
+  }, []);
   return estado;
 }
 
 export const ROTULO_STATUS: Record<EstadoSync['status'], string> = {
-  desconectado: 'Só neste aparelho',
+  desconectado: 'Sem sessão',
   offline: 'Offline',
   sincronizando: 'Sincronizando…',
   sincronizado: 'Sincronizado',

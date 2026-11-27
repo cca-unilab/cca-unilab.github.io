@@ -116,7 +116,8 @@ Todas as demais pessoas entram como **visitantes**.
 
 ### Senha
 - **Cadastro pelo Administrador** → o sistema gera uma **senha provisória aleatória**
-  no formato `NOVA-1234` (números sorteados, nunca um padrão fixo).
+  no formato `NOVA-123456` (6 números sorteados, nunca um padrão fixo — com 4 números, o bloqueio não
+  bastaria para impedir que alguém adivinhasse em 48 horas).
   - Vale por **48 horas** e para **um único uso**.
   - No primeiro acesso, o usuário é **obrigado a criar a própria senha**.
 - **A senha não expira.** A troca só é obrigatória no primeiro acesso, após um reset ou em caso de
@@ -145,6 +146,24 @@ Todas as demais pessoas entram como **visitantes**.
 - Testes automáticos de cada regra de login.
 - Nenhuma senha em registros de erro.
 - Revisão específica de segurança antes de liberar para a equipe.
+
+### Construído na Etapa 2A (27/11/2026)
+- **Abas só do servidor** `Usuarios`, `Sessoes` e `Auditoria`: nunca vão para os aparelhos. A senha é guardada
+  como hash com sal (SHA-256 repetido 2.000 vezes); o código de sessão, só como hash.
+- **Primeiro administrador**: função `acessoDoAdministrador()` no editor do Apps Script (usuário = início do
+  e-mail do dono). Executá-la de novo é a **recuperação de último recurso** (gera nova provisória).
+- **Usuário para entrar** = início do e-mail institucional (aceita também o e-mail inteiro).
+- **Permissões conferidas no servidor**: quem edita só alguns campos tem o resto ignorado (o aparelho recebe a
+  versão corrigida); quem não pode editar tem a alteração recusada e o aparelho volta à versão do servidor.
+  - Coordenação e Administrador: tudo. DAPC: valor de pesquisa. DILIC/SAD: valor homologado. Demais: só visualizam.
+  - Copiar dados do PCA, apagar importação e "Sincronizar agora" do PNCP: só Coordenação e Administrador.
+- **Uso** (para as 2 horas sem uso) = toques e teclas. A sincronização automática não mantém a sessão viva.
+- **Sair** apaga os dados do aparelho (ficam só as preferências). Se a sessão **vence** com alterações ainda não
+  enviadas, elas ficam guardadas até **a mesma pessoa** entrar de novo; se outra pessoa entrar, tudo é apagado antes.
+- **Senha provisória usada** (entrou e não criou a senha): só um reset resolve (uso único).
+- **Tela Usuários**: o Administrador cadastra, altera nível/áreas, desativa, gera nova provisória e encerra sessões;
+  a Coordenação vê a lista e só encerra sessões. O nível Administrador não pode ser dado a ninguém pela tela.
+- Fica para a **Etapa 2B**: modo administrador com senha separada, coordenador substituto, delegação, "Ver como…".
 
 ---
 

@@ -1,0 +1,284 @@
+// Testes das regras de login, sessão e permissões (backend/acesso_nucleo.js) — ESPECIFICACAO.md, seções 3 e 4.
+import { createHash, randomBytes } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { camposEditaveis } from '../dominio/acesso';
+
+const require = createRequire(import.meta.url);
+const acesso = require('../../../backend/acesso_nucleo.js');
+const nucleo = require('../../../backend/nucleo.js');
+const { fichaVazia } = require('../../../backend/fichas_nucleo.js');
+
+function tabela() {
+  const linhas: string[][] = [];
+  return { linhas: () => linhas, atualizar: (i: number, v: string[]) => (linhas[i] = v), anexar: (v: string[]) => linhas.push(v) };
+}
+
+let ctx: any;
+let auditoria: string[][];
+
+function relogio(iso: string) {
+  ctx.agora = new Date(iso).toISOString();
+  ctx.hoje = iso.slice(0, 10);
+}
+
+beforeEach(() => {
+  auditoria = [];
+  ctx = {
+    usuarios: tabela(),
+    sessoes: tabela(),
+    auditar: (l: string[]) => auditoria.push(l),
+    cripto: {
+      sha256: (t: string) => createHash('sha256').update(t, 'utf8').digest('hex'),
+      aleatorioHex: (n: number) => randomBytes(n).toString('hex').slice(0, n),
+    },
+  };
+  relogio('2026-11-27T12:00:00Z');
+});
+
+/** Cria o admin, troca a provisória e devolve a sessão. */
+function adminPronto() {
+  const { senha } = acesso.prepararAdministrador(ctx, 'chefe@unilab.edu.br', 'Chefe');
+  const l = acesso.entrar(ctx, 'chefe', senha);
+  const s = acesso.validarSessao(ctx, l.token, true);
+  acesso.trocarSenha(ctx, s, '', 'girassol azul');
+  return { token: l.token, sessao: acesso.validarSessao(ctx, l.token, true) };
+}
+
+function criar(dados: object) {
+  const { sessao } = adminPronto();
+  return acesso.salvarUsuario(ctx, sessao.usuario, { nivel: 'servidor', areas: [], ...dados });
+}
+
+describe('senha', () => {
+  it('recusa curtas, óbvias, sequências e com o nome', () => {
+    expect(acesso.problemaDaSenha('abc', 'fulano', 'Fulano')).toMatch(/8 caracteres/);
+    for (const s of ['12345678', 'unilab2026', 'senha123', 'aaaaaaaa', 'password1', 'NOVA-123456']) {
+      expect(acesso.problemaDaSenha(s, 'fulano', 'Fulano de Tal'), s).not.toBe('');
+    }
+    expect(acesso.problemaDaSenha('fulano.cca1', 'fulano', '')).toMatch(/usuário/);
+    expect(acesso.problemaDaSenha('ana maria12', 'am', 'Ana Maria')).toMatch(/nome/);
+    expect(acesso.problemaDaSenha('girassol azul', 'fulano', 'Fulano')).toBe('');
+  });
+
+  it('a provisória é sorteada (NOVA-######) e a planilha nunca guarda a senha', () => {
+    const r = acesso.prepararAdministrador(ctx, 'chefe', 'Chefe');
+    expect(r.senha).toMatch(/^NOVA-\d{6}$/);
+    expect(JSON.stringify(ctx.usuarios.linhas())).not.toContain(r.senha);
+    expect(acesso.gerarProvisoria(ctx.cripto)).not.toBe(acesso.gerarProvisoria(ctx.cripto));
+  });
+
+  it('o mesmo texto com sal diferente gera impressões diferentes', () => {
+    expect(acesso.hashSenha(ctx.cripto, 'x', 'a')).not.toBe(acesso.hashSenha(ctx.cripto, 'x', 'b'));
+  });
+});
+
+describe('login', () => {
+  it('provisória: entra uma única vez e só pode trocar a senha', () => {
+    const { senha } = acesso.prepararAdministrador(ctx, 'chefe', 'Chefe');
+    const l = acesso.entrar(ctx, 'Chefe@unilab.edu.br', senha);
+    expect(l.ok).toBe(true);
+    expect(l.trocar_senha).toBe(true);
+    expect(acesso.validarSessao(ctx, l.token, true).trocar_senha).toBe(true);
+    // segundo uso da mesma provisória
+    expect(acesso.entrar(ctx, 'chefe', senha).erro).toMatch(/já foi usada/);
+  });
+
+  it('provisória vence em 48 horas', () => {
+    const { senha } = acesso.prepararAdministrador(ctx, 'chefe', 'Chefe');
+    relogio('2026-11-29T12:00:01Z');
+    expect(acesso.entrar(ctx, 'chefe', senha).erro).toMatch(/expirou/);
+  });
+
+  it('erro não revela se o usuário existe', () => {
+    adminPronto();
+    expect(acesso.entrar(ctx, 'ninguem', 'qualquer coisa').erro).toBe(acesso.entrar(ctx, 'chefe', 'errada!!').erro);
+  });
+
+  it('5 erros seguidos bloqueiam por 15 minutos (mesmo com a senha certa)', () => {
+    adminPronto();
+    for (let i = 0; i < 4; i++) expect(acesso.entrar(ctx, 'chefe', 'errada!!').codigo).toBe(401);
+    expect(acesso.entrar(ctx, 'chefe', 'errada!!').erro).toMatch(/bloqueada/);
+    expect(acesso.entrar(ctx, 'chefe', 'girassol azul').erro).toMatch(/bloqueada/);
+    relogio('2026-11-27T12:15:01Z');
+    expect(acesso.entrar(ctx, 'chefe', 'girassol azul').ok).toBe(true);
+  });
+
+  it('acerto zera a contagem de erros', () => {
+    adminPronto();
+    for (let i = 0; i < 4; i++) acesso.entrar(ctx, 'chefe', 'errada!!');
+    acesso.entrar(ctx, 'chefe', 'girassol azul');
+    for (let i = 0; i < 4; i++) acesso.entrar(ctx, 'chefe', 'errada!!');
+    expect(acesso.entrar(ctx, 'chefe', 'girassol azul').ok).toBe(true);
+  });
+
+  it('a auditoria nunca registra senhas', () => {
+    const { senha } = acesso.prepararAdministrador(ctx, 'chefe', 'Chefe');
+    acesso.entrar(ctx, 'chefe', senha);
+    acesso.entrar(ctx, 'chefe', 'tentativa secreta');
+    const texto = JSON.stringify(auditoria);
+    expect(texto).not.toContain(senha);
+    expect(texto).not.toContain('tentativa secreta');
+  });
+});
+
+describe('sessão', () => {
+  it('termina no fim do dia', () => {
+    const { token } = adminPronto();
+    relogio('2026-11-28T08:00:00Z');
+    expect(acesso.validarSessao(ctx, token, true).erro).toMatch(/fim de cada dia/);
+  });
+
+  it('termina após 2 horas sem uso — sincronização automática não conta como uso', () => {
+    const { token } = adminPronto();
+    relogio('2026-11-27T13:30:00Z');
+    expect(acesso.validarSessao(ctx, token, false).ok).toBe(true); // em segundo plano
+    relogio('2026-11-27T14:00:01Z');
+    expect(acesso.validarSessao(ctx, token, false).erro).toMatch(/2 horas/);
+  });
+
+  it('uso renova o prazo de 2 horas', () => {
+    const { token } = adminPronto();
+    relogio('2026-11-27T13:30:00Z');
+    acesso.validarSessao(ctx, token, true);
+    relogio('2026-11-27T15:00:00Z');
+    expect(acesso.validarSessao(ctx, token, false).ok).toBe(true);
+  });
+
+  it('Sair encerra a sessão; código inventado não vale', () => {
+    const { token, sessao } = adminPronto();
+    acesso.sair(ctx, sessao);
+    expect(acesso.validarSessao(ctx, token, true).ok).toBe(false);
+    expect(acesso.validarSessao(ctx, 'abc', true).ok).toBe(false);
+  });
+
+  it('a planilha guarda só o hash do código de sessão', () => {
+    const { token } = adminPronto();
+    expect(JSON.stringify(ctx.sessoes.linhas())).not.toContain(token);
+  });
+
+  it('trocar a senha derruba as outras sessões, mas não a atual', () => {
+    const { token, sessao } = adminPronto();
+    const outra = acesso.entrar(ctx, 'chefe', 'girassol azul').token;
+    expect(acesso.trocarSenha(ctx, sessao, 'errada', 'outra senha boa').erro).toMatch(/atual está incorreta/);
+    expect(acesso.trocarSenha(ctx, sessao, 'girassol azul', 'outra senha boa').ok).toBe(true);
+    expect(acesso.validarSessao(ctx, token, true).ok).toBe(true);
+    expect(acesso.validarSessao(ctx, outra, true).ok).toBe(false);
+  });
+});
+
+describe('gestão de usuários', () => {
+  it('o administrador cria um usuário com provisória; o novo entra e troca a senha', () => {
+    const r = criar({ nome: 'Maria Souza', login: 'maria.souza@unilab.edu.br', areas: ['DAPC', 'DILIC', 'XYZ'] });
+    expect(r.ok).toBe(true);
+    expect(r.usuario.login).toBe('maria.souza');
+    expect(r.usuario.areas).toEqual(['DAPC', 'DILIC']);
+    expect(r.usuario.senha_pendente).toBe(true);
+    const l = acesso.entrar(ctx, 'maria.souza', r.senha_provisoria);
+    const s = acesso.validarSessao(ctx, l.token, true);
+    expect(acesso.trocarSenha(ctx, s, '', 'jardim florido').ok).toBe(true);
+    expect(acesso.entrar(ctx, 'maria.souza', 'jardim florido').trocar_senha).toBe(false);
+  });
+
+  it('não aceita usuário repetido nem um segundo administrador', () => {
+    criar({ nome: 'Maria', login: 'maria' });
+    const admin = acesso.validarSessao(ctx, acesso.entrar(ctx, 'chefe', 'girassol azul').token, true).usuario;
+    expect(acesso.salvarUsuario(ctx, admin, { nome: 'Outra Maria', login: 'MARIA', nivel: 'servidor', areas: [] }).erro).toMatch(/Já existe/);
+    expect(acesso.salvarUsuario(ctx, admin, { nome: 'Fulano', login: 'fulano', nivel: 'administrador', areas: [] }).erro).toMatch(/um administrador/);
+  });
+
+  it('só o administrador gerencia; a Coordenação só encerra sessões', () => {
+    const coord = criar({ nome: 'Coord Geral', login: 'coord', nivel: 'coordenacao' }).usuario;
+    const serv = criar({ nome: 'Servidor Um', login: 'serv1' }).usuario;
+    expect(acesso.salvarUsuario(ctx, coord, { nome: 'X Y Z', login: 'xyz', nivel: 'servidor', areas: [] }).codigo).toBe(403);
+    expect(acesso.resetarSenha(ctx, coord, serv.id).codigo).toBe(403);
+    expect(acesso.encerrarSessoesDe(ctx, coord, serv.id).ok).toBe(true);
+    expect(acesso.listarUsuarios(ctx, { ...serv }).codigo).toBe(403);
+  });
+
+  it('ninguém altera o administrador principal; ele não se desativa', () => {
+    const coord = criar({ nome: 'Coord Geral', login: 'coord', nivel: 'coordenacao' }).usuario;
+    const admin = acesso.validarSessao(ctx, acesso.entrar(ctx, 'chefe', 'girassol azul').token, true).usuario;
+    expect(acesso.encerrarSessoesDe(ctx, coord, admin.id).erro).toMatch(/administrador principal/);
+    expect(acesso.salvarUsuario(ctx, admin, { ...admin, ativo: false }).ok).toBe(true); // ignora a desativação
+    expect(acesso.entrar(ctx, 'chefe', 'girassol azul').ok).toBe(true);
+    expect(acesso.resetarSenha(ctx, admin, admin.id).erro).toMatch(/editor/);
+  });
+
+  it('desativar ou resetar derruba as sessões do usuário', () => {
+    const r = criar({ nome: 'Servidor Um', login: 'serv1' });
+    const admin = acesso.validarSessao(ctx, acesso.entrar(ctx, 'chefe', 'girassol azul').token, true).usuario;
+    const l = acesso.entrar(ctx, 'serv1', r.senha_provisoria);
+    acesso.trocarSenha(ctx, acesso.validarSessao(ctx, l.token, true), '', 'jardim florido');
+    relogio('2026-11-27T12:00:01Z');
+    const reset = acesso.resetarSenha(ctx, admin, r.usuario.id);
+    expect(reset.senha_provisoria).toMatch(/^NOVA-/);
+    relogio('2026-11-27T12:00:02Z');
+    expect(acesso.validarSessao(ctx, l.token, true).ok).toBe(false);
+    expect(acesso.entrar(ctx, 'serv1', 'jardim florido').ok).toBe(false);
+    const l2 = acesso.entrar(ctx, 'serv1', reset.senha_provisoria);
+    expect(l2.ok).toBe(true);
+    relogio('2026-11-27T12:00:03Z');
+    acesso.salvarUsuario(ctx, admin, { ...r.usuario, ativo: false });
+    expect(acesso.validarSessao(ctx, l2.token, true).erro).toMatch(/desativado/);
+  });
+
+  it('recuperação pelo editor gera nova provisória para o mesmo administrador', () => {
+    adminPronto();
+    const r = acesso.prepararAdministrador(ctx, 'outro', 'Outro');
+    expect(r.login).toBe('chefe');
+    expect(acesso.entrar(ctx, 'chefe', r.senha).trocar_senha).toBe(true);
+    expect(ctx.usuarios.linhas().filter((l: string[]) => l[0])).toHaveLength(1);
+  });
+});
+
+describe('permissões de gravação', () => {
+  const ficha = (mudancas: object) => ({ ...fichaVazia('c1', 2026), criado_em: 'T1', atualizado_em: 'T1', ...mudancas });
+  const op = (payload: object) => ({ id: 'op1', entidade: 'fichas', registro_id: 'c1', operacao: 'alterar', payload });
+  let tabelas: Record<string, any>;
+  beforeEach(() => {
+    tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
+  });
+  const vazio = (entidade: string, novo: any) => (entidade === 'fichas' ? fichaVazia(novo.id, novo.ano) : null);
+  const enviar = (u: object, payload: object, quando = 'S1') =>
+    nucleo.aplicarOperacoes(tabelas, [op(payload)], quando, acesso.filtroDePermissao(u, vazio)).resultados[0];
+  const gravada = () => nucleo.linhaParaRegistro('fichas', tabelas.fichas.linhas()[0]);
+
+  it('a Coordenação grava tudo', () => {
+    expect(enviar({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 2, valor_pesquisa: 10 })).ok).toBe(true);
+    expect(gravada().prioridade).toBe(2);
+  });
+
+  it('a DAPC grava só o valor de pesquisa (o resto que vier é ignorado e o aparelho é corrigido)', () => {
+    enviar({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 2, status: '1 - Planejamento' }));
+    const r = enviar({ nivel: 'servidor', areas: ['DAPC'] }, ficha({ prioridade: 5, valor_pesquisa: 1234.5, valor_homologado: 9, atualizado_em: 'T2' }), 'S2');
+    expect(r.ok).toBe(true);
+    expect(gravada()).toMatchObject({ prioridade: 2, status: '1 - Planejamento', valor_pesquisa: 1234.5, valor_homologado: 0 });
+    expect(r.ajustado).toMatchObject({ prioridade: 2, valor_pesquisa: 1234.5 });
+  });
+
+  it('DILIC e SAD gravam só o valor homologado, mesmo em demanda ainda sem ficha', () => {
+    const r = enviar({ nivel: 'chefe', areas: ['SAD'] }, ficha({ prioridade: 1, valor_homologado: 77 }));
+    expect(r.ok).toBe(true);
+    expect(gravada()).toMatchObject({ prioridade: 0, status: '0 - Sem processo', valor_homologado: 77 });
+  });
+
+  it('quem não tem fase recebe a recusa e a versão do servidor', () => {
+    enviar({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 2 }));
+    const r = enviar({ nivel: 'servidor', areas: ['CCA'] }, ficha({ prioridade: 5, atualizado_em: 'T2' }), 'S2');
+    expect(r.ok).toBe(false);
+    expect(r.negado).toBe(true);
+    expect(r.atual.prioridade).toBe(2);
+    expect(gravada().prioridade).toBe(2);
+  });
+
+  it('a tabela de permissões do app é a mesma do servidor', () => {
+    const perfis = [
+      { nivel: 'administrador', areas: [] }, { nivel: 'coordenacao', areas: [] }, { nivel: 'chefe', areas: ['DILIC'] },
+      { nivel: 'servidor', areas: ['DAPC'] }, { nivel: 'servidor', areas: ['SAD', 'DAPC'] }, { nivel: 'servidor', areas: ['CCA', 'DCCA'] },
+    ];
+    for (const p of perfis) for (const e of ['fichas', 'itens']) {
+      expect(camposEditaveis(p as never, e as never), `${p.nivel} ${p.areas} ${e}`).toEqual(acesso.camposPermitidos(p, e));
+    }
+  });
+});

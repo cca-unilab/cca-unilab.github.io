@@ -121,8 +121,11 @@ function linhaParaRegistro(entidade, linha) {
  * Aplica as operações enviadas por um aparelho.
  * tabelas[entidade] = { linhas(): valores[][] (sem cabeçalho), atualizar(i, valores), anexar(valores) }
  * Regra: uma versão mais antiga (atualizado_em menor) nunca sobrescreve uma mais nova.
+ * filtro(entidade, novo, existente|null) → {registro} | {erro}: permissões de quem enviou (acesso_nucleo.js).
+ *   Se o registro gravado difere do enviado, o resultado leva "ajustado" (o aparelho troca a sua cópia);
+ *   se é recusado, leva "negado" e "atual" (a versão do servidor, ou null), para o aparelho desfazer.
  */
-function aplicarOperacoes(tabelas, operacoes, agora) {
+function aplicarOperacoes(tabelas, operacoes, agora, filtro) {
   var indices = {};
   var resultados = [];
   var log = [];
@@ -142,6 +145,17 @@ function aplicarOperacoes(tabelas, operacoes, agora) {
       }
       var idx = indices[op.entidade][reg.id];
       var colAtualizado = colunaDe(op.entidade, 'atualizado_em');
+      if (filtro) {
+        var existenteReg = idx !== undefined ? linhaParaRegistro(op.entidade, tabela.linhas()[idx]) : null;
+        var f = filtro(op.entidade, reg, existenteReg);
+        if (f.erro) {
+          r.negado = true;
+          r.atual = existenteReg;
+          throw new Error(f.erro);
+        }
+        if (JSON.stringify(registroParaLinha(op.entidade, f.registro, '')) !== JSON.stringify(registroParaLinha(op.entidade, reg, ''))) r.ajustado = f.registro;
+        reg = f.registro;
+      }
 
       if (idx !== undefined) {
         var existente = tabela.linhas()[idx];
@@ -178,11 +192,11 @@ function alteracoesDesde(tabelas, cursor) {
   return dados;
 }
 
-/** Processa uma requisição já autenticada. */
-function processar(tabelas, req, agora) {
+/** Processa uma requisição já autenticada (filtro = permissões de quem enviou; sem filtro, grava tudo). */
+function processar(tabelas, req, agora, filtro) {
   if (req.acao === 'ping') return { ok: true, versao: VERSAO_API, agora: agora };
   if (req.acao === 'sincronizar') {
-    var aplicado = aplicarOperacoes(tabelas, req.operacoes || [], agora);
+    var aplicado = aplicarOperacoes(tabelas, req.operacoes || [], agora, filtro);
     return {
       ok: true,
       versao: VERSAO_API,

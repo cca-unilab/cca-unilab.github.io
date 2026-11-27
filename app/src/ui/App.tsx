@@ -1,5 +1,6 @@
 import type { JSX } from 'preact';
-import { useTela, type Tela } from './rotas';
+import { useEffect } from 'preact/hooks';
+import { telaPermitida, useTela, type Tela } from './rotas';
 import { MenuLateral } from './layout/MenuLateral';
 import { PainelLateral } from './layout/PainelLateral';
 import { AvisoAtualizacao } from './layout/AvisoAtualizacao';
@@ -10,6 +11,11 @@ import { TelaInicio } from './telas/TelaInicio';
 import { TelaPlano } from './telas/TelaPlano';
 import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaAjustes } from './telas/TelaAjustes';
+import { TelaUsuarios } from './telas/TelaUsuarios';
+import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
+import { PainelUsuario } from './paineis/PainelUsuario';
+import { useSessao, useUsuario } from './sessao';
+import { useUsuarios } from './acoes/usuarios';
 import { PainelContratacao } from './paineis/PainelContratacao';
 import { PainelDemanda } from './paineis/PainelDemanda';
 import { buscar } from '../dados/repositorio';
@@ -20,12 +26,23 @@ const TELA: Record<Tela, () => JSX.Element> = {
   inicio: TelaInicio,
   demandas: TelaDemandas,
   plano: TelaPlano,
+  usuarios: TelaUsuarios,
   config: TelaAjustes,
 };
 
 /** ► Novo painel: título e conteúdo de cada tipo declarado em estado.tsx. */
 function TituloPainel({ painel }: { painel: Painel }) {
-  const c = useConsulta(() => buscar('contratacoes', painel.id), undefined, [painel.id]);
+  if (painel.tipo === 'usuario') return <TituloUsuario id={painel.id} />;
+  return <TituloContratacao id={painel.id} />;
+}
+
+function TituloUsuario({ id }: { id: string }) {
+  const { usuarios } = useUsuarios();
+  return <>{id ? (usuarios?.find((u) => u.id === id)?.nome ?? 'Usuário') : 'Novo usuário'}</>;
+}
+
+function TituloContratacao({ id }: { id: string }) {
+  const c = useConsulta(() => buscar('contratacoes', id), undefined, [id]);
   return <>{c ? `Contratação ${c.pgc}` : 'Contratação'}</>;
 }
 
@@ -35,13 +52,16 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
       return <PainelContratacao id={painel.id} />;
     case 'demanda':
       return <PainelDemanda id={painel.id} />;
+    case 'usuario':
+      return <PainelUsuario key={painel.id} id={painel.id} />;
   }
 }
 
 function Estrutura() {
   const tela = useTela();
+  const usuario = useUsuario();
   const { painel, fecharPainel } = useEstado();
-  const Conteudo = TELA[tela];
+  const Conteudo = TELA[telaPermitida(tela, usuario) ? tela : 'inicio'];
 
   return (
     <div class="estrutura">
@@ -58,10 +78,22 @@ function Estrutura() {
   );
 }
 
+/** Sem sessão → login; com senha provisória → criar a senha; senão, o app. */
+function Portaria() {
+  const sessao = useSessao();
+  const { fecharPainel } = useEstado();
+  // Trocou a pessoa (ou saiu): nada da tela anterior pode continuar aberto
+  useEffect(() => fecharPainel(), [sessao?.usuario.id]);
+  if (sessao === undefined) return null;
+  if (!sessao) return <TelaLogin />;
+  if (sessao.trocar_senha) return <TelaCriarSenha />;
+  return <Estrutura key={sessao.usuario.id} />;
+}
+
 export function App() {
   return (
     <ProvedorEstado>
-      <Estrutura />
+      <Portaria />
       {/* Fora da Estrutura: continuam funcionando se o app ganhar telas fora dela (ex.: login, tela de bloqueio) */}
       <AvisoDesfazer />
       <AvisoAtualizacao />
