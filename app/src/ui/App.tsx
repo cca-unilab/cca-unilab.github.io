@@ -54,7 +54,13 @@ function TituloUsuario({ id }: { id: string }) {
 
 function TituloContratacao({ id }: { id: string }) {
   const c = useConsulta(() => buscar('contratacoes', id), undefined, [id]);
-  return <>{c ? `Contratação ${c.pgc}` : 'Contratação'}</>;
+  if (!c) return <>Contratação</>;
+  return (
+    <>
+      PGC {c.pgc}
+      <small class="painel-subtitulo">{c.objeto}</small>
+    </>
+  );
 }
 
 function ConteudoPainel({ painel }: { painel: Painel }) {

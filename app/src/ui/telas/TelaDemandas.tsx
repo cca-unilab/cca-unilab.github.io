@@ -70,6 +70,7 @@ export function TelaDemandas() {
     avisar({ texto: `${d.contratacao.pgc} agora é a nº ${m.alteradas.find((f) => f.id === d.ficha.id)?.ordem}`, desfazer });
   }
 
+  const semClassificacao = demandas.filter((d) => secaoDe(d.ficha) === 'nao_classificadas').length;
   const estaAberta = (s: (typeof SECOES)[number]) => (secoes[s.id].length === 0 ? false : (abertas[s.id] ?? s.aberta));
 
   return (
@@ -78,7 +79,8 @@ export function TelaDemandas() {
         <div>
           <h1>Demandas {ano ?? ''}</h1>
           <span class="sub">
-            {demandas.filter((d) => d.ficha.prioridade).length} classificadas de {demandas.length} · ordem de processamento
+            {demandas.length} {demandas.length === 1 ? 'demanda' : 'demandas'} no total,{' '}
+            <span class={semClassificacao ? 'texto-alerta' : ''}>{semClassificacao} sem classificação</span>
           </span>
         </div>
       </header>
@@ -123,7 +125,7 @@ export function TelaDemandas() {
                 const lista = secoes[s.id];
                 const aberta = estaAberta(s);
                 return (
-                  <section key={s.id} class={`secao-demandas s-${s.id}`} data-aberta={aberta}>
+                  <section key={s.id} class={`secao-demandas s-${s.id}`} data-aberta={aberta} data-vazia={lista.length === 0}>
                     <button
                       class="secao-topo"
                       aria-expanded={aberta}

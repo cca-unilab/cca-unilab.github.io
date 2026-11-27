@@ -207,6 +207,34 @@
 .secao-topo .seta { width: 16px; }
 .secao-topo .contagem { font-size: 14px; font-weight: 650; color: var(--primaria); background: var(--superficie); border-radius: 999px; padding: 1px 10px; }
 .secao-demandas[data-aberta="true"] { padding-bottom: 8px; }
+
+/* Cor de cada seção (mesmos tons do Controle de Prazos do sistema atual); texto vinho se houver demandas,
+   cinza escuro se a seção estiver vazia (decidido 27/11/2026) */
+.secao-demandas { --cor-secao: var(--primaria-suave); }
+.s-nao_classificadas { --cor-secao: #fce8e6; }
+.s-nao_iniciadas { --cor-secao: #fff2cc; }
+.s-em_andamento { --cor-secao: #e6f4ea; }
+.s-suspensas, .s-concluidas, .s-canceladas { --cor-secao: #f1f3f4; }
+.secao-topo { background: var(--cor-secao); color: var(--primaria); }
+.secao-topo .contagem { color: var(--primaria); }
+.secao-demandas[data-vazia="true"] .secao-topo,
+.secao-demandas[data-vazia="true"] .secao-topo .contagem { color: #5f6368; }
+.secao-topo:disabled { opacity: 1; }
+.texto-alerta { color: var(--perigo); font-weight: 650; }
+
+/* Escuro: os mesmos tons, escurecidos para combinar com o fundo */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) .s-nao_classificadas { --cor-secao: color-mix(in srgb, #c5221f 30%, var(--superficie)); }
+  :root:not([data-tema='claro']) .s-nao_iniciadas { --cor-secao: color-mix(in srgb, #f9ab00 24%, var(--superficie)); }
+  :root:not([data-tema='claro']) .s-em_andamento { --cor-secao: color-mix(in srgb, #188038 28%, var(--superficie)); }
+  :root:not([data-tema='claro']) :is(.s-suspensas, .s-concluidas, .s-canceladas) { --cor-secao: var(--superficie-2); }
+  :root:not([data-tema='claro']) .secao-demandas[data-vazia="true"] :is(.secao-topo, .secao-topo .contagem) { color: var(--texto-2); }
+}
+:root[data-tema='escuro'] .s-nao_classificadas { --cor-secao: color-mix(in srgb, #c5221f 30%, var(--superficie)); }
+:root[data-tema='escuro'] .s-nao_iniciadas { --cor-secao: color-mix(in srgb, #f9ab00 24%, var(--superficie)); }
+:root[data-tema='escuro'] .s-em_andamento { --cor-secao: color-mix(in srgb, #188038 28%, var(--superficie)); }
+:root[data-tema='escuro'] :is(.s-suspensas, .s-concluidas, .s-canceladas) { --cor-secao: var(--superficie-2); }
+:root[data-tema='escuro'] .secao-demandas[data-vazia="true"] :is(.secao-topo, .secao-topo .contagem) { color: var(--texto-2); }
 .secao-demandas .linha-demanda { width: auto; margin: 8px 8px 0; }
 
 @container (max-width: 860px) {
