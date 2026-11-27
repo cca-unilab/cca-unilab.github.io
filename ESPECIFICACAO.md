@@ -145,7 +145,7 @@ Todas as demais pessoas entram como **visitantes**.
 ### Cuidados de construção
 - Testes automáticos de cada regra de login.
 - Nenhuma senha em registros de erro.
-- Revisão específica de segurança antes de liberar para a equipe.
+- Revisão específica de segurança antes de liberar para a equipe. **Feita em 27/11/2026** — ver `SEGURANCA.md`.
 
 ### Construído na Etapa 2A (27/11/2026)
 - **Abas só do servidor** `Usuarios`, `Sessoes` e `Auditoria`: nunca vão para os aparelhos. A senha é guardada

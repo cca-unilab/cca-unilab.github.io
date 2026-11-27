@@ -7,15 +7,15 @@
  *   Obtenha com: npx @google/clasp list-deployments  → https://script.google.com/macros/s/<ID>/exec
  *   (ScriptApp.getService().getUrl() no editor devolve o endereço de TESTE /dev, que exige login.)
  */
-var URL_PUBLICA = 'https://script.google.com/macros/s/AKfycbxZ-U2Gv8W3cgUZ80yHvZb-8BLsaZxZKoqr8yiDSaz893_gGKSmRs7ld2zuDEBy_Jkp/exec';
-var NOME_PLANILHA = 'Sistema CCA - dados';
+const URL_PUBLICA = 'https://script.google.com/macros/s/AKfycbxZ-U2Gv8W3cgUZ80yHvZb-8BLsaZxZKoqr8yiDSaz893_gGKSmRs7ld2zuDEBy_Jkp/exec';
+const NOME_PLANILHA = 'Sistema CCA - dados';
 
 function configurar() {
-  var props = PropertiesService.getScriptProperties();
+  const props = PropertiesService.getScriptProperties();
 
   // 1. Planilha
-  var planilha;
-  var id = props.getProperty(PROP_PLANILHA);
+  let planilha;
+  const id = props.getProperty(PROP_PLANILHA);
   if (id) {
     planilha = SpreadsheetApp.openById(id);
   } else {
@@ -31,7 +31,7 @@ function configurar() {
   prepararAba(planilha, ABA_USUARIOS, CAMPOS_USUARIO);
   prepararAba(planilha, ABA_SESSOES, CAMPOS_SESSAO);
   prepararAba(planilha, ABA_AUDITORIA, CAMPOS_AUDITORIA);
-  var padrao = planilha.getSheetByName('Página1') || planilha.getSheetByName('Sheet1');
+  const padrao = planilha.getSheetByName('Página1') || planilha.getSheetByName('Sheet1');
   if (padrao && planilha.getSheets().length > 1) planilha.deleteSheet(padrao);
 
   // 3. Sincronização diária com o PNCP (pncp.js)
@@ -44,7 +44,7 @@ function configurar() {
 }
 
 function prepararAba(planilha, nome, colunas) {
-  var aba = planilha.getSheetByName(nome) || planilha.insertSheet(nome);
+  const aba = planilha.getSheetByName(nome) || planilha.insertSheet(nome);
   if (aba.getMaxColumns() < colunas.length) aba.insertColumnsAfter(aba.getMaxColumns(), colunas.length - aba.getMaxColumns());
   aba.getRange(1, 1, 1, colunas.length).setValues([colunas]).setFontWeight('bold').setBackground('#e3ecfd');
   aba.setFrozenRows(1);

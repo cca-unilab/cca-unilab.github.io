@@ -5,7 +5,7 @@
 //   - mesmo PGC curto ("29/2026"), mesma conversão de categorias, categoria e previsão do 1º item;
 //   - ponte SÓ DE LEITURA com a planilha do PCA (Status, UD, Integrante, Processo, Modalidade, ID).
 
-var MAPA_CATEGORIA_PNCP = {
+const MAPA_CATEGORIA_PNCP = {
   'Material': 'Aquisição',
   'Serviço': 'Serviços',
   'Soluções de TIC': 'TIC',
@@ -14,11 +14,11 @@ var MAPA_CATEGORIA_PNCP = {
 
 /** "158565-4/2026" → "04/2026" (mesma regra de removerPrefixoUasg, no sistema PCA). */
 function pgcCurto(codigo) {
-  var partes = String(codigo).split('-');
-  var semPrefixo = partes.length > 1 ? partes.slice(1).join('-') : String(codigo);
-  var pedacos = semPrefixo.split('/');
+  const partes = String(codigo).split('-');
+  const semPrefixo = partes.length > 1 ? partes.slice(1).join('-') : String(codigo);
+  const pedacos = semPrefixo.split('/');
   if (!pedacos[0] || !pedacos[1]) return semPrefixo;
-  var numero = pedacos[0];
+  let numero = pedacos[0];
   while (numero.length < 2) numero = '0' + numero;
   return numero + '/' + pedacos[1];
 }
@@ -32,13 +32,13 @@ function arredondar(valor) {
  * Ignora itens sem contratação vinculada e itens de outra UASG.
  */
 function agruparItensPncp(itensCrus, uasg) {
-  var contratacoes = {};
-  var itens = [];
+  const contratacoes = {};
+  const itens = [];
   (itensCrus || []).forEach(function (it) {
     if (uasg && String(it.codigoUnidade) !== String(uasg)) return;
-    var codigo = it.grupoContratacaoCodigo;
+    const codigo = it.grupoContratacaoCodigo;
     if (!codigo) return;
-    var ano = Number(it.anoPca);
+    const ano = Number(it.anoPca);
     if (!contratacoes[codigo]) {
       contratacoes[codigo] = {
         id: codigo,
@@ -51,7 +51,7 @@ function agruparItensPncp(itensCrus, uasg) {
         qtd_itens: 0,
       };
     }
-    var c = contratacoes[codigo];
+    const c = contratacoes[codigo];
     c.valor_estimado = arredondar(c.valor_estimado + Number(it.valorTotal || 0));
     c.qtd_itens++;
     itens.push({
@@ -76,18 +76,18 @@ function agruparItensPncp(itensCrus, uasg) {
  * Colunas localizadas pelo NOME (regra do sistema atual). A primeira ocorrência do PGC vale.
  */
 function indexarPca(abas) {
-  var mapa = {};
+  const mapa = {};
   (abas || []).forEach(function (aba) {
-    var cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
-    var col = function (nome) { return cab.indexOf(nome); };
-    var iPgc = col('PGC');
+    const cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
+    const col = function (nome) { return cab.indexOf(nome); };
+    const iPgc = col('PGC');
     if (iPgc === -1) return;
-    var pegar = function (linha, nome) {
-      var i = col(nome);
+    const pegar = function (linha, nome) {
+      const i = col(nome);
       return i === -1 ? '' : String(linha[i] === null || linha[i] === undefined ? '' : linha[i]).trim();
     };
     (aba.linhas || []).forEach(function (linha) {
-      var pgc = String(linha[iPgc] || '').trim();
+      const pgc = String(linha[iPgc] || '').trim();
       if (!pgc || mapa[pgc]) return;
       mapa[pgc] = {
         pca_status: pegar(linha, 'Status'),
@@ -102,17 +102,17 @@ function indexarPca(abas) {
   return mapa;
 }
 
-var CAMPOS_PCA = ['pca_status', 'pca_ud', 'pca_integrante', 'pca_processo', 'pca_modalidade', 'pca_id'];
+const CAMPOS_PCA = ['pca_status', 'pca_ud', 'pca_integrante', 'pca_processo', 'pca_modalidade', 'pca_id'];
 
 /** Campos do PNCP comparados a cada sincronização (e o nome que aparece no histórico). */
-var CAMPOS_COMPARADOS = [
+const CAMPOS_COMPARADOS = [
   ['objeto', 'Objeto'],
   ['categoria', 'Categoria'],
   ['valor_estimado', 'Valor estimado'],
   ['previsao_inicio', 'Previsão de início'],
   ['qtd_itens', 'Quantidade de itens'],
 ];
-var CAMPOS_ITEM = ['contratacao', 'descricao', 'classificacao', 'categoria_pncp', 'quantidade', 'valor_unitario', 'valor_total', 'data_desejada'];
+const CAMPOS_ITEM = ['contratacao', 'descricao', 'classificacao', 'categoria_pncp', 'quantidade', 'valor_unitario', 'valor_total', 'data_desejada'];
 
 function texto(v) {
   return v === null || v === undefined ? '' : String(v);
@@ -127,11 +127,11 @@ function texto(v) {
  * em outras entidades nunca é tocado; contratações de anos não consultados ficam como estão.
  */
 function mesclarPncp(atual, novo, agora, gerarId) {
-  var anos = {};
+  const anos = {};
   (novo.anos || []).forEach(function (a) { anos[Number(a)] = true; });
-  var historico = [];
-  var resumo = { novas: 0, alteradas: 0, retiradas: 0, voltaram: 0, status_pca: 0, itens_alterados: 0 };
-  var registrar = function (contratacao, tipo, campo, de, para) {
+  const historico = [];
+  const resumo = { novas: 0, alteradas: 0, retiradas: 0, voltaram: 0, status_pca: 0, itens_alterados: 0 };
+  const registrar = function (contratacao, tipo, campo, de, para) {
     historico.push({
       id: gerarId(), contratacao: contratacao, data: agora, tipo: tipo,
       campo: campo || '', de: texto(de), para: texto(para), criado_em: agora, atualizado_em: agora,
@@ -139,16 +139,16 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   };
 
   // ---- Contratações ----
-  var porId = {};
+  const porId = {};
   (atual.contratacoes || []).forEach(function (c) { porId[c.id] = c; });
-  var saidaContratacoes = [];
-  var vistos = {};
+  const saidaContratacoes = [];
+  const vistos = {};
 
   Object.keys(novo.contratacoes || {}).forEach(function (codigo) {
     vistos[codigo] = true;
-    var n = novo.contratacoes[codigo];
-    var antigo = porId[codigo];
-    var reg;
+    const n = novo.contratacoes[codigo];
+    const antigo = porId[codigo];
+    let reg;
     if (!antigo) {
       reg = { id: codigo, situacao_pncp: 'no_plano', criado_em: agora };
       CAMPOS_PCA.forEach(function (c) { reg[c] = ''; });
@@ -156,7 +156,7 @@ function mesclarPncp(atual, novo, agora, gerarId) {
       registrar(codigo, 'nova', '', '', n.objeto);
     } else {
       reg = JSON.parse(JSON.stringify(antigo));
-      var mudou = false;
+      let mudou = false;
       CAMPOS_COMPARADOS.forEach(function (par) {
         if (texto(antigo[par[0]]) !== texto(n[par[0]])) {
           registrar(codigo, 'alterada', par[1], antigo[par[0]], n[par[0]]);
@@ -178,7 +178,7 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   // Retiradas: estavam no plano de um ano consultado e não vieram mais
   (atual.contratacoes || []).forEach(function (c) {
     if (vistos[c.id]) return;
-    var reg = JSON.parse(JSON.stringify(c));
+    const reg = JSON.parse(JSON.stringify(c));
     if (anos[Number(c.ano)] && c.situacao_pncp !== 'retirada') {
       reg.situacao_pncp = 'retirada';
       reg._mudou = true;
@@ -193,9 +193,9 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   // Ponte com o PCA atual (vale para todas as contratações, de qualquer ano)
   if (novo.pca) {
     saidaContratacoes.forEach(function (reg) {
-      var p = novo.pca[reg.pgc] || {};
+      const p = novo.pca[reg.pgc] || {};
       CAMPOS_PCA.forEach(function (campo) {
-        var valor = p[campo] || '';
+        const valor = p[campo] || '';
         if (texto(reg[campo]) === valor) return;
         if (campo === 'pca_status' && texto(reg[campo]) !== '') {
           registrar(reg.id, 'alterada', 'Status no PCA', reg[campo], valor);
@@ -207,22 +207,22 @@ function mesclarPncp(atual, novo, agora, gerarId) {
     });
   }
 
-  var contratacoes = saidaContratacoes
+  const contratacoes = saidaContratacoes
     .filter(function (r) { return r._mudou; })
     .map(function (r) { delete r._mudou; r.atualizado_em = agora; return r; });
 
   // ---- Itens ----
-  var itensPorId = {};
+  const itensPorId = {};
   (atual.itens || []).forEach(function (i) { itensPorId[i.id] = i; });
-  var itensVistos = {};
-  var itens = [];
+  const itensVistos = {};
+  const itens = [];
   (novo.itens || []).forEach(function (n) {
     itensVistos[n.id] = true;
-    var antigo = itensPorId[n.id];
-    var mudou = !antigo || antigo.situacao !== 'no_plano' || CAMPOS_ITEM.some(function (c) { return texto(antigo[c]) !== texto(n[c]); });
+    const antigo = itensPorId[n.id];
+    const mudou = !antigo || antigo.situacao !== 'no_plano' || CAMPOS_ITEM.some(function (c) { return texto(antigo[c]) !== texto(n[c]); });
     if (!mudou) return;
     if (antigo) resumo.itens_alterados++;
-    var reg = JSON.parse(JSON.stringify(n));
+    const reg = JSON.parse(JSON.stringify(n));
     reg.situacao = 'no_plano';
     reg.criado_em = antigo ? antigo.criado_em : agora;
     reg.atualizado_em = agora;
@@ -230,7 +230,7 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   });
   (atual.itens || []).forEach(function (i) {
     if (itensVistos[i.id] || !anos[Number(i.ano)] || i.situacao === 'retirado') return;
-    var reg = JSON.parse(JSON.stringify(i));
+    const reg = JSON.parse(JSON.stringify(i));
     reg.situacao = 'retirado';
     reg.atualizado_em = agora;
     itens.push(reg);
@@ -240,7 +240,7 @@ function mesclarPncp(atual, novo, agora, gerarId) {
 }
 
 function semControle(reg) {
-  var copia = {};
+  const copia = {};
   Object.keys(reg).sort().forEach(function (k) {
     if (k !== '_mudou' && k !== 'atualizado_em' && k !== 'criado_em') copia[k] = texto(reg[k]);
   });
@@ -250,8 +250,8 @@ function semControle(reg) {
 /** Resumo em português: "3 novas · 2 alteradas · 1 retirada" ou "Nenhuma mudança". */
 function descreverResumo(r, cargaInicial) {
   if (cargaInicial) return 'Carga inicial: ' + r.novas + ' contratações';
-  var partes = [];
-  var plural = function (n, um, varios) { return n + ' ' + (n === 1 ? um : varios); };
+  const partes = [];
+  const plural = function (n, um, varios) { return n + ' ' + (n === 1 ? um : varios); };
   if (r.novas) partes.push(plural(r.novas, 'nova', 'novas'));
   if (r.alteradas) partes.push(plural(r.alteradas, 'alterada', 'alteradas'));
   if (r.retiradas) partes.push(plural(r.retiradas, 'retirada', 'retiradas'));

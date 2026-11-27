@@ -1,10 +1,10 @@
 // Login, sessões e usuários no Apps Script (as regras ficam em acesso_nucleo.js).
 // As abas Usuarios, Sessoes e Auditoria são SÓ DO SERVIDOR: não fazem parte do ESQUEMA e nunca vão aos aparelhos.
 
-var ABA_USUARIOS = 'Usuarios';
-var ABA_SESSOES = 'Sessoes';
-var ABA_AUDITORIA = 'Auditoria';
-var MAX_LINHAS_AUDITORIA = 5000;
+const ABA_USUARIOS = 'Usuarios';
+const ABA_SESSOES = 'Sessoes';
+const ABA_AUDITORIA = 'Auditoria';
+const MAX_LINHAS_AUDITORIA = 5000;
 
 /**
  * ► EXECUTE NO EDITOR na primeira vez: cria a conta do administrador (usuário = início do seu e-mail)
@@ -13,13 +13,13 @@ var MAX_LINHAS_AUDITORIA = 5000;
  *   novo gera outra senha provisória (só quem é dono do Drive consegue abrir o editor).
  */
 function acessoDoAdministrador() {
-  var email = Session.getEffectiveUser().getEmail();
-  var login = String(email).split('@')[0];
-  var nome = login.charAt(0).toUpperCase() + login.slice(1);
-  var trava = LockService.getScriptLock();
+  const email = Session.getEffectiveUser().getEmail();
+  const login = String(email).split('@')[0];
+  const nome = login.charAt(0).toUpperCase() + login.slice(1);
+  const trava = LockService.getScriptLock();
   trava.waitLock(30000);
   try {
-    var r = prepararAdministrador(contextoAcesso(abrirPlanilha()), login, nome);
+    const r = prepararAdministrador(contextoAcesso(abrirPlanilha()), login, nome);
     Logger.log('================ ACESSO DO ADMINISTRADOR ================');
     Logger.log('Usuário: ' + r.login);
     Logger.log('Senha provisória: ' + r.senha + '   (vale 48 horas, para um único login)');
@@ -31,14 +31,14 @@ function acessoDoAdministrador() {
 
 /** Tabela simples sobre uma aba (cabeçalho na linha 1). */
 function tabelaDaAba(planilha, nome, campos) {
-  var aba = planilha.getSheetByName(nome) || prepararAba(planilha, nome, campos);
+  let aba = planilha.getSheetByName(nome) || prepararAba(planilha, nome, campos);
   // Colunas novas (ex.: Etapa 2B): acrescenta no cabeçalho antes de ler
   if (aba.getLastColumn() < campos.length) aba = prepararAba(planilha, nome, campos);
-  var cache = null;
-  var ler = function () {
+  let cache = null;
+  const ler = function () {
     if (cache === null) {
-      var n = aba.getLastRow() - 1;
-      cache = n > 0 ? aba.getRange(2, 1, n, campos.length).getDisplayValues() : [];
+      const n = aba.getLastRow() - 1;
+      cache = n > 0 ? linhasLidas(aba.getRange(2, 1, n, campos.length).getDisplayValues()) : [];
     }
     return cache;
   };
@@ -47,28 +47,28 @@ function tabelaDaAba(planilha, nome, campos) {
     linhas: ler,
     atualizar: function (i, valores) {
       ler()[i] = valores;
-      aba.getRange(i + 2, 1, 1, campos.length).setValues([valores]);
+      aba.getRange(i + 2, 1, 1, campos.length).setValues(linhasSeguras([valores]));
     },
     anexar: function (valores) {
       ler().push(valores);
-      aba.getRange(cache.length + 1, 1, 1, campos.length).setValues([valores]);
+      aba.getRange(cache.length + 1, 1, 1, campos.length).setValues(linhasSeguras([valores]));
     },
   };
 }
 
 function contextoAcesso(planilha) {
-  var auditoria = tabelaDaAba(planilha, ABA_AUDITORIA, CAMPOS_AUDITORIA);
-  var agora = new Date();
+  const auditoria = tabelaDaAba(planilha, ABA_AUDITORIA, CAMPOS_AUDITORIA);
+  const agora = new Date();
   return {
     usuarios: tabelaDaAba(planilha, ABA_USUARIOS, CAMPOS_USUARIO),
     sessoes: tabelaDaAba(planilha, ABA_SESSOES, CAMPOS_SESSAO),
     auditar: function (linha) {
-      var aba = auditoria.aba;
-      aba.getRange(aba.getLastRow() + 1, 1, 1, linha.length).setValues([linha]);
-      var excesso = aba.getLastRow() - 1 - MAX_LINHAS_AUDITORIA;
+      const aba = auditoria.aba;
+      aba.getRange(aba.getLastRow() + 1, 1, 1, linha.length).setValues(linhasSeguras([linha]));
+      const excesso = aba.getLastRow() - 1 - MAX_LINHAS_AUDITORIA;
       if (excesso > 500) aba.deleteRows(2, excesso);
     },
-    lerAuditoria: auditoria.linhas,
+    lerAuditoria: auditoria.linhas, // já passa por linhasLidas
     cripto: criptoDoGoogle(),
     agora: agora.toISOString(),
     hoje: Utilities.formatDate(agora, Session.getScriptTimeZone(), 'yyyy-MM-dd'),
@@ -76,9 +76,9 @@ function contextoAcesso(planilha) {
 }
 
 function criptoDoGoogle() {
-  var hex = function (bytes) {
-    var s = '';
-    for (var i = 0; i < bytes.length; i++) s += ('0' + (bytes[i] & 0xff).toString(16)).slice(-2);
+  const hex = function (bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i++) s += ('0' + (bytes[i] & 0xff).toString(16)).slice(-2);
     return s;
   };
   return {
@@ -87,9 +87,9 @@ function criptoDoGoogle() {
     },
     // UUIDs do Google vêm de um gerador seguro; tiramos os traços e os dígitos fixos da versão
     aleatorioHex: function (n) {
-      var s = '';
+      let s = '';
       while (s.length < n) {
-        var u = Utilities.getUuid().replace(/-/g, '');
+        const u = Utilities.getUuid().replace(/-/g, '');
         s += u.slice(0, 12) + u.slice(13, 16) + u.slice(17);
       }
       return s.slice(0, n);
@@ -104,7 +104,7 @@ function registroVazio(entidade, novo) {
 
 /** Ações que exigem login válido (doPost já conferiu a sessão). */
 function atenderComSessao(planilha, ctx, sessao, req) {
-  var u = sessao.usuario;
+  const u = sessao.usuario;
   if (req.acao === 'sair') return sair(ctx, sessao);
   if (req.acao === 'trocar_senha') return trocarSenha(ctx, sessao, req.atual, req.nova);
   if (sessao.trocar_senha) return { ok: false, erro: 'Crie a sua senha antes de continuar.', codigo: 403, trocar_senha: true };
@@ -124,7 +124,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'resetar_senha') return resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return encerrarSessoesDe(ctx, u, req.id);
 
-  var tudo = camposPermitidos(u, 'fichas') === '*';
+  const tudo = camposPermitidos(u, 'fichas') === '*';
   if (req.acao === 'sincronizar_pncp') return tudo ? { ok: true, pncp: sincronizarPncp(planilha, 'manual (' + u.login + ')') } : negar();
   if (req.acao === 'copiar_pca') return tudo ? { ok: true, copia: copiarDadosPca(planilha) } : negar();
   if (req.acao === 'zerar_pncp') {
@@ -133,8 +133,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     return { ok: true, geracao_pncp: geracaoPncp() };
   }
 
-  var tabelas = tabelasDaPlanilha(planilha);
-  var resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio));
+  const tabelas = tabelasDaPlanilha(planilha);
+  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio));
   if (resposta.log && resposta.log.length) {
     resposta.log.forEach(function (l) { l.push(u.login); });
     registrarLog(planilha, resposta.log);
@@ -145,4 +145,25 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   resposta.geracao_pncp = geracaoPncp();
   resposta.modo_teste_pncp = MODO_TESTE_PNCP;
   return resposta;
+}
+
+/**
+ * ► Teste da revisão de segurança (27/11/2026) — execute no editor UMA vez e veja o registro de execução.
+ *   Grava textos "perigosos" (que a planilha leria como fórmula) numa aba temporária, lê de volta e apaga a aba.
+ *   Resultado esperado: "OK — nenhuma fórmula foi criada".
+ */
+function testarProtecaoFormulas() {
+  const planilha = abrirPlanilha();
+  const aba = planilha.insertSheet('_teste_formulas_' + Date.now());
+  try {
+    const perigosos = ['=1+1', '+1+1', '-1+1', '@SOMA(1)'];
+    aba.getRange(1, 1, 1, perigosos.length).setValues(linhasSeguras([perigosos]));
+    SpreadsheetApp.flush();
+    const formulas = aba.getRange(1, 1, 1, perigosos.length).getFormulas()[0].filter(String);
+    const lidos = linhasLidas(aba.getRange(1, 1, 1, perigosos.length).getDisplayValues())[0];
+    const iguais = JSON.stringify(lidos) === JSON.stringify(perigosos);
+    Logger.log(!formulas.length && iguais ? 'OK — nenhuma fórmula foi criada e os textos voltaram iguais.' : 'ATENÇÃO — fórmulas: ' + JSON.stringify(formulas) + ' · lidos: ' + JSON.stringify(lidos));
+  } finally {
+    planilha.deleteSheet(aba);
+  }
 }

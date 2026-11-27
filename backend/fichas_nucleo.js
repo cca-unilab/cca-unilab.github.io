@@ -3,37 +3,37 @@
 // Regras: ESPECIFICACAO.md, seção 5B ("Convivência com o sistema atual").
 
 /** Portaria 811 → prioridade (1 Altíssima … 5 Baixíssima). Pesos 5, 3 e 1 (decidido 26/11/2026). */
-var PRIORIDADE_POR_PESO_811 = { 5: 1, 3: 3, 1: 5 };
+const PRIORIDADE_POR_PESO_811 = { 5: 1, 3: 3, 1: 5 };
 
 /** "TED/Serviços Contínuos (5)" → 1 · "Acadêmico/Expansão (3)" → 3 · "Demais demandas (1)" → 5 · vazio → 0. */
 function prioridadeDaPortaria811(texto) {
-  var m = String(texto || '').match(/\((\d)\)\s*$/);
+  const m = String(texto || '').match(/\((\d)\)\s*$/);
   return m ? PRIORIDADE_POR_PESO_811[Number(m[1])] || 0 : 0;
 }
 
 /** "1.234,56", "1234.56" ou número → número (0 se vazio ou inválido). */
 function numeroBR(valor) {
   if (typeof valor === 'number') return valor;
-  var t = String(valor || '').replace(/[R$\s]/g, '');
+  let t = String(valor || '').replace(/[R$\s]/g, '');
   if (!t) return 0;
   if (t.indexOf(',') !== -1) t = t.replace(/\./g, '').replace(',', '.');
-  var n = Number(t);
+  const n = Number(t);
   return isNaN(n) ? 0 : Math.round(n * 100) / 100;
 }
 
 /** Abas do PCA ([{cabecalho, linhas}]) → mapa PGC → dados da ficha (colunas pelo NOME). */
 function indexarFichasPca(abas) {
-  var mapa = {};
+  const mapa = {};
   (abas || []).forEach(function (aba) {
-    var cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
-    var iPgc = cab.indexOf('PGC');
+    const cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
+    const iPgc = cab.indexOf('PGC');
     if (iPgc === -1) return;
-    var pegar = function (linha, nome) {
-      var i = cab.indexOf(nome);
+    const pegar = function (linha, nome) {
+      const i = cab.indexOf(nome);
       return i === -1 || linha[i] === null || linha[i] === undefined ? '' : String(linha[i]).trim();
     };
     (aba.linhas || []).forEach(function (linha) {
-      var pgc = String(linha[iPgc] || '').trim();
+      const pgc = String(linha[iPgc] || '').trim();
       if (!pgc || mapa[pgc]) return;
       mapa[pgc] = {
         status: pegar(linha, 'Status'),
@@ -63,13 +63,13 @@ function fichaVazia(id, ano) {
 }
 
 function numeroDoPgc(pgc) {
-  var n = parseInt(String(pgc).split('/')[0], 10);
+  const n = parseInt(String(pgc).split('/')[0], 10);
   return isNaN(n) ? 0 : n;
 }
 
 /** Mesma regra de secaoDe (app/src/dominio/fichas.ts): seção da tela da Coordenação. */
 function secaoDaFicha(f) {
-  var n = Number((String(f.status).match(/^(\d)/) || [0, 0])[1]);
+  const n = Number((String(f.status).match(/^(\d)/) || [0, 0])[1]);
   if (n === 4) return 'concluidas';
   if (n === 6) return 'canceladas';
   if (n === 5) return 'suspensas';
@@ -82,8 +82,8 @@ function secaoDaFicha(f) {
  * Ordem de processamento numerada DENTRO DE CADA SEÇÃO do ano: prioridade, maior GUT, número.
  */
 function fichasDoPca(contratacoes, mapaPca, agora) {
-  var fichas = (contratacoes || []).map(function (c) {
-    var p = mapaPca[c.pgc] || {};
+  const fichas = (contratacoes || []).map(function (c) {
+    const p = mapaPca[c.pgc] || {};
     return {
       id: c.id,
       ano: Number(c.ano),
@@ -105,14 +105,14 @@ function fichasDoPca(contratacoes, mapaPca, agora) {
     };
   });
 
-  var grupos = {};
+  const grupos = {};
   fichas.forEach(function (f) {
-    var secao = secaoDaFicha(f);
+    const secao = secaoDaFicha(f);
     if (secao === 'nao_classificadas') return;
-    var chave = f.ano + '|' + secao;
+    const chave = f.ano + '|' + secao;
     (grupos[chave] = grupos[chave] || []).push(f);
   });
-  var nivel = function (p) { return p || 6; };
+  const nivel = function (p) { return p || 6; };
   Object.keys(grupos).forEach(function (chave) {
     grupos[chave]
       .sort(function (a, b) { return nivel(a.prioridade) - nivel(b.prioridade) || b._gut - a._gut || a._numero - b._numero; })
@@ -129,14 +129,14 @@ function fichasDoPca(contratacoes, mapaPca, agora) {
 /** Coluna de uma aba de apoio do PCA → lista de textos distintos, sem vazios. */
 function colunaDistinta(aba, nomeColuna, filtro) {
   if (!aba) return [];
-  var cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
-  var i = cab.indexOf(nomeColuna);
+  const cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
+  const i = cab.indexOf(nomeColuna);
   if (i === -1) return [];
-  var vistos = {};
-  var lista = [];
+  const vistos = {};
+  const lista = [];
   (aba.linhas || []).forEach(function (linha) {
     if (filtro && !filtro(linha, cab)) return;
-    var v = String(linha[i] || '').trim();
+    const v = String(linha[i] || '').trim();
     if (v && !vistos[v]) {
       vistos[v] = true;
       lista.push(v);
@@ -147,12 +147,12 @@ function colunaDistinta(aba, nomeColuna, filtro) {
 
 /** Abas de apoio do PCA → registros da entidade "opcoes" (mesmas regras do sistema atual). */
 function opcoesDoPca(apoio, agora) {
-  var integranteElegivel = function (linha, cab) {
-    var iPerfil = cab.indexOf('Perfil');
+  const integranteElegivel = function (linha, cab) {
+    const iPerfil = cab.indexOf('Perfil');
     if (iPerfil === -1) return true;
     return ['Planejamento', 'Todos'].indexOf(String(linha[iPerfil] || '').trim()) !== -1;
   };
-  var reg = function (id, valores) { return { id: id, valores: valores, criado_em: agora, atualizado_em: agora }; };
+  const reg = function (id, valores) { return { id: id, valores: valores, criado_em: agora, atualizado_em: agora }; };
   return [
     reg('modalidades', colunaDistinta(apoio.Modalidades, 'Nome da Modalidade')),
     reg('integrantes', colunaDistinta(apoio.Integrantes, 'Vocativo', integranteElegivel)),
