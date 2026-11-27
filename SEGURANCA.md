@@ -46,5 +46,5 @@ compilação), que não são publicadas.
 1. **Compartilhamento da planilha "Sistema CCA - dados":** só o dono. (Ela guarda os hashes e a auditoria.)
 2. **Compartilhamento do projeto "Sistema CCA API" (Apps Script):** só o dono. Quem edita o projeto pode executar
    `acessoDoAdministrador()` e assumir o sistema.
-3. Executar **`testarProtecaoFormulas()`** no editor uma vez: deve mostrar "OK — nenhuma fórmula foi criada".
+3. Executar **`testarProtecaoFormulas()`** no editor uma vez: deve mostrar "OK — nenhuma fórmula foi criada". **Feito em 27/11/2026: OK.**
 4. Ao sair do modo de teste: repetir esta revisão para o que tiver mudado.
