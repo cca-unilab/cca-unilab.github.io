@@ -131,3 +131,123 @@ export const IconeSair = (p: Props) => (
     <path d="M16 17l5-5-5-5M21 12H9" />
   </Base>
 );
+
+/* ---------------- Menu agrupado (27/11/2026) ---------------- */
+
+export const IconeBusca = (p: Props) => (
+  <Base {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-3.5-3.5" />
+  </Base>
+);
+
+export const IconeMenu = (p: Props) => (
+  <Base {...p}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </Base>
+);
+
+export const IconeRecolher = (p: Props) => (
+  <Base {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="3" />
+    <path d="M9 4v16M15.5 10l-2 2 2 2" />
+  </Base>
+);
+
+export const IconeSeta = (p: Props) => (
+  <Base {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </Base>
+);
+
+export const IconeGrafico = (p: Props) => (
+  <Base {...p}>
+    <path d="M4 20h16" />
+    <path d="M7 16v-4M12 16V8M17 16v-7" />
+  </Base>
+);
+
+export const IconeFluxo = (p: Props) => (
+  <Base {...p}>
+    <rect x="3" y="4" width="5" height="5" rx="1.5" />
+    <rect x="16" y="4" width="5" height="5" rx="1.5" />
+    <rect x="9.5" y="15" width="5" height="5" rx="1.5" />
+    <path d="M8 6.5h8M18.5 9v3a2 2 0 0 1-2 2H12v1M5.5 9v3a2 2 0 0 0 2 2H12" />
+  </Base>
+);
+
+export const IconePredio = (p: Props) => (
+  <Base {...p}>
+    <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18" />
+    <path d="M8 7h4M8 11h4M8 15h4" />
+  </Base>
+);
+
+export const IconePrancheta = (p: Props) => (
+  <Base {...p}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+  </Base>
+);
+
+export const IconeMartelo = (p: Props) => (
+  <Base {...p}>
+    <path d="M14 4l6 6M12.5 5.5l6 6M11 7l-7.5 7.5a1.4 1.4 0 0 0 2 2L13 9M3 21h10" />
+  </Base>
+);
+
+export const IconeContrato = (p: Props) => (
+  <Base {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 13h6M9 17h3l1.5-1.5L15 17" />
+  </Base>
+);
+
+export const IconeEscudo = (p: Props) => (
+  <Base {...p}>
+    <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />
+    <path d="M9 12l2 2 4-4" />
+  </Base>
+);
+
+export const IconeOlho = (p: Props) => (
+  <Base {...p}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </Base>
+);
+
+export const IconeDocumento = (p: Props) => (
+  <Base {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 13h6M9 17h6" />
+  </Base>
+);
+
+export const IconeLink = (p: Props) => (
+  <Base {...p}>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+    <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </Base>
+);
+
+export const IconeBanco = (p: Props) => (
+  <Base {...p}>
+    <ellipse cx="12" cy="5.5" rx="7" ry="2.5" />
+    <path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" />
+  </Base>
+);
+
+export const IconeCadeado = (p: Props) => (
+  <Base {...p}>
+    <rect x="4" y="10" width="16" height="11" rx="2.5" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+  </Base>
+);
+
+export const IconeObras = (p: Props) => (
+  <Base {...p}>
+    <rect x="3" y="8" width="18" height="6" rx="1.5" />
+    <path d="M7 8l-4 6M13 8l-4 6M19 8l-4 6M6 14v6M18 14v6" />
+  </Base>
+);

@@ -10,6 +10,7 @@ import './estilos/itens.css';
 import './estilos/ajustes.css';
 import './estilos/plano.css';
 import './estilos/acesso.css';
+import './estilos/menu.css';
 
 // Perfil de dispositivos (app.config.ts) → classes que ajustam o layout (ver global.css)
 const html = document.documentElement;

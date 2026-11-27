@@ -12,6 +12,7 @@ import { TelaPlano } from './telas/TelaPlano';
 import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
+import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
 import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
 import { PainelUsuario } from './paineis/PainelUsuario';
 import { useSessao, useUsuario } from './sessao';
@@ -21,14 +22,15 @@ import { PainelDemanda } from './paineis/PainelDemanda';
 import { buscar } from '../dados/repositorio';
 import { useConsulta } from '../dados/ganchos';
 
-/** ► Nova tela: acrescente aqui (e em TELAS/MENU, em rotas.ts). */
-const TELA: Record<Tela, () => JSX.Element> = {
+/** ► Nova tela: acrescente aqui (e em TELAS/GRUPOS, em rotas.ts). As que faltam mostram "Em construção". */
+const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   inicio: TelaInicio,
   demandas: TelaDemandas,
   plano: TelaPlano,
   usuarios: TelaUsuarios,
   config: TelaAjustes,
 };
+const PRONTAS: ReadonlySet<Tela> = new Set(Object.keys(TELA) as Tela[]);
 
 /** ► Novo painel: título e conteúdo de cada tipo declarado em estado.tsx. */
 function TituloPainel({ painel }: { painel: Painel }) {
@@ -61,13 +63,14 @@ function Estrutura() {
   const tela = useTela();
   const usuario = useUsuario();
   const { painel, fecharPainel } = useEstado();
-  const Conteudo = TELA[telaPermitida(tela, usuario) ? tela : 'inicio'];
+  const telaVisivel: Tela = telaPermitida(tela, usuario) ? tela : 'inicio';
+  const Pronta = TELA[telaVisivel];
 
   return (
     <div class="estrutura">
-      <MenuLateral atual={tela} />
+      <MenuLateral atual={telaVisivel} prontas={PRONTAS} />
       <main class="principal">
-        <Conteudo />
+        {Pronta ? <Pronta /> : <TelaEmConstrucao tela={telaVisivel} />}
       </main>
       {painel && (
         <PainelLateral titulo={<TituloPainel painel={painel} />} aoFechar={fecharPainel}>

@@ -1,31 +1,174 @@
 // Navegação por "#/tela" — funciona offline e no GitHub Pages sem configuração extra.
+// Mapa do menu lateral (ESPECIFICACAO.md, seção 6): grupos por unidade, recolhíveis.
 //
-// ► Nova tela: acrescente em TELAS e em MENU (e o componente em App.tsx).
+// ► Nova tela: acrescente o id em TELAS e o item no grupo certo de GRUPOS. Enquanto o componente não
+//   existir em App.tsx, ela aparece como "Em construção" com a descrição do item.
 import type { ComponentType, JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { IconeConfig, IconeEquipe, IconeHoje, IconeLista, IconeTarefas } from './icones';
-import { editaTudo, type Usuario } from '../dominio/acesso';
+import {
+  IconeAlerta, IconeBanco, IconeCadeado, IconeCalendario, IconeConfig, IconeContrato, IconeDocumento, IconeEquipe,
+  IconeEscudo, IconeFluxo, IconeGrafico, IconeHoje, IconeLink, IconeLista, IconeMartelo, IconeOlho, IconePrancheta,
+  IconePredio, IconeRelogio, IconeRepetir, IconeTarefas,
+} from './icones';
+import { editaTudo, gerenciaUsuarios, type Usuario } from '../dominio/acesso';
 
-export const TELAS = ['inicio', 'demandas', 'plano', 'usuarios', 'config'] as const;
+export const TELAS = [
+  'inicio',
+  'painel', 'linha', 'calendario', 'atencao',
+  'demandas', 'plano', 'prazos', 'cadastros', 'virada', 'externos',
+  'dapc-acompanhamento', 'dapc-checklist', 'dapc-relatorios', 'dapc-painel',
+  'dilic-licitacoes', 'dilic-editais', 'dilic-resultados',
+  'dcca-formalizacao', 'dcca-vigencias',
+  'usuarios', 'funcoes', 'auditoria', 'ver-como', 'modo-admin', 'planilha',
+  'config',
+] as const;
 export type Tela = (typeof TELAS)[number];
 
-/** Itens do menu (lateral em telas largas, rodapé no celular). "config" fica sempre por último. */
-export const MENU: {
+type Icone = ComponentType<JSX.SVGAttributes<SVGSVGElement>>;
+
+export interface ItemMenu {
   tela: Tela;
   rotulo: string;
-  Icone: ComponentType<JSX.SVGAttributes<SVGSVGElement>>;
+  Icone: Icone;
+  /** O que a tela faz (aparece na tela "Em construção"). */
+  descricao: string;
+  /** De onde vem: 'atual' = herdada do sistema atual; 'linha' = depende da linha de produção (seção 5). */
+  origem?: 'atual' | 'linha' | '2B' | '2C';
   /** Quem vê o item (omitido = todos). */
   visivel?: (u: Usuario | null) => boolean;
-}[] = [
-  { tela: 'inicio', rotulo: 'Início', Icone: IconeHoje },
-  { tela: 'demandas', rotulo: 'Demandas', Icone: IconeTarefas },
-  { tela: 'plano', rotulo: 'Plano', Icone: IconeLista },
-  { tela: 'usuarios', rotulo: 'Usuários', Icone: IconeEquipe, visivel: editaTudo },
-  { tela: 'config', rotulo: 'Ajustes', Icone: IconeConfig },
+}
+
+export interface GrupoMenu {
+  id: 'acompanhamento' | 'cca' | 'dapc' | 'dilic' | 'dcca' | 'admin';
+  rotulo: string;
+  Icone: Icone;
+  itens: ItemMenu[];
+  visivel?: (u: Usuario | null) => boolean;
+}
+
+export const INICIO: ItemMenu = {
+  tela: 'inicio', rotulo: 'Início', Icone: IconeHoje,
+  descricao: 'Minha mesa: pendências da minha área, meus prazos e avisos.',
+};
+
+export const AJUSTES: ItemMenu = {
+  tela: 'config', rotulo: 'Ajustes', Icone: IconeConfig, descricao: 'Sua conta, sincronização e preferências.',
+};
+
+export const GRUPOS: GrupoMenu[] = [
+  {
+    id: 'acompanhamento', rotulo: 'Acompanhamento', Icone: IconeGrafico,
+    itens: [
+      { tela: 'painel', rotulo: 'Painel', Icone: IconeGrafico, origem: 'atual',
+        descricao: 'Números e gráficos do ano: quantidades por status e categoria, valores estimado, pesquisado e homologado.' },
+      { tela: 'linha', rotulo: 'Linha de produção', Icone: IconeFluxo, origem: 'linha',
+        descricao: 'Todas as contratações e a fase em que cada uma está (planejamento → licitação → homologação → contrato ou empenho), e onde estão paradas.' },
+      { tela: 'calendario', rotulo: 'Calendário', Icone: IconeCalendario, origem: 'atual',
+        descricao: 'Datas previstas, sessões das licitações e fins de vigência.' },
+      { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
+        descricao: 'O que precisa de cuidado: demandas sem classificação ou sem integrante, prazos vencidos, divergências com o PNCP.' },
+    ],
+  },
+  {
+    id: 'cca', rotulo: 'CCA · Coordenação', Icone: IconePredio,
+    itens: [
+      { tela: 'demandas', rotulo: 'Demandas', Icone: IconeTarefas,
+        descricao: 'Prioridade, ordem de processamento, status, integrantes, modalidade e processos de cada demanda do ano.' },
+      { tela: 'plano', rotulo: 'Plano (PNCP)', Icone: IconeLista,
+        descricao: 'O Plano de Contratações importado do PNCP, com o histórico de mudanças.' },
+      { tela: 'prazos', rotulo: 'Prazos', Icone: IconeRelogio, origem: 'atual',
+        descricao: 'Controle de prazos e cobranças: prazo e ação de cada demanda, em Vencidos, Próximos e Demais.' },
+      { tela: 'cadastros', rotulo: 'Cadastros', Icone: IconeDocumento, origem: 'atual',
+        descricao: 'As listas usadas nos formulários: modalidades, integrantes e unidades.' },
+      { tela: 'virada', rotulo: 'Virada do ano', Icone: IconeRepetir,
+        descricao: 'Levar as demandas não concluídas para o plano do ano seguinte (ex.: 105/2026 → 57/2027) ou descontinuá-las.' },
+      { tela: 'externos', rotulo: 'Painéis externos', Icone: IconeLink, origem: '2C',
+        descricao: 'Prévia do que os visitantes veem e os links pessoais da gestão superior.' },
+    ],
+  },
+  {
+    id: 'dapc', rotulo: 'DAPC', Icone: IconePrancheta,
+    itens: [
+      { tela: 'dapc-acompanhamento', rotulo: 'Acompanhamento', Icone: IconePrancheta, origem: 'atual',
+        descricao: 'Evolução e observações de cada processo junto às unidades demandantes, e o valor de pesquisa.' },
+      { tela: 'dapc-checklist', rotulo: 'CheckList', Icone: IconeTarefas, origem: 'atual',
+        descricao: 'Lista de verificação pós-planejamento, que gera o PDF para o SEI.' },
+      { tela: 'dapc-relatorios', rotulo: 'Relatórios', Icone: IconeDocumento, origem: 'atual',
+        descricao: 'Os relatórios da DAPC.' },
+      { tela: 'dapc-painel', rotulo: 'Painel DAPC', Icone: IconeGrafico, origem: 'atual',
+        descricao: 'Os números do planejamento (o atual Dash da DAPC).' },
+    ],
+  },
+  {
+    id: 'dilic', rotulo: 'DILIC / SAD', Icone: IconeMartelo,
+    itens: [
+      { tela: 'dilic-licitacoes', rotulo: 'Licitações', Icone: IconeMartelo, origem: 'linha',
+        descricao: 'Pregões e dispensas em andamento, com a situação de cada item vinda do PNCP (em andamento, homologado, fracassado, deserto).' },
+      { tela: 'dilic-editais', rotulo: 'Editais e avisos', Icone: IconeDocumento, origem: 'linha',
+        descricao: 'Controle das minutas de editais e avisos de dispensa, recebendo o processo vindo da DAPC.' },
+      { tela: 'dilic-resultados', rotulo: 'Resultados', Icone: IconeTarefas, origem: 'linha',
+        descricao: 'Homologação e valor homologado; encaminhamento para a DCCA (contrato) ou para o empenho.' },
+    ],
+  },
+  {
+    id: 'dcca', rotulo: 'DCCA', Icone: IconeContrato,
+    itens: [
+      { tela: 'dcca-formalizacao', rotulo: 'Formalização', Icone: IconeContrato, origem: 'linha',
+        descricao: 'Contratos aguardando assinatura e empenhos emitidos.' },
+      { tela: 'dcca-vigencias', rotulo: 'Vigências', Icone: IconeRelogio, origem: 'linha',
+        descricao: 'Alertas de fim de vigência, prorrogações e repactuações (dados do PNCP e do Compras.gov).' },
+    ],
+  },
+  {
+    id: 'admin', rotulo: 'Administração', Icone: IconeEscudo, visivel: editaTudo,
+    itens: [
+      { tela: 'usuarios', rotulo: 'Usuários', Icone: IconeEquipe, visivel: editaTudo,
+        descricao: 'Cadastro de usuários, níveis, áreas e senhas.' },
+      { tela: 'funcoes', rotulo: 'Funções temporárias', Icone: IconeRepetir, origem: '2B', visivel: gerenciaUsuarios,
+        descricao: 'Coordenador substituto e delegação de administrador, com datas de término.' },
+      { tela: 'auditoria', rotulo: 'Auditoria', Icone: IconeDocumento, origem: '2B', visivel: gerenciaUsuarios,
+        descricao: 'Quem fez o quê: logins, alterações de usuários e usos do modo administrador.' },
+      { tela: 'ver-como', rotulo: 'Ver como…', Icone: IconeOlho, origem: '2B', visivel: gerenciaUsuarios,
+        descricao: 'Enxergar o sistema exatamente como outra pessoa o vê, sem poder gravar nada.' },
+      { tela: 'modo-admin', rotulo: 'Modo administrador', Icone: IconeCadeado, origem: '2B', visivel: gerenciaUsuarios,
+        descricao: 'Liga as ações de gestão com a senha de administrador (separada da senha do dia a dia); desliga sozinho em 15 minutos.' },
+      { tela: 'planilha', rotulo: 'Planilha e backups', Icone: IconeBanco, origem: 'atual', visivel: gerenciaUsuarios,
+        descricao: 'Abrir a planilha de dados do sistema e consultar os backups.' },
+    ],
+  },
 ];
 
+/** Todos os itens (para achar a descrição de uma tela). */
+export const TODOS_ITENS: ItemMenu[] = [INICIO, ...GRUPOS.flatMap((g) => g.itens), AJUSTES];
+export const itemDaTela = (t: Tela) => TODOS_ITENS.find((i) => i.tela === t) ?? INICIO;
+export const grupoDaTela = (t: Tela) => GRUPOS.find((g) => g.itens.some((i) => i.tela === t));
+
+/** Grupos que abrem sozinhos para a pessoa (os da sua área; Coordenação e Administrador: CCA). */
+export function gruposDaArea(u: Usuario | null): GrupoMenu['id'][] {
+  if (!u) return [];
+  const ids: GrupoMenu['id'][] = [];
+  if (editaTudo(u) || u.areas.includes('CCA')) ids.push('cca');
+  if (u.areas.includes('DAPC')) ids.push('dapc');
+  if (u.areas.includes('DILIC') || u.areas.includes('SAD')) ids.push('dilic');
+  if (u.areas.includes('DCCA')) ids.push('dcca');
+  return ids;
+}
+
+/** Grupos e itens que a pessoa vê — os grupos da sua área primeiro, Administração por último. */
+export function gruposDoUsuario(u: Usuario | null): GrupoMenu[] {
+  const meus = new Set(gruposDaArea(u));
+  const peso = (g: GrupoMenu) => (g.id === 'admin' ? 3 : meus.has(g.id) ? 0 : g.id === 'acompanhamento' ? 1 : 2);
+  return GRUPOS.filter((g) => !g.visivel || g.visivel(u))
+    .map((g) => ({ ...g, itens: g.itens.filter((i) => !i.visivel || i.visivel(u)) }))
+    .filter((g) => g.itens.length)
+    .sort((a, b) => peso(a) - peso(b));
+}
+
 /** A tela pode ser aberta por este usuário? (quem digitar o endereço de outra cai no Início) */
-export const telaPermitida = (t: Tela, u: Usuario | null) => MENU.find((m) => m.tela === t)?.visivel?.(u) ?? true;
+export function telaPermitida(t: Tela, u: Usuario | null): boolean {
+  if (t === 'inicio' || t === 'config') return true;
+  return gruposDoUsuario(u).some((g) => g.itens.some((i) => i.tela === t));
+}
 
 function lerTela(): Tela {
   const nome = location.hash.replace(/^#\/?/, '') as Tela;

@@ -327,7 +327,43 @@ Saem: **GUT**, **Data Estimada**, **Observações**.
 
 ---
 
-## 6. Telas por perfil ⬜
+## 6. Telas e menu 🟡
+
+### Menu lateral (decidido 27/11/2026)
+- **Grupos por unidade, recolhíveis.** Os grupos das áreas da pessoa ficam **abertos e no topo**; os demais,
+  recolhidos (resolve a decisão em aberto "usuário com várias áreas": vê os grupos de todas as suas áreas).
+- **Todos veem todas as telas** da CCA; o que muda é o que cada um **edita** dentro delas.
+  Exceção: o grupo Administração.
+- Até ~6 itens por grupo; passando disso, as telas viram abas dentro de um item.
+- **Ações não viram itens de menu** (ex.: "Sincronizar agora" fica dentro da tela Plano).
+- O menu pode ser **recolhido** a uma faixa de ícones (um por grupo; tocar abre a lista do grupo).
+  No **tablet em pé**, o menu vira uma gaveta aberta pelo botão ☰.
+- **Busca** no topo: acha qualquer contratação por número, objeto ou processo e abre a ficha.
+- Telas ainda não construídas aparecem como **"Em construção"**, com a descrição do que farão.
+
+### Telas
+| Grupo | Telas |
+|---|---|
+| — | **Início** ("minha mesa": pendências da área, meus prazos, avisos) |
+| Acompanhamento (todos) | Painel · Linha de produção · Calendário · Pontos de atenção |
+| CCA · Coordenação | Demandas · Plano (PNCP) · Prazos · Cadastros · Virada do ano · Painéis externos |
+| DAPC | Acompanhamento · CheckList · Relatórios · Painel DAPC |
+| DILIC / SAD | Licitações · Editais e avisos · Resultados |
+| DCCA | Formalização · Vigências |
+| Administração | Usuários (Coordenação também) · Funções temporárias · Auditoria · Ver como… · Modo administrador · Planilha e backups |
+| Rodapé | Sincronização · Ajustes · nome e Sair |
+
+### Do sistema atual
+- **Saem**: Avaliação GUT (substituída pela prioridade) e Reconciliar Planilha (a sincronização automática a torna
+  desnecessária).
+- **Nova Demanda**: por ora não existe (as demandas vêm do PNCP). Hipótese **não descartada**: pode surgir caso
+  que exija cadastro manual.
+- **Verificar Demandas** (buscava no PNCP demandas ainda não baixadas e permitia baixá-las) e **Importar do PNCP**:
+  cobertos pela sincronização com o PNCP (automática diária + "Sincronizar agora" na tela Plano), que já traz
+  todas as demandas novas.
+- **Editar / Listar / Concluídas e Canceladas** → tela Demandas (seções + painel lateral).
+- **Linha de produção**: a manter por ora; avaliar se a tela Demandas já cumpre esse papel (todos veem todas
+  as demandas, nem todos editam).
 
 ---
 
