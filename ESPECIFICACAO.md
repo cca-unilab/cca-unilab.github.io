@@ -430,8 +430,50 @@ Regras aprendidas:
 
 ### Candidatas
 APIs do **PNCP** (contratações, resultados, atas, contratos), **Compras.gov.br** e
-dados abertos, **Contratos.gov.br** (DCCA). A integração com o **SEI** está possivelmente indisponível
-após os incidentes de segurança.
+dados abertos, **Contratos.gov.br** (DCCA). Para o **SEI**, ver a seção abaixo.
+
+### SEI — pesquisa pública (teste de 27/11/2026, módulo futuro)
+Pedido antigo das unidades: integração com o SEI para não precisar abrir o processo, baixar o documento e
+copiar a informação. O acesso público do SEI da Unilab voltou após o incidente de segurança do PHP (agora com
+uma camada adicional de proteção).
+
+**O que o teste mostrou** (processo 23282.007674/2026-69, Pregão Eletrônico):
+- A pesquisa pública exige **captcha** só para **encontrar** o processo. O link da página do processo
+  (`md_pesq_processo_exibir.php?…`) abre depois **sem captcha e sem sessão**, inclusive fora do navegador.
+  O captcha da página do processo é só para "Gerar PDF" do processo inteiro.
+- A página traz: tipo do processo, data de geração, **lista de protocolos** (número, tipo do documento, data,
+  unidade — 99 no exemplo) e **lista de andamentos** (data e hora, unidade, descrição — 181 no exemplo).
+- Documentos: os feitos no SEI abrem como **texto** (ex.: despacho); os externos baixam como **PDF**
+  (ex.: Parecer AGU).
+- **Protocolo vazio** não é falta de acesso (esclarecido pelo usuário): a unidade cria o protocolo e anexa o
+  arquivo depois (ex.: "Publicação PNCP" aguardando a publicação para anexar o PDF). O sistema pode registrar
+  "documento ainda vazio" e avisar quando o arquivo for anexado.
+- **Documentos restritos** não aparecem nem podem ser baixados na pesquisa pública. Por orientação, a pesquisa
+  pública não deve conter dados sensíveis (LGPD).
+
+**O que dá para fazer sem IA** (só com as listas, que são estruturadas):
+- **Onde o processo está agora** (unidades com o processo aberto e desde quando) e **há quanto tempo parado**
+  → Pontos de atenção e prazos da Portaria 811.
+- **Marcos automáticos pelo tipo de documento** (DFD, ETP, mapa de riscos, pesquisa de preços, TR, parecer
+  da AGU, minuta de edital, publicação no DOU/PNCP, minuta de contrato…) → **sugestão de status** da ficha e
+  base da tela **Linha de produção**. Ex.: no processo de teste, as publicações de 18/11/2026 indicam edital
+  publicado (seleção do fornecedor).
+- **Novidades**: documentos e andamentos novos desde a última consulta (Início e ficha).
+- Uma **IA** (opcional, depois) serviria para resumir despachos e extrair informações dos documentos.
+
+**Desenho proposto:**
+1. Campo **"Link do SEI (pesquisa pública)"** na ficha: alguém passa o captcha uma vez e cola o link. O sistema
+   confere se o número do processo da página bate com o "Processo de contratação" da ficha.
+2. **Consulta automática diária** (servidor), só das demandas em andamento; guarda as listas de protocolos e
+   andamentos; o conteúdo dos documentos é aberto só quando necessário.
+3. Na ficha: "onde está agora", linha do tempo e marcos; no Início: novidades; em Pontos de atenção: parados.
+
+**A verificar antes de construir:**
+- Se o link **expira** (abrir o mesmo link nos próximos dias). Se expirar, o sistema avisa "renove o link".
+- Se o SEI aceita acessos vindos do **servidor do Google** (Apps Script) com a nova camada de segurança.
+- **Combinar com a TI**: consulta automática leve (1 vez por dia por processo). Perguntar se os **webservices
+  oficiais do SEI** podem ser liberados para o sistema — seria o caminho mais estável.
+- Mudanças no layout da página (atualização do SEI) exigem ajuste na leitura; o sistema deve perceber e avisar.
 
 ---
 
