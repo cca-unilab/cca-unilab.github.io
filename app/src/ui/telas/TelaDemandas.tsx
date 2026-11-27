@@ -2,7 +2,7 @@
 // Na linha mudam direto a prioridade e a ordem; o resto, no painel lateral.
 import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contratacoes';
-import { classificar, demandasDoAno, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, separarEmSecoes, type Demanda, type Secao } from '../../dominio/fichas';
+import { classificar, demandasDoAno, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, secaoDe, separarEmSecoes, type Demanda, type Secao } from '../../dominio/fichas';
 import type { Prioridade } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
@@ -41,9 +41,13 @@ export function TelaDemandas() {
     avisar({ texto: p ? `${d.contratacao.pgc}: ${rotuloPrioridade(p)}, ordem ${nova?.ordem ?? '—'}` : `${d.contratacao.pgc}: sem classificação`, desfazer });
   }
 
-  async function aoMudarOrdem(d: Demanda, valor: string) {
-    const numero = parseInt(valor, 10);
-    if (!numero || numero === d.ficha.ordem) return;
+  async function aoMudarOrdem(d: Demanda, valor: string, campo: HTMLInputElement) {
+    // Só números, de 1 até o tamanho da seção (ex.: seção com 26 → digitar 30 vira 26)
+    const tamanho = separarEmSecoes(demandas)[secaoDe(d.ficha)].length;
+    const digitado = parseInt(valor.replace(/\D/g, ''), 10);
+    const numero = Math.min(Math.max(digitado || 0, 1), tamanho);
+    campo.value = String(digitado ? numero : d.ficha.ordem);
+    if (!digitado || numero === d.ficha.ordem) return;
     const m = moverPara(demandas, d.ficha.id, numero);
     if (!m.alteradas.length) return;
     if (m.prioridadeNova) {
@@ -53,7 +57,10 @@ export function TelaDemandas() {
         `Na posição ${numero}, a demanda ${d.contratacao.pgc} fica entre as de prioridade ${rotuloPrioridade(m.prioridadeNova)}. ` +
           `A classificação dela muda de ${rotuloPrioridade(d.ficha.prioridade)} para ${rotuloPrioridade(m.prioridadeNova)}.`,
       );
-      if (!ok) return;
+      if (!ok) {
+        campo.value = String(d.ficha.ordem); // desistiu: volta o número de antes
+        return;
+      }
     }
     const desfazer = await salvarFichas(m.alteradas, demandas.map((x) => x.ficha));
     avisar({ texto: `${d.contratacao.pgc} agora é a nº ${m.alteradas.find((f) => f.id === d.ficha.id)?.ordem}`, desfazer });
@@ -133,7 +140,7 @@ export function TelaDemandas() {
                           atual={painel?.id === d.ficha.id}
                           aoAbrir={() => abrirPainel({ tipo: 'demanda', id: d.ficha.id })}
                           aoClassificar={(p) => aoClassificar(d, p)}
-                          aoMudarOrdem={(v) => aoMudarOrdem(d, v)}
+                          aoMudarOrdem={(v, campo) => aoMudarOrdem(d, v, campo)}
                         />
                       ))}
                   </section>
@@ -152,7 +159,7 @@ interface PropsLinha {
   atual: boolean;
   aoAbrir: () => void;
   aoClassificar: (p: Prioridade) => void;
-  aoMudarOrdem: (valor: string) => void;
+  aoMudarOrdem: (valor: string, campo: HTMLInputElement) => void;
 }
 
 function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem }: PropsLinha) {
@@ -165,13 +172,15 @@ function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem }: PropsL
           <input
             key={f.ordem}
             class="campo campo-ordem"
-            type="number"
-            min={1}
+            type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={3}
+            autoComplete="off"
             aria-label={`Ordem de ${c.pgc}`}
             defaultValue={String(f.ordem)}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            onBlur={(e) => aoMudarOrdem(e.currentTarget.value)}
+            onBlur={(e) => aoMudarOrdem(e.currentTarget.value, e.currentTarget)}
           />
         ) : (
           <span class="sem-ordem">—</span>
