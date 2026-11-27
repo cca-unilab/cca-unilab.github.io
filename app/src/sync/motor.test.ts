@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirBanco, fecharBanco, NOME_BANCO } from '../dados/db';
 import { buscar, lerInterno, listarFila, salvar, salvarInterno, substituirLocais } from '../dados/repositorio';
 import { novoItem } from '../dominio/itens';
-import { baixarTudo, entrar, lerEstadoSync, lerMotivoSaida, lerSessao, sair, sincronizar } from './motor';
+import { baixarTudo, carregarSessao, entrar, lerEstadoSync, lerMotivoSaida, lerSessao, sair, sincronizar } from './motor';
 
 const require = createRequire(import.meta.url);
 const nucleo = require('../../../backend/nucleo.js');
@@ -53,7 +53,8 @@ beforeEach(async () => {
   geracaoPncp = undefined;
   usuarioServidor = null;
   instalarServidor();
-  await salvarInterno('_conexao', { url: 'https://exemplo/exec', token: TOKEN });
+  await entrar('teste', 'x'); // cada teste começa com uma sessão aberta
+  await sincronizar();
 });
 
 const item = (id: string, titulo: string, atualizado = '2026-01-01T10:00:00.000Z') =>
@@ -121,6 +122,14 @@ describe('sincronização', () => {
     await sair();
     expect(lerSessao()).toBeNull();
     expect(await lerInterno('_conexao')).toBeUndefined();
+  });
+
+  it('aparelho com o antigo código APP1 (sem sessão): descarta e pede login', async () => {
+    await salvarInterno('_sessao', undefined);
+    await salvarInterno('_conexao', { url: 'https://exemplo/exec', token: 'codigo-antigo' });
+    expect(await carregarSessao()).toBeNull();
+    expect(await lerInterno('_conexao')).toBeUndefined();
+    expect(lerMotivoSaida()).toMatch(/usuário e senha/);
   });
 
   it('o servidor recusa ou corrige: o aparelho fica com a versão do servidor', async () => {

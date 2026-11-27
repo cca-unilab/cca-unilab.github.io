@@ -213,7 +213,11 @@ export async function carregarSessao(): Promise<Sessao | null> {
       return s;
     }
     await encerrarLocal(motivo);
-  } else definirSessao(null);
+  } else {
+    // Aparelho que usava o antigo código de conexão (APP1): descarta e pede login
+    if (conexao) await encerrarLocal('O sistema agora usa usuário e senha. Entre com os dados que você recebeu do administrador.');
+    else definirSessao(null);
+  }
   return null;
 }
 
@@ -408,7 +412,7 @@ export function sincronizar(): Promise<void> {
 async function ciclo() {
   clearTimeout(timerRetentativa);
   const conexao = await lerInterno<Conexao>('_conexao');
-  if (!conexao || semInternet() || sessao?.trocar_senha) return atualizarStatus(null);
+  if (!conexao || semInternet() || sessao === null || sessao?.trocar_senha) return atualizarStatus(null);
 
   definir({ status: 'sincronizando' });
   try {
