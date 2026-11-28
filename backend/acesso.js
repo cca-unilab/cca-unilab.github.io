@@ -99,7 +99,9 @@ function criptoDoGoogle() {
 
 /** Ficha "em branco" (base para quem só pode gravar alguns campos de uma demanda ainda sem ficha). */
 function registroVazio(entidade, novo) {
-  return entidade === 'fichas' ? fichaVazia(novo.id, novo.ano) : null;
+  if (entidade === 'fichas') return fichaVazia(novo.id, novo.ano);
+  if (entidade === 'sei') return seiVazio(novo.id, novo.ano);
+  return null;
 }
 
 /** Ações que exigem login válido (doPost já conferiu a sessão). */
@@ -134,7 +136,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   }
 
   const tabelas = tabelasDaPlanilha(planilha);
-  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio));
+  if (req.acao === 'testar_sei') return testarLinkSei(tabelas, u, req.id, ctx.agora);
+  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarRegistro));
   if (resposta.log && resposta.log.length) {
     resposta.log.forEach(function (l) { l.push(u.login); });
     registrarLog(planilha, resposta.log);

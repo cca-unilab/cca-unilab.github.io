@@ -663,10 +663,13 @@ function registrarVerComo(ctx, autor, id) {
 function camposPermitidos(u, entidade) {
   if (!u) return [];
   const coordena = u.poderes ? u.poderes.coordena : u.nivel === 'administrador' || u.nivel === 'coordenacao';
+  const areas = u.areas || [];
+  // Link do SEI: por enquanto todas as unidades colam e testam (decidido 28/11/2026). Nem a Coordenação grava
+  // o resultado do teste pelo app: quem grava teste_* é o servidor, depois de abrir o link (sei.js).
+  if (entidade === 'sei') return coordena || areas.length ? ['link'] : [];
   if (coordena) return '*';
   if (entidade !== 'fichas') return [];
   const campos = [];
-  const areas = u.areas || [];
   if (areas.indexOf('DAPC') !== -1) campos.push('valor_pesquisa');
   if (areas.indexOf('DILIC') !== -1 || areas.indexOf('SAD') !== -1) campos.push('valor_homologado');
   return campos;
@@ -678,18 +681,32 @@ const CAMPOS_DE_CONTROLE = ['id', 'criado_em', 'atualizado_em'];
  * Filtro usado por aplicarOperacoes: devolve o registro a gravar ({registro}) ou a recusa ({erro}).
  * Para quem edita só alguns campos, parte do que JÁ ESTÁ no servidor (ou da ficha vazia) e aplica só
  * os campos permitidos — o resto que veio do aparelho é ignorado.
+ * validar(entidade, registro) → '' (ok) ou o motivo da recusa (opcional; ex.: link do SEI fora do padrão).
  */
-function filtroDePermissao(u, vazio) {
+function filtroDePermissao(u, vazio, validar) {
   return function (entidade, novo, existente) {
     const campos = camposPermitidos(u, entidade);
-    if (campos === '*') return { registro: novo };
-    if (!campos.length) return { erro: 'Você não tem permissão para alterar estes dados.' };
-    const base = existente || (vazio && vazio(entidade, novo));
-    if (!base) return { erro: 'Você não tem permissão para criar estes dados.' };
-    const r = {};
-    Object.keys(base).forEach(function (k) { r[k] = base[k]; });
-    campos.concat(CAMPOS_DE_CONTROLE).forEach(function (k) { if (k in novo) r[k] = novo[k]; });
-    if (!existente) r.criado_em = novo.criado_em;
+    let r;
+    if (campos === '*') {
+      r = novo;
+    } else {
+      if (!campos.length) return { erro: 'Você não tem permissão para alterar estes dados.' };
+      const base = existente || (vazio && vazio(entidade, novo));
+      if (!base) return { erro: 'Você não tem permissão para criar estes dados.' };
+      r = {};
+      Object.keys(base).forEach(function (k) { r[k] = base[k]; });
+      campos.concat(CAMPOS_DE_CONTROLE).forEach(function (k) { if (k in novo) r[k] = novo[k]; });
+      if (!existente) r.criado_em = novo.criado_em;
+    }
+    // SEI: trocar o link apaga o resultado do teste anterior (ele valia para o link antigo)
+    if (entidade === 'sei' && existente && existente.link !== r.link) {
+      r.teste_em = '';
+      r.teste_resultado = '';
+      r.teste_processo = '';
+      r.teste_detalhe = '';
+    }
+    const problema = validar ? validar(entidade, r) : '';
+    if (problema) return { erro: problema };
     return { registro: r };
   };
 }

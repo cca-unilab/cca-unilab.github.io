@@ -56,6 +56,8 @@ const coordena = (u: Perfil) => (u.poderes ? u.poderes.coordena : u.nivel === 'a
 /** Campos que o usuário pode gravar: '*' = todos; [] = só visualiza. */
 export function camposEditaveis(u: Perfil | null, entidade: Entidade): '*' | string[] {
   if (!u) return [];
+  // Link do SEI: todas as unidades colam e testam (28/11/2026); o resultado do teste só o servidor grava
+  if (entidade === 'sei') return coordena(u) || u.areas.length ? ['link'] : [];
   if (coordena(u)) return '*';
   if (entidade !== 'fichas') return [];
   const campos: string[] = [];

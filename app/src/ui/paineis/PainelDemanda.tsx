@@ -7,6 +7,7 @@ import { useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { salvarFichas } from '../acoes/fichas';
 import { PainelContratacao } from './PainelContratacao';
+import { BlocoSei } from './BlocoSei';
 import { editaTudo, podeEditar } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
 
@@ -192,6 +193,7 @@ export function PainelDemanda({ id }: { id: string }) {
           )}
         </div>
       </form>
+      <BlocoSei id={id} ano={contratacao.ano} />
       <div class="separador-painel">
         <h3>Dados do PNCP (somente leitura)</h3>
       </div>

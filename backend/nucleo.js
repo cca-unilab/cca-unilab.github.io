@@ -64,6 +64,16 @@ const ESQUEMA = {
       ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // Link do SEI (pesquisa pública) de cada contratação — aba própria, separada das Fichas (a "Cópia do PCA"
+  // reescreve as fichas e não pode apagar os links). id = código da contratação. O app grava só o link;
+  // o resultado do teste (teste_*) é gravado pelo servidor (sei.js). Sem texto de andamentos (LGPD).
+  sei: {
+    aba: 'SEI',
+    campos: [
+      ['id', 's'], ['ano', 'n'], ['link', 's'], ['teste_em', 's'], ['teste_resultado', 's'], ['teste_processo', 's'],
+      ['teste_detalhe', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
   // Listas de opções lidas do PCA atual (modalidades, integrantes, unidades). Só o servidor grava.
   opcoes: {
     aba: 'Opcoes',

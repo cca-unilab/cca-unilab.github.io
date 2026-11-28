@@ -58,7 +58,33 @@ for (const [id, pgc, objeto, prioridade] of contratacoes) {
 const adm = acesso.prepararAdministrador(contexto(), 'admin', 'Administrador');
 console.log(`\nServidor falso em http://localhost:${PORTA}\nAdministrador: ${adm.login} · senha provisória: ${adm.senha}\n`);
 
-const vazio = (e, novo) => (e === 'fichas' ? fichaVazia(novo.id, novo.ano) : null);
+const sei = require('../../backend/sei_nucleo.js');
+const vazio = (e, novo) => (e === 'fichas' ? fichaVazia(novo.id, novo.ano) : e === 'sei' ? sei.seiVazio(novo.id, novo.ano) : null);
+const validar = (e, r) => (e === 'sei' ? sei.problemaDoLinkSei(r.link) : '');
+
+/** "Testar link" do SEI: igual ao do Apps Script (sei.js), mas abrindo o link daqui do computador. */
+async function testarSeiFalso(u, id, agora) {
+  if (!acesso.camposPermitidos(u, 'sei').length) return { ok: false, erro: 'Você não tem permissão para isso.', codigo: 403 };
+  const linhas = tabelas.sei.linhas();
+  const idx = linhas.findIndex((l) => String(l[0]) === String(id));
+  const registro = idx === -1 ? null : nucleo.linhaParaRegistro('sei', linhas[idx]);
+  if (!registro || !registro.link) return { ok: false, erro: 'Salve o link antes de testar.' };
+  const problema = sei.problemaDoLinkSei(registro.link);
+  if (problema) return { ok: false, erro: problema };
+  const ficha = tabelas.fichas.linhas().find((l) => String(l[0]) === String(id));
+  const processo = ficha ? nucleo.linhaParaRegistro('fichas', ficha).processo_contratacao : '';
+  let analise;
+  try {
+    const resp = await fetch(registro.link);
+    const html = new TextDecoder('latin1').decode(await resp.arrayBuffer());
+    analise = sei.analisarPaginaSei(resp.status, html, processo);
+  } catch (e) {
+    analise = { resultado: 'nao_abriu', processo: '', detalhe: 'Não consegui acessar o SEI (' + String(e.message || e).slice(0, 150) + ').' };
+  }
+  const atualizado = sei.seiComTeste(registro, analise, agora);
+  tabelas.sei.atualizar(idx, nucleo.registroParaLinha('sei', atualizado, agora));
+  return { ok: true, sei: atualizado };
+}
 
 function atender(req) {
   const ctx = contexto();
@@ -81,7 +107,8 @@ function atender(req) {
   if (req.acao === 'salvar_usuario') return acesso.salvarUsuario(ctx, u, req.usuario);
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
-  const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio));
+  if (req.acao === 'testar_sei') return testarSeiFalso(u, req.id, ctx.agora);
+  const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar));
   delete r.log;
   return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1' };
 }
@@ -91,10 +118,10 @@ createServer((req, res) => {
   if (req.method !== 'POST') return res.end('API (falsa) ativa');
   let corpo = '';
   req.on('data', (c) => (corpo += c));
-  req.on('end', () => {
+  req.on('end', async () => {
     let resposta;
     try {
-      resposta = atender(JSON.parse(corpo));
+      resposta = await atender(JSON.parse(corpo));
     } catch (e) {
       resposta = { ok: false, erro: String(e.message || e) };
     }

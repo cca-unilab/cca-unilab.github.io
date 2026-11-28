@@ -3,7 +3,7 @@
 // ► Nova entidade? Acrescente a loja em AppDB e crie-a num bloco `if (versaoAntiga < N)`,
 //   aumentando VERSAO. Nunca altere blocos antigos (os aparelhos já instalados dependem deles).
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Contratacao, EventoHistorico, Ficha, Item, ItemFila, ItemPncp, Opcoes, Sincronizacao } from '../dominio/tipos';
+import type { Contratacao, EventoHistorico, Ficha, Item, ItemFila, ItemPncp, Opcoes, RegistroSei, Sincronizacao } from '../dominio/tipos';
 
 export interface AppDB extends DBSchema {
   itens: { key: string; value: Item };
@@ -13,6 +13,7 @@ export interface AppDB extends DBSchema {
   sincronizacoes: { key: string; value: Sincronizacao };
   fichas: { key: string; value: Ficha };
   opcoes: { key: string; value: Opcoes };
+  sei: { key: string; value: RegistroSei };
   fila_sync: { key: string; value: ItemFila; indexes: { registro_id: string } };
   config: { key: string; value: { chave: string; valor: unknown } };
 }
@@ -21,7 +22,7 @@ export interface AppDB extends DBSchema {
 // mesmo IndexedDB — com nomes iguais, um app leria/apagaria os dados do outro.
 // O criar-projeto.ps1 troca 'app' pelo nome da pasta do projeto. Nunca mude depois de publicado.
 export const NOME_BANCO = 'sistema cca';
-const VERSAO = 3;
+const VERSAO = 4;
 
 let conexao: Promise<IDBPDatabase<AppDB>> | null = null;
 
@@ -45,7 +46,11 @@ export function abrirBanco(): Promise<IDBPDatabase<AppDB>> {
         db.createObjectStore('fichas', { keyPath: 'id' });
         db.createObjectStore('opcoes', { keyPath: 'id' });
       }
-      // if (versaoAntiga < 4) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
+      if (versaoAntiga < 4) {
+        // Link do SEI (pesquisa pública) de cada contratação
+        db.createObjectStore('sei', { keyPath: 'id' });
+      }
+      // if (versaoAntiga < 5) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
     },
   });
   return conexao;

@@ -585,9 +585,31 @@ uma camada adicional de proteção).
    andamentos; o conteúdo dos documentos é aberto só quando necessário.
 3. Na ficha: "onde está agora", linha do tempo e marcos; no Início: novidades; em Pontos de atenção: parados.
 
+**Construído em 28/11/2026 (passo 1, modo de teste):**
+- Na tela **Demandas**, painel da demanda: bloco **"Link do SEI (pesquisa pública)"**, logo abaixo dos campos da
+  ficha. Botões **Salvar link**, **Testar link** e **Abrir no SEI**.
+- **Quem cola e testa:** por enquanto **todas as unidades** (qualquer pessoa com área, além de Coordenação e
+  Administrador) — decidido pelo usuário em 28/11/2026.
+- **Onde fica:** aba própria **"SEI"** na planilha "Sistema CCA - dados" (uma linha por contratação; nunca no
+  espelho do PNCP e fora da aba Fichas, porque a "Cópia do PCA" reescreve as fichas e apagaria os links).
+- **Só aceita** endereços `https://sei.unilab.edu.br/sei/modulos/pesquisa/md_pesq_processo_exibir.php?…`
+  (conferido na tela e de novo no servidor; outro endereço é recusado).
+- **Testar link:** o servidor do Google abre o link **gravado na planilha** (nunca um endereço enviado pelo
+  aparelho), confere se a página tem "Lista de Andamentos", lê o número do processo no cabeçalho
+  (`tblCabecalho`) e compara com o "Processo de contratação" da ficha. Resultado: **Abriu**, **Não abriu** ou
+  **Abriu, mas o número do processo é diferente**.
+- **Guarda só:** data do teste, resultado, número lido no cabeçalho e um aviso curto escrito pelo sistema.
+  **Não guarda** o texto dos andamentos nem dos protocolos (podem trazer nome e e-mail de fornecedor — LGPD).
+  O aparelho não consegue gravar um resultado de teste: só o servidor grava. Trocar o link apaga o teste anterior.
+- Arquivos: `backend/sei_nucleo.js` (regras, com testes em `app/src/sync/sei.test.ts`), `backend/sei.js`
+  (teste no servidor), `app/src/dominio/sei.ts`, `app/src/ui/acoes/sei.ts`, `app/src/ui/paineis/BlocoSei.tsx`.
+- Fora deste passo: consulta automática diária (depende da TI) e leitura das listas para sugerir a fase.
+
 **A verificar antes de construir:**
 - Se o link **expira** (abrir o mesmo link nos próximos dias). Se expirar, o sistema avisa "renove o link".
+  Acompanhamento: 27/11 e 28/11/2026 o link do processo 23282.007674/2026-69 continuou abrindo.
 - Se o SEI aceita acessos vindos do **servidor do Google** (Apps Script) com a nova camada de segurança.
+  _Resultado: pendente do primeiro "Testar link" no app publicado._
 - **Combinar com a TI**: consulta automática leve (1 vez por dia por processo). Perguntar se os **webservices
   oficiais do SEI** podem ser liberados para o sistema — seria o caminho mais estável.
 - Mudanças no layout da página (atualização do SEI) exigem ajuste na leitura; o sistema deve perceber e avisar.

@@ -110,8 +110,26 @@ export interface Opcoes extends Registro {
   valores: string[];
 }
 
+/* ---------------- Link do SEI (pesquisa pública) — ESPECIFICACAO.md, seção 7 ----------------
+   Aba própria "SEI" (separada das fichas). id = código da contratação. O app grava só o link; o resultado do
+   teste (teste_*) é gravado pelo servidor ao tocar em "Testar link". Campos iguais ao ESQUEMA "sei". */
+
+export type ResultadoTesteSei = '' | 'abriu' | 'nao_abriu' | 'divergente';
+
+export interface RegistroSei extends Registro {
+  ano: number;
+  link: string;
+  /** Quando o servidor testou o link ('' = nunca). */
+  teste_em: string;
+  teste_resultado: ResultadoTesteSei;
+  /** Número do processo lido no cabeçalho da página do SEI. */
+  teste_processo: string;
+  /** Aviso curto escrito pelo sistema (nunca texto copiado dos andamentos — LGPD). */
+  teste_detalhe: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */
