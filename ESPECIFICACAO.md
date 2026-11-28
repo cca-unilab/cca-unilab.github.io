@@ -716,6 +716,8 @@ uma camada adicional de proteção).
   recente primeiro) com **número, data, unidade e link** para conferência. **"É este"** marca o item com o
   número e a **Data de Inclusão no SEI** do documento (a data do artefato; pedido do usuário em 28/11/2026); quem registrou e
   quando ficam à parte. Marcado à mão, sem documento, vale o dia da marcação.
+- **Data de abertura do processo** (28/11/2026): lida do cabeçalho ("Data de Geração") e mostrada no painel; é a data sugerida ao
+  registrar a Abertura. Não muda etapas já registradas.
 - **Só sugere**: nunca marca item, muda etapa ou Status sozinho. Na entrada na linha, sugere também o caminho (tipo do processo).
 - Regras (5.6): antes/depois do primeiro parecer ou atestado separa a 1ª versão dos Ajustes finais; a etapa sugerida é a
   mais adiantada com documento, ou a seguinte se todos os itens dela com pista têm documento; **nunca sugere a conclusão**. Portaria, Aprovação

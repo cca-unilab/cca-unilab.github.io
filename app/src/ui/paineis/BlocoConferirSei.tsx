@@ -5,7 +5,7 @@ import type { DocumentoSei, LeituraSei, LinhaProducao } from '../../dominio/tipo
 import { podeEditar } from '../../dominio/acesso';
 import { dataBR } from '../../dominio/contratacoes';
 import { ETAPAS } from '../../dominio/linha';
-import { etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../../dominio/pistas';
+import { aberturaDoProcesso, etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../../dominio/pistas';
 import { useUsuario } from '../sessao';
 import { useEstado } from '../estado';
 import { conferirSei } from '../acoes/sei';
@@ -62,6 +62,11 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
         <p>
           SEI lido em {fmtQuando.format(new Date(leitura.lido_em))} por {leitura.lido_por}: {leitura.lidos} documentos.
           {leitura.lidos < leitura.total && ` A página diz ter ${leitura.total}: a leitura está incompleta.`}
+        </p>
+      )}
+      {aberturaDoProcesso(leitura) && (
+        <p>
+          Processo aberto no SEI em <strong>{dataBR(aberturaDoProcesso(leitura))}</strong>.
         </p>
       )}
       {sugerida && linha && linha.etapa !== 9 && (

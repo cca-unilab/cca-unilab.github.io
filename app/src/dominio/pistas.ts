@@ -97,6 +97,9 @@ export function etapaSugerida(leitura: LeituraSei, caminho: Caminho): { etapa: N
   return inicio ? { etapa: 1, doc: inicio } : null;
 }
 
+/** Data em que o processo foi aberto no SEI ("Data de Geração"); '' se a leitura não a traz (as antigas). */
+export const aberturaDoProcesso = (leitura: LeituraSei | undefined): string => leitura?.docs.find((d) => d.pista === 'geracao')?.data ?? '';
+
 /** Caminho sugerido pelo tipo do processo no SEI ("Licitação: Pregão Eletrônico") e pelas minutas. */
 export function caminhoDaLeitura(leitura: LeituraSei): Caminho | '' {
   const tem = (p: string) => leitura.docs.some((d) => d.pista === p);

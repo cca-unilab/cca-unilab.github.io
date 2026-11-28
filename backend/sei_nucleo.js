@@ -188,7 +188,11 @@ function lerDocumentosSei(html) {
     return conta[k] <= MAX_POR_PISTA_SEI;
   }).slice(0, MAX_PISTAS_SEI);
   const registros = tabela.match(/Lista de Protocolos \((\d+)/);
-  const tipo = textoHtmlSei(tabelaSei(texto, 'tblCabecalho')).match(/Tipo:\s*(.{1,120}?)\s*Data de Gera/);
+  const cabecalhoSei = textoHtmlSei(tabelaSei(texto, 'tblCabecalho'));
+  // Abertura do processo: entra como a pista "geracao" (não é documento: sem número nem link)
+  const geracao = cabecalhoSei.match(/Data de Gera[^:]{1,12}:\s*(\d{2}\/\d{2}\/\d{4})/);
+  if (geracao) guardados.push({ pista: 'geracao', numero: '', data: dataSei(geracao[1]), inclusao: dataSei(geracao[1]), unidade: '', depois: false, link: '' });
+  const tipo = cabecalhoSei.match(/Tipo:\s*(.{1,120}?)\s*Data de Gera/);
   return { tipo_processo: tipo ? tipo[1] : '', total: registros ? Number(registros[1]) : lidos, lidos: lidos, docs: guardados };
 }
 

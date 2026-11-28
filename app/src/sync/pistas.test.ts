@@ -1,7 +1,7 @@
 // Testes do "Conferir no SEI": leitura da lista (backend/sei_nucleo.js), sugestões (dominio/pistas.ts) e confirmação no servidor.
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../dominio/pistas';
+import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../dominio/pistas';
 import type { Caminho, LeituraSei } from '../dominio/tipos';
 
 const require = createRequire(import.meta.url);
@@ -48,7 +48,8 @@ describe('leitura da lista', () => {
     const l = ler([['Estudo Técnico Preliminar', 'DAPC', '09/07/2026', '11/07/2026']]);
     expect(l).toEqual({
       tipo_processo: 'Licitação: Pregão Eletrônico', total: 1, lidos: 1,
-      docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', inclusao: '2026-07-11', unidade: 'DAPC', depois: false, link: 'abc-_0' }],
+      docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', inclusao: '2026-07-11', unidade: 'DAPC', depois: false, link: 'abc-_0' },
+        { pista: 'geracao', numero: '', data: '2026-05-27', inclusao: '2026-05-27', unidade: '', depois: false, link: '' }],
     });
     expect(linkDocumentoSei(l.docs[0])).toBe('https://sei.unilab.edu.br/sei/modulos/pesquisa/md_pesq_documento_consulta_externa.php?abc-_0');
     expect(linkDocumentoSei({ ...l.docs[0], link: 'a"><script>' })).toBe('');
@@ -61,7 +62,7 @@ describe('leitura da lista', () => {
   });
 
   it('documento sem link (restrito) não vira pista; a página que mudou de formato dá erro', () => {
-    expect(ler([['!Nota de Empenho', 'DCONFE']])).toMatchObject({ lidos: 1, docs: [] });
+    expect(ler([['!Nota de Empenho', 'DCONFE']])).toMatchObject({ lidos: 1, docs: [{ pista: 'geracao' }] });
     expect(sei.lerDocumentosSei('<html>Lista de Andamentos</html>').erro).toMatch(/formato/);
     expect(sei.lerDocumentosSei(pagina([['ETP', 'DAPC']], 'x', 5))).toMatchObject({ total: 5, lidos: 1 });
   });
@@ -71,6 +72,14 @@ describe('leitura da lista', () => {
     expect(l.lidos).toBe(300);
     expect(l.docs.filter((d) => d.pista === 'tr').map((d) => d.numero)).toEqual(['1400299', '1400297', '1400295']);
     expect(JSON.stringify(l.docs).length).toBeLessThan(45000);
+  });
+
+  it('data de abertura do processo: lida do cabeçalho, sem virar documento nem mudar a etapa sugerida', () => {
+    const l = ler([['Despacho Comum', 'CCA']]);
+    expect(aberturaDoProcesso(l)).toBe('2026-05-27');
+    expect(etapaSugerida(l, 'licitacao')).toBeNull();
+    expect(aberturaDoProcesso({ ...l, docs: [] })).toBe('');
+    expect(aberturaDoProcesso(undefined)).toBe('');
   });
 
   it('armadilhas de 5.6', () => {
@@ -99,7 +108,7 @@ describe('leitura da lista', () => {
 
   it('toda pista tem nome na tela', () => {
     const l = ler([...REAL, ['Nota de Empenho', 'DCONFE'], ['Contrato', 'DCCA'], ['Ato', 'CCA'], ['Termo de Homologação', 'PROADI'], ['Relatório', 'DILIC'], ['Extrato', 'DCCA'], ['Ata', 'DCCA'], ['Minuta Ata', 'DCCA']]);
-    l.docs.forEach((d) => expect(ROTULO_PISTA[d.pista], d.pista).toBeTruthy());
+    l.docs.filter((d) => d.numero).forEach((d) => expect(ROTULO_PISTA[d.pista], d.pista).toBeTruthy());
   });
 });
 

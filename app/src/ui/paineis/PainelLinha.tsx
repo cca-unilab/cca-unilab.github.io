@@ -10,7 +10,7 @@ import {
   atua, CAMINHOS, caminhoSugerido, CONCLUIDA, descreverHistoricoLinha, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
   prontaParaConcluir, proximaEtapa, rotuloAreas, statusDiverge, type ItemMarcado,
 } from '../../dominio/linha';
-import { caminhoDaLeitura, docsDoItem, etapaSugerida } from '../../dominio/pistas';
+import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida } from '../../dominio/pistas';
 import { BlocoConferirSei, LinkDocumento } from './BlocoConferirSei';
 import { useAgora, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
@@ -112,7 +112,7 @@ function FormRegistrar({ contratacao, status, modalidade, leitura }: { contratac
   const n = Number(status.charAt(0));
   const [caminho, setCaminho] = useState<Caminho | ''>(caminhoSugerido(modalidade) || (leitura ? caminhoDaLeitura(leitura) : ''));
   const [etapa, setEtapa] = useState<NumeroEtapa | 0>(n === 0 ? 1 : 0);
-  const [desde, setDesde] = useState(n === 0 ? hoje : '');
+  const [desde, setDesde] = useState(n === 0 ? aberturaDoProcesso(leitura) || hoje : '');
   const etapas = caminho ? (CAMINHOS[caminho].etapas as NumeroEtapa[]) : [];
   const etapaOk = etapa && etapas.includes(etapa) ? etapa : 0;
   const novoStatus = etapaOk ? ETAPAS[etapaOk].status : '';
@@ -164,6 +164,11 @@ function FormRegistrar({ contratacao, status, modalidade, leitura }: { contratac
         Está nesta etapa desde
         <input class="campo" type="date" value={desde} max={hoje} disabled={ocupado} onInput={(e) => setDesde(e.currentTarget.value)} />
       </label>
+      {etapaOk === 1 && aberturaDoProcesso(leitura) && desde !== aberturaDoProcesso(leitura) && (
+        <button type="button" class="botao" disabled={ocupado} onClick={() => setDesde(aberturaDoProcesso(leitura))}>
+          Usar a abertura no SEI ({dataBR(aberturaDoProcesso(leitura))})
+        </button>
+      )}
       {novoStatus && novoStatus !== status && (
         <p class="alerta">
           O Status vai mudar de <strong>{status}</strong> para <strong>{novoStatus}</strong>.
