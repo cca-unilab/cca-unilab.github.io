@@ -160,6 +160,7 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
   border-bottom: 1px solid var(--borda);
 }
 .painel-topo h2 { font-size: 20px; min-width: 0; }
+.painel-processo { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .painel-subtitulo { display: block; margin-top: 2px; font-size: 14.5px; font-weight: 500; line-height: 1.35; color: var(--texto-2); }
 .painel-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px 0; }
 

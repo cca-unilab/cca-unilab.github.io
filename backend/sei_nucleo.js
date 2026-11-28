@@ -102,7 +102,7 @@ const REGRAS_PISTAS_SEI = [
   { pista: 'dfd', tipo: /^documento de formalizacao d[ea] demanda|^dfd\b/ },
   { pista: 'portaria', tipo: /^portaria/, unidade: /^(PROADI|UIS|REITORIA|SECRT)\b/ },
   { pista: 'etp', tipo: /^estudo tecnico preliminar|^etp\b/ },
-  { pista: 'mapa', tipo: /^(mapa|matriz|gerenciamento) d[eo]s? riscos?/ },
+  { pista: 'mapa', tipo: /^(mapa|matriz)( de gerenciamento)? d[eo]s? riscos?/ },
   { pista: 'pesquisa', tipo: /^termo de responsabilidade sobre pesquisa de preco|^pesquisa de preco|^mapa comparativo/ },
   { pista: 'dotacao', tipo: /^indicacao de dotacao/ },
   { pista: 'tr', tipo: /^termo de referencia|^projeto basico/ },
@@ -133,6 +133,12 @@ function textoHtmlSei(html) {
     .trim();
 }
 
+/** "05/11/2026" → "2026-11-05" ('' se não for data). */
+function dataSei(texto) {
+  const m = String(texto).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+}
+
 function tabelaSei(html, id) {
   const inicio = html.search(new RegExp('<table[^>]*id=["\']?' + id + '\\b'));
   if (inicio === -1) return '';
@@ -149,7 +155,7 @@ function pistaDoDocumentoSei(tipo, unidade) {
 }
 
 /**
- * Página do processo → { tipo_processo, total, lidos, docs: [{ pista, numero, data, unidade, depois, link }] } ou { erro }.
+ * Página do processo → { tipo_processo, total, lidos, docs: [{ pista, numero, data, inclusao, unidade, depois, link }] } ou { erro }.
  * depois = está na lista depois do primeiro parecer/atestado (separa a 1ª versão dos Ajustes finais).
  * Documentos sem link (restritos) ficam de fora. Só os mais recentes de cada pista.
  */
@@ -167,9 +173,8 @@ function lerDocumentosSei(html) {
     const link = tr.match(LINK_DOCUMENTO_SEI);
     const pista = pistaDoDocumentoSei(colunas[2], colunas[5]);
     if (!pista || !link) return;
-    const data = colunas[3].match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     docs.push({
-      pista: pista, numero: colunas[1], data: data ? data[3] + '-' + data[2] + '-' + data[1] : '',
+      pista: pista, numero: colunas[1], data: dataSei(colunas[3]), inclusao: dataSei(colunas[4]) || dataSei(colunas[3]),
       unidade: /^[A-Za-z0-9\-\/ ]{1,30}$/.test(colunas[5]) ? colunas[5] : '', depois: depois, link: link[1].replace(/&amp;/g, '&'),
     });
     if (pista === 'parecer') depois = true;

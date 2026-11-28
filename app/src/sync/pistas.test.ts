@@ -11,13 +11,13 @@ const servidor = require('../../../backend/linha_nucleo.js');
 const fichas = require('../../../backend/fichas_nucleo.js');
 const acesso = require('../../../backend/acesso_nucleo.js');
 
-type Doc = [tipo: string, unidade: string, data?: string];
+type Doc = [tipo: string, unidade: string, data?: string, inclusao?: string];
 
 /** Página sintética no formato do SEI (colunas: marca, número, tipo, data, inclusão, unidade, ações). */
 function pagina(docs: Doc[], tipo = 'Licitação: Pregão Eletrônico', total = docs.length) {
-  const linhas = docs.map(([t, u, d = '01/06/2026'], i) => {
+  const linhas = docs.map(([t, u, d = '01/06/2026', inc = d], i) => {
     const link = t.startsWith('!') ? '' : ` onclick="window.open('md_pesq_documento_consulta_externa.php?abc-_${i}');"`;
-    return `<tr class="infraTrClara"><td><input id="chk${i}"/></td><td align="center"><a href="javascript:void(0);"${link}>${1400000 + i}</a></td><td>${t.replace('!', '')}</td><td>${d}</td><td>${d}</td><td><a alt="x" title="NOME COMPRIDO">${u}</a></td><td></td></tr>`;
+    return `<tr class="infraTrClara"><td><input id="chk${i}"/></td><td align="center"><a href="javascript:void(0);"${link}>${1400000 + i}</a></td><td>${t.replace('!', '')}</td><td>${d}</td><td>${inc}</td><td><a alt="x" title="NOME COMPRIDO">${u}</a></td><td></td></tr>`;
   });
   return `<style>#tblDocumentos {margin-top:1.5em;}</style><table id="tblCabecalho" class="x"><tr><td>Processo:</td><td>23282.007674/2026-69</td></tr><tr><td>Tipo:</td><td>${tipo}</td></tr><tr><td>Data de Geração:</td><td>27/05/2026</td></tr></table>
 <table id="tblDocumentos"><caption>Lista de Protocolos (${total} registros):</caption><tr><th>Processo</th></tr>${linhas.join('')}</table><table><caption>Lista de Andamentos</caption><tr><td>João da Silva joao@x.com</td></tr></table>`;
@@ -45,10 +45,10 @@ const ate = (tipo: string) => REAL.slice(0, REAL.findIndex(([t]) => t.startsWith
 
 describe('leitura da lista', () => {
   it('lê número, data, unidade, link e o tipo do processo', () => {
-    const l = ler([['Estudo Técnico Preliminar', 'DAPC', '09/07/2026']]);
+    const l = ler([['Estudo Técnico Preliminar', 'DAPC', '09/07/2026', '11/07/2026']]);
     expect(l).toEqual({
       tipo_processo: 'Licitação: Pregão Eletrônico', total: 1, lidos: 1,
-      docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', unidade: 'DAPC', depois: false, link: 'abc-_0' }],
+      docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', inclusao: '2026-07-11', unidade: 'DAPC', depois: false, link: 'abc-_0' }],
     });
     expect(linkDocumentoSei(l.docs[0])).toBe('https://sei.unilab.edu.br/sei/modulos/pesquisa/md_pesq_documento_consulta_externa.php?abc-_0');
     expect(linkDocumentoSei({ ...l.docs[0], link: 'a"><script>' })).toBe('');
@@ -76,6 +76,11 @@ describe('leitura da lista', () => {
   it('armadilhas de 5.6', () => {
     const p = sei.pistaDoDocumentoSei;
     expect(p('Mapa', 'DAPC')).toBe(''); // mapa de preços, não de riscos
+    // Nomes confirmados pelo usuário em 28/11/2026 (teste com a 7/2026)
+    expect(p('Mapa de Riscos', 'DAPC')).toBe('mapa');
+    expect(p('Matriz de Gerenciamento de Riscos', 'DAPC')).toBe('mapa');
+    expect(p('Matriz de Gerenciamento de Riscos - Fase: Planejamento', 'SEACAD-ICEN')).toBe('mapa');
+    expect(p('Mapa de Preços', 'DAPC')).not.toBe('mapa');
     expect(p('Solicitação de Dotação Orçamentária', 'CFC')).toBe('');
     expect(p('Decisão da Autoridade Competente', 'PROADI')).toBe('');
     expect(p('Despacho (AGU) Nº 1', 'PJ')).toBe('');
@@ -150,27 +155,42 @@ describe('sugestões', () => {
 });
 
 describe('confirmar um documento (servidor)', () => {
-  function ambiente() {
+  function ambiente(docs: Doc[] = REAL) {
     const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
     const banco = nucleo.bancoDeTabelas(tabelas, 'R');
     banco.gravar('contratacoes', { id: 'c1', pgc: '1/2026', ano: 2026, situacao_pncp: 'no_plano' });
     banco.gravar('fichas', { ...fichas.fichaVazia('c1', 2026), status: '1 - Em planejamento' });
     const registro = { ...sei.seiVazio('c1', 2026), link: 'L1' };
     banco.gravar('sei', registro);
-    banco.gravar('sei_leituras', sei.leituraSei(registro, ler(REAL), 'Fulano', 'T', null));
+    banco.gravar('sei_leituras', sei.leituraSei(registro, ler(docs), 'Fulano', 'T', null));
     const ctx = { banco, coordena: true, areas: [], usuario: 'Coordenação', agora: 'T', hoje: '2026-11-28', novoId: () => String(Math.random()), reposicionar: fichas.reposicionarFichas };
     const pedir = (op: string, d: object) => servidor.executarLinha(ctx, { op, id: 'c1#1', etapa: 2, ...d });
     pedir('registrar', { contratacao: 'c1', caminho: 'licitacao', etapa: 2, desde: '2026-11-01' });
-    return { tabelas, banco, pedir, numero: docsDoItem(ler(REAL), 'etp', 'licitacao').docs[0].numero };
+    return { tabelas, banco, pedir, numero: docsDoItem(ler(docs), 'etp', 'licitacao').docs[0].numero };
   }
 
   it('guarda o número do documento lido; recusa número que não está na leitura', () => {
     const a = ambiente();
     expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: '9999999' }).erro).toMatch(/leitura/);
     expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: a.numero }).ok).toBe(true);
-    expect(a.banco.listar('linhas')[0].itens.etp).toMatchObject({ situacao: 'feito', documento: a.numero });
-    expect(a.banco.listar('linha_historico').at(-1).motivo).toBe(`SEI nº ${a.numero}`);
+    expect(a.banco.listar('linhas')[0].itens.etp).toMatchObject({ situacao: 'feito', documento: a.numero, em: '2026-11-28', incluido_em: '2026-07-09' });
+    expect(a.banco.listar('linha_historico').at(-1).motivo).toBe(`SEI nº ${a.numero}, incluído em 09/07/2026`);
     expect(a.banco.listar('linhas')[0].etapa).toBe(2);
+  });
+
+  it('a data do item é a de inclusão no SEI, não a do documento nem a de hoje; sem documento, não há data de inclusão', () => {
+    const a = ambiente([['Estudo Técnico Preliminar', 'DAPC', '04/11/2026', '05/11/2026']]);
+    a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: a.numero });
+    expect(a.banco.listar('linhas')[0].itens.etp.incluido_em).toBe('2026-11-05');
+    a.pedir('marcar', { item: 'mapa', situacao: 'feito' });
+    expect(a.banco.listar('linhas')[0].itens.mapa).toMatchObject({ em: '2026-11-28', documento: '', incluido_em: '' });
+  });
+
+  it('leitura antiga (sem data de inclusão): pede para conferir de novo', () => {
+    const a = ambiente();
+    const l = a.banco.listar('sei_leituras')[0];
+    a.banco.gravar('sei_leituras', { ...l, docs: l.docs.map(({ inclusao: _, ...d }: { inclusao?: string }) => d) });
+    expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: a.numero }).erro).toMatch(/Conferir de novo/);
   });
 
   it('se o link da ficha mudou, a leitura antiga não vale', () => {

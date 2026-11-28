@@ -264,9 +264,19 @@ function BlocoLinha({ l, leitura, ativa, status, diverge, mostraNumero }: { l: L
             {i.rotulo}
             <small>
               {rotuloAreas(i.areas)}
-              {i.marca && ` · ${i.marca.situacao === 'na' ? 'não se aplica' : 'feito'} em ${dataBR(i.marca.em)} · ${i.marca.por}`}
-              {i.marca?.documento && ` · SEI nº ${i.marca.documento}`}
+              {i.marca && !i.marca.incluido_em && ` · ${i.marca.situacao === 'na' ? 'não se aplica' : 'feito'} em ${dataBR(i.marca.em)} · ${i.marca.por}`}
+              {i.marca?.documento && !i.marca.incluido_em && ` · SEI nº ${i.marca.documento}`}
             </small>
+            {i.marca?.incluido_em && (
+              <>
+                <small class="data-artefato">
+                  Incluído no SEI em {dataBR(i.marca.incluido_em)} · nº {i.marca.documento}
+                </small>
+                <small>
+                  registrado por {i.marca.por} em {dataBR(i.marca.em)}
+                </small>
+              </>
+            )}
             {i.marca?.motivo && <em>“{i.marca.motivo}”</em>}
           </span>
         </label>

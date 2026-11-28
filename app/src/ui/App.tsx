@@ -62,10 +62,14 @@ function TituloUsuario({ id }: { id: string }) {
 
 function TituloContratacao({ id }: { id: string }) {
   const c = useConsulta(() => buscar('contratacoes', id), undefined, [id]);
+  const f = useConsulta(() => buscar('fichas', id), undefined, [id]);
   if (!c) return <>Contratação</>;
   return (
     <>
       PGC {c.pgc}
+      <small class="painel-processo">
+        {f?.processo_contratacao ? `Processo ${f.processo_contratacao}` : f?.processo_origem ? `Processo de origem ${f.processo_origem}` : 'Sem número de processo'}
+      </small>
       <small class="painel-subtitulo">{c.objeto}</small>
     </>
   );

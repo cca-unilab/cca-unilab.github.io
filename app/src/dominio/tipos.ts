@@ -132,7 +132,9 @@ export interface RegistroSei extends Registro {
 export interface DocumentoSei {
   pista: string;
   numero: string;
-  data: string; // AAAA-MM-DD
+  data: string; // AAAA-MM-DD (data do documento)
+  /** Data de Inclusão no SEI (ausente nas leituras antigas). */
+  inclusao?: string;
   unidade: string;
   /** Depois do primeiro parecer/atestado na lista. */
   depois: boolean;
@@ -219,6 +221,8 @@ export interface MarcacaoItem {
   motivo: string;
   /** Número do documento do SEI confirmado ('' ou ausente = nenhum). */
   documento?: string;
+  /** Data de Inclusão desse documento no SEI (AAAA-MM-DD); `em` é o dia em que o item foi marcado aqui. */
+  incluido_em?: string;
 }
 
 export interface LinhaProducao extends Registro {

@@ -15,7 +15,7 @@ const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSty
 /** Documento do SEI com número, data, unidade e link para conferência (abre em outra aba). */
 export function LinkDocumento({ d }: { d: DocumentoSei }) {
   const href = linkDocumentoSei(d);
-  const detalhe = [`SEI nº ${d.numero}`, d.data && dataBR(d.data), d.unidade].filter(Boolean).join(' · ');
+  const detalhe = [`SEI nº ${d.numero}`, d.inclusao ? `incluído em ${dataBR(d.inclusao)}` : d.data && dataBR(d.data), d.unidade].filter(Boolean).join(' · ');
   const rotulo = ROTULO_PISTA[d.pista] ?? 'Documento';
   if (!href) return <span class="link-documento">{rotulo}<small>{detalhe}</small></span>;
   return (

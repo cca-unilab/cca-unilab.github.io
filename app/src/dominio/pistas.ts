@@ -89,7 +89,7 @@ export function etapaSugerida(leitura: LeituraSei, caminho: Caminho): { etapa: N
     const itens = itensDaEtapa(caminho, e).map((i) => ({ i, docs: docsDoItem(leitura, i.chave, caminho).docs }));
     const achados = itens.flatMap((x) => x.docs);
     if (!achados.length) continue;
-    const doc = achados.reduce((a, b) => (b.data > a.data ? b : a));
+    const doc = achados.reduce((a, b) => ((b.inclusao ?? b.data) > (a.inclusao ?? a.data) ? b : a));
     const completa = itens.every((x) => x.docs.length);
     return { etapa: (completa && e < 8 ? proximaEtapa(caminho, e) : e) as NumeroEtapa, doc };
   }

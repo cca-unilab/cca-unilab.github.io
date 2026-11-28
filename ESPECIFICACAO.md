@@ -271,6 +271,7 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
   Concluir etapa **não** inicia nem encerra prazos.
 
 **Como funciona:**
+- O título dos painéis mostra o **número do processo** logo abaixo do PGC (o de contratação; na falta, o de origem).
 - Colunas da Abertura à Formalização; vazias ficam estreitas; no tablet em pé, uma embaixo da outra. Sem processo,
   Suspensas e Concluídas ficam fechadas; Canceladas não aparecem. Filtros: ano, texto, titular e "Só a minha área".
 - **Itens essenciais** não aceitam "Não se aplica": portaria da equipe, parecer/atestado, homologação, publicação da
@@ -712,14 +713,16 @@ uma camada adicional de proteção).
 - No painel do processo, o botão **Conferir no SEI** faz o servidor ler a **lista de documentos** do link gravado na ficha.
   Quem usa: quem cola e testa o link. Se o número do processo não bater com o da ficha, nada é guardado.
 - Mostra a **etapa sugerida** e, em cada item da lista do obrigatório, os documentos que parecem ser ele (até 3, o mais
-  recente primeiro) com **número, data, unidade e link** para conferência. **"É este"** marca o item e guarda o número do documento.
+  recente primeiro) com **número, data, unidade e link** para conferência. **"É este"** marca o item com o
+  número e a **Data de Inclusão no SEI** do documento (a data do artefato; pedido do usuário em 28/11/2026); quem registrou e
+  quando ficam à parte. Marcado à mão, sem documento, vale o dia da marcação.
 - **Só sugere**: nunca marca item, muda etapa ou Status sozinho. Na entrada na linha, sugere também o caminho (tipo do processo).
 - Regras (5.6): antes/depois do primeiro parecer ou atestado separa a 1ª versão dos Ajustes finais; a etapa sugerida é a
   mais adiantada com documento, ou a seguinte se todos os itens dela com pista têm documento; **nunca sugere a conclusão**. Portaria, Aprovação
   Motivada, TR final, publicação, sessão, homologação e contrato/ata/extrato trazem o aviso "Confira antes". Não são
-  pistas: "Mapa" da DAPC (é o de preços), solicitação de dotação, Decisão da Autoridade, Despacho (AGU), parecer referencial.
+  pistas: "Mapa" sem complemento (o de riscos chama-se **Mapa de Riscos** ou **Matriz de Gerenciamento de Riscos**, 28/11/2026), solicitação de dotação, Decisão da Autoridade, Despacho (AGU), parecer referencial.
 - **Guarda só** (aba **SEI_Leituras**, uma linha por demanda, só o servidor grava): data, quem leu, tipo do processo,
-  quantidade de documentos e, dos reconhecidos, a pista, o número, a data, a unidade e o link. **Nunca** o texto da página, os
+  quantidade de documentos e, dos reconhecidos, a pista, o número, as datas (do documento e de inclusão), a unidade e o link. **Nunca** o texto da página, os
   andamentos ou os documentos não reconhecidos (LGPD). Documentos sem link (restritos) não aparecem. Trocar o link invalida a leitura.
 - As regras foram calibradas com a lista real de **um** processo (007674/2026-69, 99 documentos) e as anotações de 5.6;
   falta conferir com dispensas, inexigibilidades e atas.
