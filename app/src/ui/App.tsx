@@ -24,6 +24,7 @@ import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
 import { PainelUsuario } from './paineis/PainelUsuario';
 import { useSessao, useUsuario } from './sessao';
 import { useUsuarios } from './acoes/usuarios';
+import { copiarTexto } from './copiar';
 import { PainelContratacao } from './paineis/PainelContratacao';
 import { PainelDemanda } from './paineis/PainelDemanda';
 import { PainelPrazos } from './paineis/PainelPrazos';
@@ -60,6 +61,24 @@ function TituloUsuario({ id }: { id: string }) {
   return <>{id ? (usuarios?.find((u) => u.id === id)?.nome ?? 'Usuário') : 'Novo usuário'}</>;
 }
 
+/** Número do processo, que se seleciona com o mouse ou se copia com um toque (para buscar no SEI). */
+function CopiarProcesso({ numero }: { numero: string }) {
+  const { avisar } = useEstado();
+  if (!numero) return null;
+  async function copiar() {
+    const copiou = await copiarTexto(numero);
+    avisar({ texto: copiou ? `Processo ${numero} copiado` : 'Não consegui copiar. Selecione o número e copie.' });
+  }
+  return (
+    <>
+      <span class="numero-processo">{numero}</span>
+      <button type="button" class="link-inline" aria-label={`Copiar o número do processo ${numero}`} onClick={() => void copiar()}>
+        Copiar
+      </button>
+    </>
+  );
+}
+
 function TituloContratacao({ id }: { id: string }) {
   const c = useConsulta(() => buscar('contratacoes', id), undefined, [id]);
   const f = useConsulta(() => buscar('fichas', id), undefined, [id]);
@@ -68,7 +87,8 @@ function TituloContratacao({ id }: { id: string }) {
     <>
       PGC {c.pgc}
       <small class="painel-processo">
-        {f?.processo_contratacao ? `Processo ${f.processo_contratacao}` : f?.processo_origem ? `Processo de origem ${f.processo_origem}` : 'Sem número de processo'}
+        {f?.processo_contratacao ? 'Processo ' : f?.processo_origem ? 'Processo de origem ' : 'Sem número de processo'}
+        <CopiarProcesso numero={f?.processo_contratacao || f?.processo_origem || ''} />
       </small>
       <small class="painel-subtitulo">{c.objeto}</small>
     </>
