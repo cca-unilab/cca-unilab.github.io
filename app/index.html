@@ -8,7 +8,8 @@
     <script>
       // Tema escolhido em Ajustes (cópia rápida do valor salvo no aparelho), aplicado antes de desenhar.
       // Mesma chave de chaveTema() em src/ui/tema.ts (uma por app, pela 1ª pasta do endereço).
-      try { var t = localStorage.getItem('tema:' + location.pathname.split('/')[1]); if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t; } catch (e) {}
+      // Padrão: claro (sem nada salvo, ou sem acesso ao armazenamento). 'sistema' = segue o aparelho.
+      { let t = 'claro'; try { t = localStorage.getItem('tema:' + location.pathname.split('/')[1]) || t; } catch (e) {} if (t !== 'sistema') document.documentElement.dataset.tema = t === 'escuro' ? t : 'claro'; }
     </script>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />

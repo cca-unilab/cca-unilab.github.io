@@ -34,7 +34,7 @@
     --borda: #2e3440;
     --texto: #e8ebf0;
     --texto-2: #9aa3b2;
-    --primaria: color-mix(in srgb, var(--primaria-app, #2f6fed) 65%, white);
+    --primaria: #e3a5a8; /* vinho clareado: o vinho da marca não tem contraste no fundo escuro */
     --primaria-texto: #0b1220;
     --primaria-suave: color-mix(in srgb, var(--primaria-app, #2f6fed) 25%, #111418);
     --perigo: #ff6b6b;
@@ -53,7 +53,7 @@
   --borda: #2e3440;
   --texto: #e8ebf0;
   --texto-2: #9aa3b2;
-  --primaria: color-mix(in srgb, var(--primaria-app, #2f6fed) 65%, white);
+  --primaria: #e3a5a8; /* vinho clareado: o vinho da marca não tem contraste no fundo escuro */
   --primaria-texto: #0b1220;
   --primaria-suave: color-mix(in srgb, var(--primaria-app, #2f6fed) 25%, #111418);
   --perigo: #ff6b6b;

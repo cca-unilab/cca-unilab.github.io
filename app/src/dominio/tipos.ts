@@ -210,6 +210,6 @@ export interface Config {
 }
 
 export const CONFIG_PADRAO: Config = {
-  tema: 'sistema',
+  tema: 'claro',
   primeiro_dia_semana: 0,
 };

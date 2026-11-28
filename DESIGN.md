@@ -13,7 +13,7 @@ Objetivo: apps **agradáveis ao toque**, legíveis, com o mesmo "jeito" em todos
 | `--raio` (14 px) | Cantos arredondados |
 | `--toque` (48 px; 40 px só-PC) | Altura mínima de qualquer alvo de toque |
 
-**Tema:** segue o sistema (claro/escuro) por padrão, e o usuário pode fixar **Sistema / Claro / Escuro** em
+**Tema:** **claro** por padrão (decidido em 28/11/2026), e o usuário pode escolher **Sistema / Claro / Escuro** em
 **Ajustes → Preferências** (vale por aparelho). Como funciona:
 - `global.css` tem os tokens do tema escuro em **dois blocos com os mesmos valores** — `@media (prefers-color-scheme: dark)`
   (quando segue o sistema) e `:root[data-tema='escuro']` (quando fixado). Ao mudar uma cor escura, mude nos dois.
