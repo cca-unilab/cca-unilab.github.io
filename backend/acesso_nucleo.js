@@ -682,8 +682,9 @@ const CAMPOS_DE_CONTROLE = ['id', 'criado_em', 'atualizado_em'];
  * Para quem edita só alguns campos, parte do que JÁ ESTÁ no servidor (ou da ficha vazia) e aplica só
  * os campos permitidos — o resto que veio do aparelho é ignorado.
  * validar(entidade, registro) → '' (ok) ou o motivo da recusa (opcional; ex.: link do SEI fora do padrão).
+ * ajustar(entidade, registro, existente) → registro (opcional; ex.: o Status da ficha segue a etapa — linha_nucleo.js).
  */
-function filtroDePermissao(u, vazio, validar) {
+function filtroDePermissao(u, vazio, validar, ajustar) {
   return function (entidade, novo, existente) {
     const campos = camposPermitidos(u, entidade);
     let r;
@@ -707,7 +708,7 @@ function filtroDePermissao(u, vazio, validar) {
     }
     const problema = validar ? validar(entidade, r) : '';
     if (problema) return { erro: problema };
-    return { registro: r };
+    return { registro: ajustar ? ajustar(entidade, r, existente) : r };
   };
 }
 

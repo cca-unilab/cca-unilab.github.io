@@ -1,0 +1,311 @@
+// Linha de produção (ESPECIFICACAO.md, seção 5). Funções puras, com testes (sync/linha.test.ts).
+// A tela usa isto para MOSTRAR; quem confere e grava é o servidor (backend/linha_nucleo.js). Um teste garante que as
+// definições (etapas, caminhos e listas) são iguais.
+import type { Area, Usuario } from './acesso';
+import { editaTudo } from './acesso';
+import type { Caminho, Contratacao, Ficha, HistoricoLinha, LinhaProducao, MarcacaoItem, NumeroEtapa, Prazo } from './tipos';
+import { demandasDoAno, type Demanda } from './fichas';
+import { anosDisponiveis, dataBR, numeroPgc } from './contratacoes';
+import { contarDiasUteis, situacaoDoPrazo, type SituacaoPrazo } from './prazos';
+
+export interface DefinicaoEtapa {
+  rotulo: string;
+  areas: Area[];
+  status: string;
+}
+
+const DILIC_SAD: Area[] = ['DILIC', 'SAD'];
+export const CONCLUIDA = 9;
+
+export const ETAPAS: Record<NumeroEtapa, DefinicaoEtapa> = {
+  1: { rotulo: 'Abertura', areas: ['CCA'], status: '1 - Em planejamento' },
+  2: { rotulo: 'Planejamento', areas: ['DAPC'], status: '1 - Em planejamento' },
+  3: { rotulo: 'Preparação', areas: ['DILIC', 'SAD', 'DCCA'], status: '2 - Preparação' },
+  4: { rotulo: 'Análise Jurídica', areas: ['CCA'], status: '2 - Preparação' },
+  5: { rotulo: 'Ajustes finais', areas: ['CCA', 'DCCA'], status: '2 - Preparação' },
+  6: { rotulo: 'Seleção do fornecedor', areas: DILIC_SAD, status: '3 - Seleção de fornecedor' },
+  7: { rotulo: 'Empenho', areas: ['DCCA'], status: '3 - Seleção de fornecedor' },
+  8: { rotulo: 'Formalização', areas: ['DCCA'], status: '3 - Seleção de fornecedor' },
+  9: { rotulo: 'Concluída', areas: [], status: '4 - Concluído' },
+};
+
+export const COLUNAS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+
+export interface DefinicaoCaminho {
+  rotulo: string;
+  etapas: number[];
+  disputa: boolean;
+}
+
+export const CAMINHOS: Record<Caminho, DefinicaoCaminho> = {
+  licitacao: { rotulo: 'Licitação com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: true },
+  srp: { rotulo: 'Registro de preços', etapas: [1, 2, 3, 4, 5, 6, 8], disputa: true },
+  dispensa_eletronica: { rotulo: 'Dispensa eletrônica por valor', etapas: [1, 2, 3, 6, 7, 8], disputa: true },
+  direta: { rotulo: 'Contratação direta sem disputa, com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: false },
+  empenho: { rotulo: 'Só com empenho', etapas: [1, 2, 6, 7, 8], disputa: false },
+};
+export const LISTA_CAMINHOS = Object.keys(CAMINHOS) as Caminho[];
+
+export interface ItemEtapa {
+  chave: string;
+  rotulo: string;
+  areas: Area[];
+  /** Não aceita "não se aplica". */
+  essencial: boolean;
+}
+
+const FECHO: Record<Caminho, string> = {
+  licitacao: 'Contrato assinado',
+  direta: 'Contrato assinado',
+  srp: 'Ata assinada',
+  empenho: 'Extrato do empenho publicado',
+  dispensa_eletronica: 'Contrato assinado ou, só com empenho, extrato publicado',
+};
+
+const item = (chave: string, rotulo: string, areas: Area[], essencial = false): ItemEtapa => ({ chave, rotulo, areas, essencial });
+
+/** A lista do obrigatório de uma etapa, conforme o caminho (coluna "Sai quando" de 5.1). */
+export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
+  const { disputa } = CAMINHOS[caminho];
+  switch (etapa) {
+    case 1:
+      return [item('portaria', 'Portaria da equipe de planejamento publicada', ['CCA'], true)];
+    case 2:
+      return [
+        item('etp', 'ETP', ['DAPC']),
+        item('mapa', 'Mapa de riscos', ['DAPC']),
+        item('pesquisa', 'Pesquisa de preços', ['DAPC']),
+        item('dotacao', 'Dotação orçamentária', ['DAPC']),
+        item('tr', 'TR', ['DAPC']),
+        item('lista', 'Lista de verificação', ['DAPC']),
+        item('autoriza_etp_tr', 'Autorização do ETP/TR', ['DAPC']),
+        item('autoriza_contratacao', 'Autorização da contratação (PROADI ou Reitoria)', ['DAPC']),
+      ];
+    case 3:
+      return [
+        ...(disputa ? [item('minuta_edital', 'Minuta do edital ou aviso', DILIC_SAD)] : []),
+        item('minuta_contrato', caminho === 'srp' ? 'Minuta da ata' : 'Minuta do contrato', ['DCCA']),
+      ];
+    case 4:
+      return [item('parecer', 'Parecer da AGU ou Atestado de Conformidade', ['CCA'], true)];
+    case 5:
+      return [
+        item('manifestacao', 'Manifestação da CCA sobre os ajustes', ['CCA']),
+        item('tr_final', 'TR final (sem marcações)', ['CCA']),
+        item('minutas_revistas', 'Minutas revistas', ['DCCA']),
+      ];
+    case 6:
+      return disputa
+        ? [
+            item('publicado', 'Edital ou aviso publicado', DILIC_SAD),
+            item('sessao', 'Sessão realizada', DILIC_SAD),
+            item('homologacao', 'Homologação com item vencedor', DILIC_SAD, true),
+            item('valor', 'Valor homologado lançado na ficha', DILIC_SAD),
+          ]
+        : [item('publicacao', 'Autorização publicada no PNCP', DILIC_SAD, true)];
+    case 7:
+      return [item('nota', 'Nota de empenho emitida', ['DCCA'], true)];
+    case 8:
+      return [item('fecho', FECHO[caminho], ['DCCA'], true)];
+    default:
+      return [];
+  }
+}
+
+/** Nome do item pela chave (para o histórico, qualquer que seja o caminho). */
+export function rotuloItem(chave: string, caminho: Caminho): string {
+  for (const c of [caminho, ...LISTA_CAMINHOS]) {
+    for (const e of COLUNAS) {
+      const achado = itensDaEtapa(c, e).find((i) => i.chave === chave);
+      if (achado) return achado.rotulo;
+    }
+  }
+  return chave;
+}
+
+/** Igual ao mínimo do servidor. */
+export const MIN_MOTIVO = 10;
+/** Por quantos dias úteis o cartão mostra "chegou em…". */
+export const DIAS_CHEGOU = 3;
+
+export const rotuloAreas = (areas: Area[]) => areas.map((a) => (a === 'SAD' && areas.includes('DILIC') ? '' : a === 'DILIC' ? 'DILIC/SAD' : a)).filter(Boolean).join(' + ');
+
+/** Etapa seguinte no caminho (a Concluída, depois da última). */
+export const proximaEtapa = (caminho: Caminho, etapa: number): NumeroEtapa => (CAMINHOS[caminho].etapas.find((e) => e > etapa) ?? CONCLUIDA) as NumeroEtapa;
+
+/** Para onde o processo vai se o caminho for trocado. */
+export const etapaNoCaminho = (caminho: Caminho, etapa: NumeroEtapa): NumeroEtapa => (CAMINHOS[caminho].etapas.includes(etapa) ? etapa : proximaEtapa(caminho, etapa));
+
+/* ---------------- Situação de um processo ---------------- */
+
+export interface ItemMarcado extends ItemEtapa {
+  marca: MarcacaoItem | null;
+}
+
+export const itensDaLinha = (l: LinhaProducao, etapa: number = l.etapa): ItemMarcado[] =>
+  itensDaEtapa(l.caminho, etapa).map((i) => ({ ...i, marca: l.itens[i.chave] ?? null }));
+
+/** Áreas que ainda têm item a marcar na etapa atual. */
+export function areasQueFaltam(l: LinhaProducao): Area[] {
+  return [...new Set(itensDaLinha(l).filter((i) => !i.marca).flatMap((i) => i.areas))];
+}
+
+export const prontaParaConcluir = (l: LinhaProducao) =>
+  l.etapa !== CONCLUIDA &&
+  itensDaLinha(l).every((i) => i.marca && (!i.essencial || i.marca.situacao === 'feito')) &&
+  itensDaLinha(l).some((i) => i.marca?.situacao === 'feito');
+
+/** A pessoa é de uma das áreas, ou coordena (o servidor confere de novo). */
+export const atua = (u: Usuario | null, areas: Area[]) => !!u && (editaTudo(u) || areas.some((a) => u.areas.includes(a)));
+
+const numeroStatus = (f: Ficha) => Number(f.status.match(/^(\d)/)?.[1] ?? 0);
+
+/** O Status da ficha não é o da etapa (ex.: depois de uma cópia do PCA). Só Status 1 a 4; só a linha 1. */
+export function statusDiverge(l: LinhaProducao, f: Ficha): boolean {
+  const n = numeroStatus(f);
+  return l.linha === 1 && n >= 1 && n <= 4 && f.status !== ETAPAS[l.etapa].status;
+}
+
+/** Status que a Coordenação pode escolher em Demandas, com a demanda já na linha de produção. */
+export function statusEscolhiveis(l: LinhaProducao | undefined, atual: string, todos: readonly string[]): readonly string[] {
+  if (!l) return todos;
+  // Do 0 só se volta pela Linha de produção (Iniciar Abertura)
+  const daEtapa = atual.startsWith('0') ? '' : ETAPAS[l.etapa].status;
+  return todos.filter((s) => s === atual || s === daEtapa || /^[056]/.test(s));
+}
+
+/** Caminho sugerido pela modalidade (a Coordenação confirma). */
+export function caminhoSugerido(modalidade: string): Caminho | '' {
+  const m = modalidade.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/srp|registro de preco/.test(m)) return 'srp';
+  if (/pregao|concorrencia|^pe\b/.test(m)) return 'licitacao';
+  if (/dispensa/.test(m)) return /valor/.test(m) ? 'dispensa_eletronica' : 'direta';
+  if (/inexigibilidade/.test(m)) return 'direta';
+  return '';
+}
+
+/** Dias corridos na etapa. */
+export const diasNaEtapa = (l: LinhaProducao, hoje: string) => Math.max(0, Math.round((Date.parse(`${hoje}T00:00:00Z`) - Date.parse(`${l.desde}T00:00:00Z`)) / 86_400_000));
+
+export const acabouDeChegar = (l: LinhaProducao, hoje: string, feriados: ReadonlySet<string>) => contarDiasUteis(l.desde, hoje, feriados) <= DIAS_CHEGOU;
+
+/** Prazo em aberto mais urgente da demanda (sem os 90 dias) e quantos outros há. */
+export function prazoMaisUrgente(prazos: Prazo[], l: Pick<LinhaProducao, 'contratacao' | 'linha'>, hoje: string, feriados: ReadonlySet<string>): { prazo: Prazo; situacao: SituacaoPrazo; outros: number } | null {
+  const abertos = prazos
+    .filter((p) => p.contratacao === l.contratacao && p.linha === l.linha && p.situacao === 'ativo' && !p.entregue_em && p.ato !== 'instrucao')
+    .map((prazo) => ({ prazo, situacao: situacaoDoPrazo(prazo, hoje, feriados) }))
+    .sort((a, b) => a.situacao.limite.localeCompare(b.situacao.limite));
+  return abertos.length ? { ...abertos[0], outros: abertos.length - 1 } : null;
+}
+
+/* ---------------- Quadro ---------------- */
+
+export interface Cartao {
+  demanda: Demanda;
+  linha: LinhaProducao;
+}
+
+export interface Quadro {
+  /** Status 1 a 3, ainda sem etapa. */
+  sem_etapa: Demanda[];
+  colunas: Record<number, Cartao[]>;
+  sem_processo: Demanda[];
+  suspensas: (Demanda & { linha?: LinhaProducao })[];
+  concluidas: (Demanda & { linha?: LinhaProducao })[];
+  divergentes: Cartao[];
+}
+
+/** Canceladas não aparecem; com Status 1 a 4, quem manda na coluna é a etapa. */
+export function montarQuadro(demandas: Demanda[], linhas: LinhaProducao[]): Quadro {
+  const q: Quadro = { sem_etapa: [], colunas: Object.fromEntries(COLUNAS.map((e) => [e, []])), sem_processo: [], suspensas: [], concluidas: [], divergentes: [] };
+  const porDemanda = new Map<string, LinhaProducao[]>();
+  for (const l of linhas) porDemanda.set(l.contratacao, [...(porDemanda.get(l.contratacao) ?? []), l]);
+  for (const d of demandas) {
+    const n = numeroStatus(d.ficha);
+    const suas = (porDemanda.get(d.contratacao.id) ?? []).sort((a, b) => a.linha - b.linha);
+    if (n === 6) continue;
+    else if (n === 0) q.sem_processo.push(d);
+    else if (n === 5) q.suspensas.push({ ...d, linha: suas[0] });
+    else if (!suas.length) (n === 4 ? q.concluidas : q.sem_etapa).push(d);
+    else {
+      for (const linha of suas) {
+        const cartao = { demanda: d, linha };
+        if (linha.etapa === CONCLUIDA) q.concluidas.push({ ...d, linha });
+        else q.colunas[linha.etapa].push(cartao);
+        if (statusDiverge(linha, d.ficha)) q.divergentes.push(cartao);
+      }
+    }
+  }
+  const porNumero = (a: Demanda, b: Demanda) => a.contratacao.ano - b.contratacao.ano || numeroPgc(a.contratacao.pgc) - numeroPgc(b.contratacao.pgc);
+  for (const e of COLUNAS) q.colunas[e].sort((a, b) => a.linha.desde.localeCompare(b.linha.desde) || porNumero(a.demanda, b.demanda));
+  for (const l of [q.sem_etapa, q.sem_processo, q.suspensas, q.concluidas]) l.sort(porNumero);
+  return q;
+}
+
+/* ---------------- Tela Início: "com a minha área" ---------------- */
+
+export interface MinhaMesa {
+  /** Na etapa, com item da minha área a marcar (ou pronto para concluir). */
+  comigo: Cartao[];
+  /** Na etapa da minha área, mas o que falta é de outra. */
+  aguardando: Cartao[];
+  /** A próxima etapa do caminho é da minha área. */
+  a_caminho: Cartao[];
+  /** Só para a Coordenação. */
+  sem_etapa: number;
+}
+
+/** Todos os anos. Quem coordena vê também o que é da CCA. Com mais de uma área, soma todas. */
+export function minhaMesa(contratacoes: Contratacao[], fichas: Ficha[], linhas: LinhaProducao[], u: Usuario | null): MinhaMesa {
+  const areas = new Set<Area>(u?.areas ?? []);
+  if (editaTudo(u)) areas.add('CCA');
+  const minha = (lista: Area[]) => lista.some((a) => areas.has(a));
+  const areasDaEtapa = (l: LinhaProducao, etapa: number) => itensDaEtapa(l.caminho, etapa).flatMap((i) => i.areas);
+  const r: MinhaMesa = { comigo: [], aguardando: [], a_caminho: [], sem_etapa: 0 };
+  for (const ano of anosDisponiveis(contratacoes)) {
+    const q = montarQuadro(demandasDoAno(contratacoes, fichas, ano), linhas);
+    if (editaTudo(u)) r.sem_etapa += q.sem_etapa.length;
+    for (const e of COLUNAS) {
+      for (const c of q.colunas[e]) {
+        const faltam = areasQueFaltam(c.linha);
+        if (minha(areasDaEtapa(c.linha, e))) (minha(faltam) || !faltam.length ? r.comigo : r.aguardando).push(c);
+        else if (minha(areasDaEtapa(c.linha, proximaEtapa(c.linha.caminho, e)))) r.a_caminho.push(c);
+      }
+    }
+  }
+  const recentes = (a: Cartao, b: Cartao) => b.linha.desde.localeCompare(a.linha.desde);
+  r.comigo.sort(recentes);
+  r.aguardando.sort(recentes);
+  r.a_caminho.sort(recentes);
+  return r;
+}
+
+/* ---------------- Histórico ---------------- */
+
+const nomeEtapa = (n: number) => ETAPAS[n as NumeroEtapa]?.rotulo ?? '—';
+const nomeCaminho = (c: string) => CAMINHOS[c as Caminho]?.rotulo ?? c;
+
+export function descreverHistoricoLinha(h: HistoricoLinha, caminho: Caminho): string {
+  switch (h.tipo) {
+    case 'inicio':
+      return `Entrou na linha em ${nomeEtapa(h.etapa_para)}, desde ${dataBR(h.dia)} (${nomeCaminho(h.para)})`;
+    case 'reinicio':
+      return `Recomeçou em ${nomeEtapa(h.etapa_para)}, desde ${dataBR(h.dia)} (estava em ${nomeEtapa(h.etapa_de)})`;
+    case 'conclusao':
+      return `${nomeEtapa(h.etapa_de)} concluída em ${dataBR(h.dia)} → ${nomeEtapa(h.etapa_para)}`;
+    case 'volta':
+      return `Voltou de ${nomeEtapa(h.etapa_de)} para ${nomeEtapa(h.etapa_para)}`;
+    case 'pulo':
+      return `${nomeEtapa(h.etapa_de)} pulada → ${nomeEtapa(h.etapa_para)}`;
+    case 'caminho':
+      return `Caminho: de ${nomeCaminho(h.de)} para ${nomeCaminho(h.para)}${h.etapa_de !== h.etapa_para ? ` (foi para ${nomeEtapa(h.etapa_para)})` : ''}`;
+    case 'limite':
+      return h.para === 'sim' ? 'Aguardando limite orçamentário' : 'Deixou de aguardar limite orçamentário';
+    case 'correcao_data':
+      return `Entrada em ${nomeEtapa(h.etapa_para)} corrigida de ${dataBR(h.de)} para ${dataBR(h.para)}`;
+    case 'status':
+      return `Status acertado: de ${h.de} para ${h.para}`;
+    case 'item':
+      return `${rotuloItem(h.item, caminho)}: ${h.para === 'feito' ? 'feito' : h.para === 'na' ? 'não se aplica' : 'desmarcado'}`;
+  }
+}

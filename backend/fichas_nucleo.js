@@ -126,6 +126,62 @@ function fichasDoPca(contratacoes, mapaPca, agora) {
   });
 }
 
+/**
+ * Muda campos da ficha de uma demanda e renumera a ordem, como reposicionar() de app/src/dominio/fichas.ts (um teste
+ * garante que as duas dão o mesmo resultado). Usada pela linha de produção. Devolve as fichas que mudaram.
+ */
+function reposicionarFichas(contratacoes, fichas, c, mudancas) {
+  const copia = function (f, m) {
+    const r = {};
+    Object.keys(f).forEach(function (k) { r[k] = f[k]; });
+    Object.keys(m).forEach(function (k) { r[k] = m[k]; });
+    return r;
+  };
+  const porId = {};
+  fichas.forEach(function (f) { porId[f.id] = f; });
+  const antiga = porId[c.id] || fichaVazia(c.id, c.ano);
+  const ficha = copia(antiga, mudancas);
+  const de = secaoDaFicha(antiga);
+  const para = secaoDaFicha(ficha);
+  if (de === para && antiga.prioridade === ficha.prioridade) {
+    const mudou = Object.keys(mudancas).some(function (k) { return antiga[k] !== ficha[k]; });
+    return mudou || !porId[c.id] ? [ficha] : [];
+  }
+
+  // As outras demandas do ano que aparecem na tela (demandasDoAno)
+  const numeros = {};
+  const outras = [];
+  contratacoes.forEach(function (x) {
+    const f = porId[x.id] || fichaVazia(x.id, x.ano);
+    if (x.ano !== c.ano || x.id === c.id || (x.situacao_pncp !== 'no_plano' && !(f.prioridade > 0))) return;
+    numeros[x.id] = numeroDoPgc(x.pgc);
+    outras.push(f);
+  });
+  const nivel = function (p) { return p || 6; };
+  const ordem = function (f) { return f.ordem || 1e9; };
+  const sequencia = function (secao) {
+    return outras
+      .filter(function (f) { return secaoDaFicha(f) === secao; })
+      .sort(function (a, b) { return ordem(a) - ordem(b) || nivel(a.prioridade) - nivel(b.prioridade) || numeros[a.id] - numeros[b.id]; });
+  };
+
+  const saida = [];
+  const numerar = function (seq) {
+    seq.forEach(function (f, i) { if (f.id === c.id || f.ordem !== i + 1) saida.push(copia(f, { ordem: i + 1 })); });
+  };
+  if (de !== 'nao_classificadas' && de !== para) numerar(sequencia(de));
+  if (para === 'nao_classificadas') {
+    saida.push(copia(ficha, { ordem: 0 }));
+  } else {
+    const nova = sequencia(para);
+    let pos = 0;
+    nova.forEach(function (f, i) { if (nivel(f.prioridade) <= nivel(ficha.prioridade)) pos = i + 1; });
+    nova.splice(pos, 0, ficha);
+    numerar(nova);
+  }
+  return saida;
+}
+
 /** Coluna de uma aba de apoio do PCA → lista de textos distintos, sem vazios. */
 function colunaDistinta(aba, nomeColuna, filtro) {
   if (!aba) return [];
@@ -168,5 +224,6 @@ if (typeof module !== 'undefined') {
     fichasDoPca: fichasDoPca,
     opcoesDoPca: opcoesDoPca,
     fichaVazia: fichaVazia,
+    reposicionarFichas: reposicionarFichas,
   };
 }

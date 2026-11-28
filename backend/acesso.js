@@ -138,7 +138,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   const tabelas = tabelasDaPlanilha(planilha);
   if (req.acao === 'testar_sei') return testarLinkSei(tabelas, u, req.id, ctx.agora);
   if (req.acao === 'prazo') return atenderPrazo(tabelas, ctx, u, req);
-  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarRegistro));
+  if (req.acao === 'linha') return atenderLinha(tabelas, ctx, u, req);
+  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarRegistro, ajustarRegistro(tabelas)));
   if (resposta.log && resposta.log.length) {
     resposta.log.forEach(function (l) { l.push(u.login); });
     registrarLog(planilha, resposta.log);

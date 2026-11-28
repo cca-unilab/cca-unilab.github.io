@@ -103,6 +103,24 @@ const ESQUEMA = {
     somenteServidor: true,
     campos: [['id', 's'], ['nome', 's'], ['situacao', 's'], ['usuario', 's'], ['criado_em', 's'], ['atualizado_em', 's']],
   },
+  // ---- Linha de produção (linha_nucleo.js): gravadas só pelo servidor, pela ação "linha". id = contratação#linha. ----
+  linhas: {
+    aba: 'Linha_Producao',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['ano', 'n'], ['linha', 'n'], ['caminho', 's'], ['etapa', 'n'], ['desde', 's'],
+      ['itens', 'j'], ['aguardando_limite', 'b'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  linha_historico: {
+    aba: 'Linha_Historico',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['linha', 'n'], ['data', 's'], ['usuario', 's'], ['tipo', 's'], ['etapa_de', 'n'],
+      ['etapa_para', 'n'], ['dia', 's'], ['item', 's'], ['de', 's'], ['para', 's'], ['motivo', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
   // Listas de opções lidas do PCA atual (modalidades, integrantes, unidades). Só o servidor grava.
   opcoes: {
     aba: 'Opcoes',

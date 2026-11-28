@@ -180,8 +180,55 @@ export interface Feriado extends Registro {
   usuario: string;
 }
 
+/* ---------------- Linha de produção — ESPECIFICACAO.md, seção 5 ----------------
+   Gravada só pelo servidor (ação "linha", backend/linha_nucleo.js). Uma linha por demanda (id = contratação#linha). */
+
+/** 1 Abertura · 2 Planejamento · 3 Preparação · 4 Análise Jurídica · 5 Ajustes finais · 6 Seleção · 7 Empenho · 8 Formalização · 9 Concluída. */
+export type NumeroEtapa = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type Caminho = 'licitacao' | 'srp' | 'dispensa_eletronica' | 'direta' | 'empenho';
+
+export interface MarcacaoItem {
+  situacao: 'feito' | 'na';
+  em: string;
+  por: string;
+  motivo: string;
+}
+
+export interface LinhaProducao extends Registro {
+  contratacao: string;
+  ano: number;
+  /** 1 por enquanto (ver 5.10, itens fracassados). Só a linha 1 muda o Status. */
+  linha: number;
+  caminho: Caminho;
+  etapa: NumeroEtapa;
+  /** Entrada na etapa atual. */
+  desde: string;
+  /** Itens marcados (de todas as etapas já feitas), pela chave. */
+  itens: Partial<Record<string, MarcacaoItem>>;
+  /** Empenho: aguardando limite orçamentário (só aviso). */
+  aguardando_limite: boolean;
+}
+
+export type TipoHistoricoLinha = 'inicio' | 'reinicio' | 'item' | 'conclusao' | 'volta' | 'pulo' | 'caminho' | 'limite' | 'correcao_data' | 'status';
+
+export interface HistoricoLinha extends Registro {
+  contratacao: string;
+  linha: number;
+  data: string; // ISO
+  usuario: string;
+  tipo: TipoHistoricoLinha;
+  etapa_de: number;
+  etapa_para: number;
+  /** Data da passagem (AAAA-MM-DD). */
+  dia: string;
+  item: string;
+  de: string;
+  para: string;
+  motivo: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */

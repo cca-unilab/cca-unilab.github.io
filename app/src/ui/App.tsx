@@ -11,6 +11,7 @@ import { TelaInicio } from './telas/TelaInicio';
 import { TelaPlano } from './telas/TelaPlano';
 import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaPrazos } from './telas/TelaPrazos';
+import { TelaLinha } from './telas/TelaLinha';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
 import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
@@ -26,6 +27,7 @@ import { useUsuarios } from './acoes/usuarios';
 import { PainelContratacao } from './paineis/PainelContratacao';
 import { PainelDemanda } from './paineis/PainelDemanda';
 import { PainelPrazos } from './paineis/PainelPrazos';
+import { PainelLinha } from './paineis/PainelLinha';
 import { PainelFeriados } from './paineis/PainelFeriados';
 import { buscar } from '../dados/repositorio';
 import { useConsulta } from '../dados/ganchos';
@@ -36,6 +38,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   demandas: TelaDemandas,
   plano: TelaPlano,
   prazos: TelaPrazos,
+  linha: TelaLinha,
   usuarios: TelaUsuarios,
   funcoes: TelaFuncoes,
   auditoria: TelaAuditoria,
@@ -76,6 +79,8 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
       return <PainelDemanda id={painel.id} />;
     case 'prazos':
       return <PainelPrazos key={painel.id} id={painel.id} />;
+    case 'linha':
+      return <PainelLinha key={painel.id} id={painel.id} />;
     case 'feriados':
       return <PainelFeriados />;
     case 'usuario':

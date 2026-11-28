@@ -4,6 +4,7 @@ import { useEntidade } from '../../dados/ganchos';
 import { irPara } from '../rotas';
 import { IconeLista, IconeRepetir, IconeTarefas } from '../icones';
 import { BotaoSincronizarPncp, InfoUltimaSincronizacao } from '../componentes/SincronizacaoPncp';
+import { CartaoMinhaMesa } from '../componentes/CartaoMinhaMesa';
 import { SeloStatusPca } from '../componentes/SeloStatusPca';
 
 const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -24,6 +25,7 @@ export function TelaInicio() {
       </header>
       <div class="conteudo">
         <div class="colunas">
+          <CartaoMinhaMesa />
           <section class="cartao">
             <h2>
               <IconeLista /> Plano de Contratações {ano ?? ''}

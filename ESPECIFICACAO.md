@@ -205,7 +205,7 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
 | 4 | **Análise Jurídica** | CCA (parecer referencial: **Atestado de Conformidade**) ou AGU (parecer) | Parecer ou atestado emitido, quando exigidos |
 | 5 | **Ajustes finais** | CCA, unidade/equipe, DCCA | Começa com a **manifestação da CCA** (Análise ou Manifestação Técnica) dizendo o que ajustar; termina com o **TR final** (sem marcações) e, se preciso, as **minutas revistas** (DCCA). **Aqui o planejamento se encerra** |
 | 6 | **Seleção do fornecedor** | DILIC/SAD | **Com disputa** (licitação e dispensa eletrônica): edital/aviso publicado → sessão → **homologação com item vencedor**, com o valor homologado. **Sem disputa**: autorização publicada no PNCP |
-| 7 | **Empenho** | Orçamento (DCONFE, fora da CCA) | **Nota de empenho** emitida, ou situação **"aguardando limite orçamentário"**. Na ata de registro de preços, o empenho vem só nas contratações futuras |
+| 7 | **Empenho** | Orçamento (DCONFE, fora da CCA) | **Nota de empenho** emitida. **"Aguardando limite orçamentário"** é um aviso: o processo continua no Empenho (decidido em 28/11/2026). Na ata de registro de preços, o empenho vem só nas contratações futuras |
 | 8 | **Formalização** | DCCA | **Contrato** ou **ata** assinados, ou, só com empenho, **extrato publicado** |
 | — | **Concluída** | — | Só com contrato, ata ou empenho (neste caso, com o **extrato publicado**). **Homologação não conclui** |
 
@@ -219,9 +219,10 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
   (Portaria 811, art. 18, II).
 - **Dispensa eletrônica por valor**: 1 → 2 → 3 (aviso) → 6 → 7 → 8. Nos 5 casos lidos não aparece parecer da AGU.
 - **Contratação direta sem disputa com contrato**: 1 → 2 → 3 → 4 → 5 → 6 (publicação) → 7 → 8.
-- **Só com empenho** (ex.: capacitação, entrega imediata sem obrigações futuras — Lei 14.133, art. 95): sem minuta de
+- **Só com empenho**: 1 → 2 → 6 (publicação) → 7 → 8 (ex.: capacitação, entrega imediata sem obrigações futuras — Lei 14.133, art. 95): sem minuta de
   contrato; **conclui só com o extrato publicado** pela DCCA (decidido em 28/11/2026). A DCCA não acompanha depois.
 - O CheckList ("Haverá contrato?") pode indicar o caminho desde o planejamento.
+- O sistema **sugere** o caminho pela modalidade; a Coordenação confirma e pode trocá-lo no meio (caso 40/2026), com motivo.
 
 ### 5.3 Etapas e Status
 O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **etapa** é o detalhe dentro dele.
@@ -248,6 +249,46 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 - Pelo princípio da linha de produção, cada área marca só a sua etapa; a **Coordenação** pode marcar qualquer uma.
 - Mudar a etapa ajusta o Status automaticamente (tabela de 5.3).
 - O processo pode estar em **várias unidades ao mesmo tempo**: "onde está agora" pode ter mais de uma resposta.
+
+#### Tela Linha de produção — decidido e construído em 28/11/2026 (modo de teste)
+**Decidido pelo usuário:**
+- **Quem registra**: cada área marca os seus itens; quando todos estão marcados, **qualquer área da etapa** conclui. A
+  Coordenação (e o Administrador e o substituto em exercício) marca e conclui tudo.
+  Abertura e Análise Jurídica: CCA · Planejamento: DAPC · Preparação: DILIC/SAD + DCCA · Ajustes finais: CCA
+  (manifestação e TR final) + DCCA (minutas) · Seleção: DILIC/SAD · Empenho e Formalização: DCCA.
+- **Lista do obrigatório**: os itens de "Sai quando" (5.1), conforme o caminho. Item que não cabe: **Não se aplica**, com motivo.
+- **Voltar etapa**: a área que está com o processo ou a Coordenação, com **motivo**; as marcações da etapa de destino em
+  diante são refeitas. Novo ETP, TR ou minuta depois do parecer não é voltar: é Ajustes finais.
+- **Pular etapa** e **trocar o caminho**: só a Coordenação, com motivo.
+- **Processos em andamento** (Status 1 a 3) começam em **Sem etapa**; a Coordenação escolhe caminho, etapa e data de
+  entrada, e o sistema avisa se o Status for mudar. No Status 0, a Coordenação usa **Iniciar Abertura** (→ Status 1).
+- **Status**: segue a etapa. Com etapa, os Status 1 a 4 só mudam pela Linha de produção; em Demandas a Coordenação
+  suspende, cancela, retoma (volta ao Status da etapa, que fica guardada) ou volta ao 0 (sai das colunas; para voltar,
+  Iniciar Abertura). Se a cópia do PCA trouxer Status diferente, a tela **avisa** e a etapa não muda.
+- **Início**: cartão **"Com a sua área"** — para fazer (com "chegou em…" por 3 dias úteis), esperando outra área e a
+  caminho (etapa anterior). Sem confirmação de recebimento. A Coordenação vê também quantos estão sem etapa.
+- **Cartão**: só o prazo em aberto mais urgente ("+2" se houver outros), sem os 90 dias, e há quantos dias está na etapa.
+  Concluir etapa **não** inicia nem encerra prazos.
+
+**Como funciona:**
+- Colunas da Abertura à Formalização; vazias ficam estreitas; no tablet em pé, uma embaixo da outra. Sem processo,
+  Suspensas e Concluídas ficam fechadas; Canceladas não aparecem. Filtros: ano, texto, titular e "Só a minha área".
+- **Itens essenciais** não aceitam "Não se aplica": portaria da equipe, parecer/atestado, homologação, publicação da
+  autorização, nota de empenho e o contrato/ata/extrato. Uma etapa em que nada foi feito não se conclui: só a Coordenação pula.
+  A **Formalização não pode ser pulada** (5.1: só conclui com contrato, ata ou extrato).
+- "Valor homologado lançado na ficha" só pode ser marcado se o valor estiver na ficha.
+- A data de conclusão não pode ser futura nem anterior à entrada na etapa. A Coordenação corrige a data de entrada.
+- Reabrir um processo concluído: só a Coordenação (Voltar etapa).
+- Processo devolvido (Status 0) que recomeça: começa com a lista limpa; o histórico continua.
+- **Histórico** por demanda: entrada, itens, conclusões, voltas, pulos, trocas de caminho, aguardando limite, correções
+  (quem, quando e por quê). Nada é apagado.
+- Gravação **só pelo servidor** (ação `linha`), que confere a pessoa, a lista, o motivo e a data, muda o Status e renumera
+  Demandas. Se outra pessoa já mudou a etapa, o pedido é recusado. Abas **Linha_Producao** e **Linha_Historico** (criadas sozinhas).
+- O registro aceita uma **segunda linha** da mesma demanda (5.10), que não mexe no Status; a tela ainda não a cria.
+- Arquivos: `backend/linha_nucleo.js` (regras), `backend/linha.js` (Apps Script), `backend/fichas_nucleo.js`
+  (`reposicionarFichas`), `app/src/dominio/linha.ts`, `app/src/ui/acoes/linha.ts`, `app/src/ui/telas/TelaLinha.tsx`,
+  `app/src/ui/paineis/PainelLinha.tsx`, `app/src/ui/componentes/CartaoMinhaMesa.tsx`, `app/src/estilos/linha.css`.
+  Testes: `app/src/sync/linha.test.ts`.
 
 ### 5.5 Prazos (Portaria 811)
 Em **dias úteis** (descontando feriados), salvo o de 90 dias:
@@ -351,10 +392,10 @@ As duas continuam, com papéis diferentes (resolve a dúvida da seção 6):
 | DILIC / SAD | **Resultados** | Homologação e valor homologado; situação dos itens no PNCP. **Depende da bifurcação (5.10)** |
 | DCCA | **Formalização** | Minutas de contrato/ata na Preparação e nos Ajustes finais; depois, contratos, atas e extratos de empenho |
 | DCCA | **Vigências** | Fora da linha da demanda (ver 5.9) |
-| Acompanhamento | **Linha de produção** | Colunas por etapa (5.7) |
+| Acompanhamento | **Linha de produção** | Colunas por etapa (5.7). **Construída em 28/11/2026** (ver 5.4) |
 | CCA | **Prazos** | Prazos, prorrogações com justificativa, limite de 4 processos por servidor. **Construída em 28/11/2026** (ver 5.5) |
 | Acompanhamento | **Pontos de atenção** | Prazos atrasados (exceto os 90 dias), divergência PNCP × ficha, limite de 4 processos |
-| — | **Início** | "Chegando para você" e prazos vencendo da área |
+| — | **Início** | "Com a sua área" (chegando para você): **construído em 28/11/2026**. Falta: prazos vencendo da área |
 
 ### 5.9 Depois da conclusão (DCCA)
 Aditivos, apostilamentos, prorrogações e repactuações (podem ocorrer no mesmo processo) interessam à DCCA e serão
@@ -673,6 +714,12 @@ uma camada adicional de proteção).
 - Se o SEI aceita acessos vindos do **servidor do Google** (Apps Script) com a nova camada de segurança.
   _Resultado (28/11/2026): **aceita.** O "Testar link" no app publicado, com o processo 23282.007674/2026-69,
   deu "Abriu" — o servidor do Google conseguiu abrir a página da pesquisa pública (teste feito pelo usuário)._
+- **Links dos documentos** (teste de 28/11/2026, processo 23282.007674/2026-69, do computador, sem sessão e sem captcha):
+  a lista traz, de cada documento, número, **tipo**, data, unidade e **link próprio** (99 de 99); dois acessos seguidos
+  deram os **mesmos** links, e os 5 abertos como amostra funcionaram (texto ou PDF). A página traz também o **tipo do
+  processo** ("Licitação: Pregão Eletrônico"), que pode sugerir o caminho. Pedido da equipe: o sistema **sugerir a etapa**,
+  **citar o documento** e dar o **link para conferência** — viável, sempre como sugestão (5.6). Falta verificar: se os links
+  dos documentos continuam iguais nos próximos dias e se abrem a partir do servidor do Google.
 - **Combinar com a TI**: consulta automática leve (1 vez por dia por processo). Perguntar se os **webservices
   oficiais do SEI** podem ser liberados para o sistema — seria o caminho mais estável.
 - Mudanças no layout da página (atualização do SEI) exigem ajuste na leitura; o sistema deve perceber e avisar.

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { STATUS_PCA } from '../../dominio/contratacoes';
 import { demandasDoAno, fichaPadrao, PRIORIDADES, reposicionar, rotuloPrioridade, SECOES, secaoDe } from '../../dominio/fichas';
+import { ETAPAS, statusEscolhiveis } from '../../dominio/linha';
 import type { Ficha, Prioridade } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
@@ -44,6 +45,7 @@ export function PainelDemanda({ id }: { id: string }) {
   const contratacoes = useEntidade('contratacoes');
   const fichas = useEntidade('fichas');
   const opcoes = useEntidade('opcoes');
+  const naLinha = useEntidade('linhas').find((l) => l.contratacao === id && l.linha === 1);
   const contratacao = contratacoes.find((c) => c.id === id);
   const salva = fichas.find((f) => f.id === id);
   const original: Ficha | null = salva ?? (contratacao ? fichaPadrao(contratacao) : null);
@@ -115,10 +117,15 @@ export function PainelDemanda({ id }: { id: string }) {
             <label class="rotulo inteira">
               Status
               <select class="campo" value={form.status} onChange={(e) => mudar({ status: e.currentTarget.value })}>
-                {STATUS_PCA.map((s) => (
+                {statusEscolhiveis(naLinha, original.status, STATUS_PCA).map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
+              {naLinha && (
+                <small>
+                  {original.status.startsWith('0') ? 'Para recomeçar, use a Linha de produção.' : `Etapa: ${ETAPAS[naLinha.etapa].rotulo}. Os Status 1 a 4 mudam pela Linha de produção.`}
+                </small>
+              )}
             </label>
             <label class="rotulo inteira">
               Modalidade

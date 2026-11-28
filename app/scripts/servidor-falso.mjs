@@ -9,7 +9,8 @@ const require = createRequire(import.meta.url);
 const nucleo = require('../../backend/nucleo.js');
 const acesso = require('../../backend/acesso_nucleo.js');
 const prazos = require('../../backend/prazos_nucleo.js');
-const { fichaVazia } = require('../../backend/fichas_nucleo.js');
+const linha = require('../../backend/linha_nucleo.js');
+const { fichaVazia, reposicionarFichas } = require('../../backend/fichas_nucleo.js');
 const PORTA = 8787;
 
 const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
@@ -72,6 +73,32 @@ for (const [n, ato, dias] of [[4, 'etp', 40], [5, 'minuta_contrato', 4], [6, 'et
   prazos.executarPrazo(ctxPrazo, { op: 'iniciar', contratacao: `158565-${n}/2026`, ato, inicio: diasAtras(dias) });
 }
 
+// Linha de produção: um processo em cada situação (as demandas 1 a 3 ficam fora; a 4 fica "sem etapa")
+const ctxLinha = { banco, coordena: true, areas: [], usuario: 'Exemplo', agora: T, hoje: T.slice(0, 10), novoId: () => randomUUID(), reposicionar: reposicionarFichas };
+const naLinha = (n, caminho, etapa, dias) => linha.executarLinha(ctxLinha, { op: 'registrar', contratacao: `158565-${n}/2026`, caminho, etapa, desde: diasAtras(dias) });
+for (let n = 9; n <= 16; n++) {
+  const id = `158565-${n}/2026`;
+  banco.gravar('contratacoes', {
+    id, pgc: `${n}/2026`, ano: 2026, objeto: `Contratação de serviço continuado de exemplo, com nome comprido, nº ${n}`, categoria: 'Serviço', valor_estimado: 50000,
+    previsao_inicio: '2026-05-01', qtd_itens: 1, situacao_pncp: 'no_plano', pca_status: '', pca_ud: '', pca_integrante: '', pca_processo: '', pca_modalidade: '', pca_id: '',
+    criado_em: T, atualizado_em: T,
+  });
+  banco.gravar('fichas', { ...fichaVazia(id, 2026), prioridade: 3, ordem: n, status: '2 - Preparação', modalidade: n === 9 ? 'Pregão (SRP)' : '', integrante_titular: 'Servidor B', criado_em: T, atualizado_em: T });
+}
+naLinha(5, 'licitacao', 2, 20);
+naLinha(6, 'licitacao', 3, 1);
+naLinha(10, 'srp', 4, 6);
+naLinha(11, 'direta', 5, 2);
+naLinha(12, 'licitacao', 6, 30);
+naLinha(13, 'licitacao', 7, 12);
+linha.executarLinha(ctxLinha, { op: 'limite', id: '158565-13/2026#1', etapa: 7, ligado: true });
+naLinha(14, 'empenho', 8, 0);
+naLinha(15, 'licitacao', 3, 40);
+// 15: Status diferente da etapa (como depois de uma cópia do PCA) · 16: suspensa na Preparação
+banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-15/2026'), status: '1 - Em planejamento' });
+naLinha(16, 'licitacao', 3, 40);
+banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-16/2026'), status: '5 - Suspenso' });
+
 const adm = acesso.prepararAdministrador(contexto(), 'admin', 'Administrador');
 console.log(`\nServidor falso em http://localhost:${PORTA}\nAdministrador: ${adm.login} · senha provisória: ${adm.senha}\n`);
 
@@ -131,7 +158,17 @@ function atender(req) {
       req,
     );
   }
-  const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar));
+  if (req.acao === 'linha') {
+    return linha.executarLinha(
+      {
+        banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', areas: u.areas || [], usuario: u.nome,
+        agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID(), reposicionar: reposicionarFichas,
+      },
+      req,
+    );
+  }
+  const ajustar = (e, r, existente) => (e === 'fichas' ? linha.ajustarStatusDaFicha(nucleo.bancoDeTabelas(tabelas, '').listar('linhas'), r, existente) : r);
+  const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar, ajustar));
   delete r.log;
   return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1' };
 }

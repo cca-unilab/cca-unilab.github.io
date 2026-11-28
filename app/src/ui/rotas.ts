@@ -65,7 +65,7 @@ export const GRUPOS: GrupoMenu[] = [
       { tela: 'painel', rotulo: 'Painel', Icone: IconeGrafico, origem: 'atual',
         descricao: 'Números e gráficos do ano: quantidades por status e categoria, valores estimado, pesquisado e homologado.' },
       { tela: 'linha', rotulo: 'Linha de produção', Icone: IconeFluxo, origem: 'linha',
-        descricao: 'Todas as contratações e a fase em que cada uma está (planejamento → licitação → homologação → contrato ou empenho), e onde estão paradas.' },
+        descricao: 'Os processos em colunas, uma por etapa (da Abertura à Formalização), com o que falta, de qual área e o prazo de cada um.' },
       { tela: 'calendario', rotulo: 'Calendário', Icone: IconeCalendario, origem: 'atual',
         descricao: 'Datas previstas, sessões das licitações e fins de vigência.' },
       { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
