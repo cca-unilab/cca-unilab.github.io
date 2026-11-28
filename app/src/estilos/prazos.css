@@ -1,0 +1,53 @@
+/* ============ Tela Prazos ============ */
+.alerta-limite { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.alerta-limite svg { flex: none; width: 22px; height: 22px; color: var(--aviso); }
+
+.linha-prazo { grid-template-columns: 72px minmax(0, 1.2fr) minmax(0, 1fr) 100px 170px; }
+.linha-prazo .objeto .acao-cobranca { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto); }
+.linha-prazo .nome-prazo, .linha-prazo .limite { display: flex; flex-direction: column; font-size: 15px; min-width: 0; }
+.linha-prazo .limite { font-variant-numeric: tabular-nums; }
+.linha-prazo .nome-prazo small, .linha-prazo .limite small { color: var(--texto-2); font-size: 13px; }
+.linha-prazo .status-curto { color: var(--texto-2); font-size: 14px; }
+
+.selo-prazo { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: var(--superficie-2); color: var(--texto-2); }
+.selo-prazo.atrasado { background: var(--perigo-suave); color: var(--perigo); }
+.selo-prazo.atrasado.justificado { background: var(--superficie-2); color: var(--texto-2); }
+.selo-prazo.vencendo { background: color-mix(in srgb, var(--aviso) 16%, transparent); color: var(--aviso); }
+.selo-prazo.no_prazo, .selo-prazo.entregue { background: color-mix(in srgb, var(--sucesso) 14%, transparent); color: var(--sucesso); }
+
+/* Cores das seções: mesmos tons da tela Demandas */
+.sp-atrasados { --cor-secao: color-mix(in srgb, var(--perigo) 14%, var(--superficie)); }
+.sp-vencendo { --cor-secao: color-mix(in srgb, #f9ab00 22%, var(--superficie)); }
+.sp-no_prazo { --cor-secao: color-mix(in srgb, var(--sucesso) 14%, var(--superficie)); }
+.sp-sem_prazo, .sp-suspensos, .sp-sem_processo { --cor-secao: var(--superficie-2); }
+.linha-prazo:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; }
+
+/* Painel */
+.info-90 { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--superficie-2); font-size: 15px; }
+.info-90 small { display: block; color: var(--texto-2); font-size: 13.5px; }
+.cartao-prazo { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.cartao-prazo > small { color: var(--texto-2); font-size: 13.5px; }
+.cartao-prazo-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.cartao-prazo .info-lista li { padding: 6px 0; font-size: 15px; }
+.acoes-prazo .botao { min-height: 40px; padding: 0 12px; font-size: 14.5px; }
+.form-prazo { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 12px; border: 1px dashed var(--borda); }
+.form-prazo .linha { justify-content: flex-end; }
+.historico-prazos, .lista-feriados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.historico-prazos li { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 3px solid var(--borda); font-size: 15px; overflow-wrap: anywhere; }
+.historico-prazos li.destaque { border-left-color: var(--aviso); }
+.historico-prazos small { color: var(--texto-2); font-size: 13.5px; }
+.lista-feriados li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; }
+.lista-feriados small { color: var(--texto-2); }
+
+@container (max-width: 860px) {
+  .linha-prazo { grid-template-columns: 64px minmax(0, 1fr) 96px 150px; }
+  .linha-prazo .nome-prazo { grid-column: 2; grid-row: 2; }
+  .linha-prazo.cabeca .nome-prazo { display: none; }
+}
+@container (max-width: 520px) {
+  .linha-prazo { grid-template-columns: 64px minmax(0, 1fr); }
+  .linha-prazo > * { grid-column: 2; }
+  .linha-prazo > .pgc { grid-column: 1; }
+  .linha-prazo .nome-prazo { grid-row: auto; }
+  .linha-prazo.cabeca { display: none; }
+}

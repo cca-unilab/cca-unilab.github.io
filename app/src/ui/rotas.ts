@@ -80,7 +80,7 @@ export const GRUPOS: GrupoMenu[] = [
       { tela: 'plano', rotulo: 'Plano (PNCP)', Icone: IconeLista,
         descricao: 'O Plano de Contratações importado do PNCP, com o histórico de mudanças.' },
       { tela: 'prazos', rotulo: 'Prazos', Icone: IconeRelogio, origem: 'atual',
-        descricao: 'Controle de prazos e cobranças: prazo e ação de cada demanda, em Vencidos, Próximos e Demais.' },
+        descricao: 'Prazos da Portaria 811, prorrogações com justificativa, cobranças e o limite de 4 processos por servidor.' },
       { tela: 'cadastros', rotulo: 'Cadastros', Icone: IconeDocumento, origem: 'atual',
         descricao: 'As listas usadas nos formulários: modalidades, integrantes e unidades.' },
       { tela: 'virada', rotulo: 'Virada do ano', Icone: IconeRepetir,

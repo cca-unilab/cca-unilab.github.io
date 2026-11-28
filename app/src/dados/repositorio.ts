@@ -2,7 +2,7 @@
 // Regras: nada é apagado de verdade (exclusão lógica via status); toda gravação carimba
 // atualizado_em e entra na fila, que o motor de sincronização envia quando houver internet.
 import { abrirBanco } from './db';
-import type { Config, Contratacao, Entidade, EventoHistorico, Ficha, Item, ItemFila, ItemPncp, Opcoes, Registro, RegistroSei, Sincronizacao } from '../dominio/tipos';
+import type { AcaoPrazo, Config, Contratacao, Entidade, EventoHistorico, Feriado, Ficha, HistoricoPrazo, Item, ItemFila, ItemPncp, Opcoes, Prazo, Registro, RegistroSei, Sincronizacao } from '../dominio/tipos';
 import { CONFIG_PADRAO, ENTIDADES } from '../dominio/tipos';
 
 /** ► Nova entidade: acrescente aqui o tipo correspondente. */
@@ -15,6 +15,10 @@ export type MapaEntidades = {
   fichas: Ficha;
   opcoes: Opcoes;
   sei: RegistroSei;
+  prazos: Prazo;
+  prazos_historico: HistoricoPrazo;
+  prazos_acoes: AcaoPrazo;
+  feriados: Feriado;
 };
 
 export const novoId = (): string => crypto.randomUUID();

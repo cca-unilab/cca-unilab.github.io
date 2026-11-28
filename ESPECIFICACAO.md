@@ -275,6 +275,44 @@ Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 - **Limite de 4 processos** (art. 10): servidor da CCA em equipe de planejamento atua em no máximo 4 processos ao
   mesmo tempo; o sistema **avisa** quando alguém passar do limite (a distribuição é do gestor da CCA).
 
+#### Tela Prazos — decidido e construído em 28/11/2026 (modo de teste)
+**Decidido pelo usuário:**
+- **Quem registra**: só a **Coordenação** (nível Coordenação, Administrador e substituto em exercício — as regras de
+  3.3 e 3.4, conferidas no servidor). Todos os demais veem. Por ora, **só as datas** de cada prazo (início e entrega);
+  o registro da **etapa** (5.4) fica para a tela Linha de produção.
+- **Contagem**: começa no **dia útil seguinte** ao início e inclui o do vencimento (Lei 9.784, art. 66).
+- **Feriados**: os nacionais são **calculados**; estaduais, municipais, pontos facultativos e recessos entram numa
+  **lista mantida pela Coordenação** (botão Feriados, com sugestões: Carnaval, Corpus Christi, datas do Ceará…).
+  Mudar a lista refaz a conta de todos os prazos, menos a data de uma prorrogação.
+- **Início do prazo seguinte**: ao marcar a entrega do ETP, o sistema **sugere** iniciar o TR (e, do TR, os documentos
+  complementares); a Coordenação confirma, escolhe outra data ou deixa para depois. Os demais são iniciados à mão.
+- **Processos anteriores à Portaria 811**: contam **como os outros** (com prazo e alerta).
+- **Suspensos** (Status 5): sem alerta, data mantida; ao voltar, a Coordenação prorroga se for o caso.
+- **Limite de 4 processos**: conta o **titular** nas demandas com **Status 1**, somando todos os anos.
+- **Ação / cobrança**: um texto por demanda (herdado do Controle de Prazos atual), só a Coordenação edita.
+
+**Como funciona:**
+- A lista mostra **um prazo em aberto por linha**: Atrasados, Vencendo, No prazo, Sem prazo em aberto (Status 1 a 3),
+  Suspensas e Sem processo (Status 0). Concluídas e canceladas ficam fora. Filtros por texto, titular e etapa.
+- A data da **portaria da equipe** é o início do prazo do ETP e começa também os **90 dias**, que aparecem só no painel,
+  sem cor de alerta, e podem ser prorrogados. A data não é empurrada
+  quando cai em dia não útil (é informativa).
+- A **data limite não é guardada**: é calculada do início, dos dias úteis e dos feriados, ou é a da última prorrogação.
+- **Prorrogar** exige nova data (depois da atual) e justificativa; **Justificar atraso** mantém a data e tira o prazo da
+  contagem de pendências (a tela Pontos de atenção, quando construída, usa a mesma regra). A dilação do art. 8º, § 3º
+  (TR, até 10 dias úteis) é uma prorrogação com botão próprio, que sugere a data.
+- **Histórico** por demanda: início, correção de data, entrega, entrega desfeita, prorrogação (quem, quando, de quanto
+  para quanto e por quê), justificativa e exclusão. **Nada é apagado** da planilha.
+- Outros atos (§ 10) são iniciados com uma descrição e podem se repetir; os demais, um por demanda **e por linha**. O
+  campo **linha** (sempre 1 por enquanto) permite duas linhas da mesma demanda, se a chefia decidir assim (5.10).
+- Prazos, histórico, ações e feriados são **gravados só pelo servidor** (ação `prazo`): o aparelho não consegue gravá-los
+  pela sincronização. Ficam nas abas novas **Prazos**, **Prazos_Historico**, **Prazos_Acoes** e **Feriados** (criadas
+  sozinhas). Nada é lido do SEI nem gravado na planilha do PCA.
+- Arquivos: `backend/prazos_nucleo.js` (regras), `backend/prazos.js` (Apps Script), `backend/nucleo.js` (abas e
+  `bancoDeTabelas`), `app/src/dominio/prazos.ts` (contas da tela), `app/src/ui/acoes/prazos.ts`,
+  `app/src/ui/telas/TelaPrazos.tsx`, `app/src/ui/paineis/PainelPrazos.tsx` e `PainelFeriados.tsx`,
+  `app/src/estilos/prazos.css`. Testes: `app/src/sync/prazos.test.ts`.
+
 ### 5.6 Como o sistema sabe a etapa
 1. **Agora**: **registro manual** pela área responsável ou pela Coordenação (5.4).
 2. **Com o SEI integrado** (seção 7): o sistema **sugere** a etapa; alguém da área **confirma com um toque**. A sugestão
@@ -314,7 +352,7 @@ As duas continuam, com papéis diferentes (resolve a dúvida da seção 6):
 | DCCA | **Formalização** | Minutas de contrato/ata na Preparação e nos Ajustes finais; depois, contratos, atas e extratos de empenho |
 | DCCA | **Vigências** | Fora da linha da demanda (ver 5.9) |
 | Acompanhamento | **Linha de produção** | Colunas por etapa (5.7) |
-| CCA | **Prazos** | Prazos, prorrogações com justificativa, limite de 4 processos por servidor |
+| CCA | **Prazos** | Prazos, prorrogações com justificativa, limite de 4 processos por servidor. **Construída em 28/11/2026** (ver 5.5) |
 | Acompanhamento | **Pontos de atenção** | Prazos atrasados (exceto os 90 dias), divergência PNCP × ficha, limite de 4 processos |
 | — | **Início** | "Chegando para você" e prazos vencendo da área |
 

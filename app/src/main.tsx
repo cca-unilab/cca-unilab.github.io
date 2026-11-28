@@ -9,6 +9,7 @@ import './estilos/formularios.css';
 import './estilos/itens.css';
 import './estilos/ajustes.css';
 import './estilos/plano.css';
+import './estilos/prazos.css';
 import './estilos/acesso.css';
 import './estilos/menu.css';
 

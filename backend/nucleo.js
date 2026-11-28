@@ -74,6 +74,35 @@ const ESQUEMA = {
       ['teste_detalhe', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // ---- Tela Prazos (prazos_nucleo.js): gravadas só pelo servidor, pela ação "prazo". ----
+  // linha: 1 por enquanto; permite uma segunda linha da mesma demanda (itens fracassados, em aberto — seção 5.10).
+  prazos: {
+    aba: 'Prazos',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['ano', 'n'], ['linha', 'n'], ['ato', 's'], ['descricao', 's'], ['inicio', 's'],
+      ['prorrogado_para', 's'], ['entregue_em', 's'], ['justificativa', 's'], ['situacao', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  prazos_historico: {
+    aba: 'Prazos_Historico',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['prazo', 's'], ['ato', 's'], ['data', 's'], ['usuario', 's'], ['tipo', 's'],
+      ['de', 's'], ['para', 's'], ['motivo', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  prazos_acoes: {
+    aba: 'Prazos_Acoes',
+    somenteServidor: true,
+    campos: [['id', 's'], ['ano', 'n'], ['acao', 's'], ['usuario', 's'], ['criado_em', 's'], ['atualizado_em', 's']],
+  },
+  feriados: {
+    aba: 'Feriados',
+    somenteServidor: true,
+    campos: [['id', 's'], ['nome', 's'], ['situacao', 's'], ['usuario', 's'], ['criado_em', 's'], ['atualizado_em', 's']],
+  },
   // Listas de opções lidas do PCA atual (modalidades, integrantes, unidades). Só o servidor grava.
   opcoes: {
     aba: 'Opcoes',
@@ -247,6 +276,26 @@ function processar(tabelas, req, agora, filtro) {
   return { ok: false, erro: 'Ação desconhecida: ' + req.acao };
 }
 
+/** Tabelas → leitura e gravação por registro (usado pelas ações do servidor, como a "prazo"). */
+function bancoDeTabelas(tabelas, agora) {
+  return {
+    listar: function (entidade) {
+      return tabelas[entidade].linhas()
+        .filter(function (l) { return String(l[0]) !== ''; })
+        .map(function (l) { return linhaParaRegistro(entidade, l); });
+    },
+    gravar: function (entidade, registro) {
+      const tabela = tabelas[entidade];
+      const linhas = tabela.linhas();
+      const valores = registroParaLinha(entidade, registro, agora);
+      for (let i = 0; i < linhas.length; i++) {
+        if (String(linhas[i][0]) === String(registro.id)) return tabela.atualizar(i, valores);
+      }
+      tabela.anexar(valores);
+    },
+  };
+}
+
 /** Tabela em memória (para testes e simulação). */
 function tabelaEmMemoria() {
   const linhas = [];
@@ -268,6 +317,7 @@ if (typeof module !== 'undefined') {
     alteracoesDesde: alteracoesDesde,
     processar: processar,
     tabelaEmMemoria: tabelaEmMemoria,
+    bancoDeTabelas: bancoDeTabelas,
     celulaSegura: celulaSegura,
     celulaLida: celulaLida,
     linhasSeguras: linhasSeguras,

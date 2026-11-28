@@ -1,13 +1,14 @@
 // Servidor local que imita o Apps Script (mesmos núcleos: backend/nucleo.js e backend/acesso_nucleo.js), para testes.
 // Uso: node scripts/servidor-falso.mjs   e, em outro terminal:  VITE_URL_BACKEND=http://localhost:8787 npm run dev
 // Ao iniciar, cria o administrador ("admin") e mostra a senha provisória. Tudo fica só na memória.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const nucleo = require('../../backend/nucleo.js');
 const acesso = require('../../backend/acesso_nucleo.js');
+const prazos = require('../../backend/prazos_nucleo.js');
 const { fichaVazia } = require('../../backend/fichas_nucleo.js');
 const PORTA = 8787;
 
@@ -53,6 +54,22 @@ for (const [id, pgc, objeto, prioridade] of contratacoes) {
     }, T),
   );
   if (prioridade) tabelas.fichas.anexar(nucleo.registroParaLinha('fichas', { ...fichaVazia(id, 2026), prioridade, ordem: prioridade === 1 ? 1 : 2, criado_em: T, atualizado_em: T }, T));
+}
+
+// Demandas em planejamento com o mesmo titular (aviso do limite de 4) e alguns prazos, para a tela Prazos
+const banco = nucleo.bancoDeTabelas(tabelas, T);
+for (let n = 4; n <= 8; n++) {
+  const id = `158565-${n}/2026`;
+  banco.gravar('contratacoes', {
+    id, pgc: `${n}/2026`, ano: 2026, objeto: `Demanda de exemplo nº ${n}`, categoria: 'Serviço', valor_estimado: 50000, previsao_inicio: '2026-05-01', qtd_itens: 1,
+    situacao_pncp: 'no_plano', pca_status: '', pca_ud: '', pca_integrante: '', pca_processo: '', pca_modalidade: '', pca_id: '', criado_em: T, atualizado_em: T,
+  });
+  banco.gravar('fichas', { ...fichaVazia(id, 2026), prioridade: 2, ordem: n - 3, status: '1 - Em planejamento', integrante_titular: 'Servidor A', criado_em: T, atualizado_em: T });
+}
+const diasAtras = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+for (const [n, ato, dias] of [[4, 'etp', 40], [5, 'minuta_contrato', 4], [6, 'etp', 2], [6, 'minuta_ata', 15]]) {
+  const ctxPrazo = { banco, coordena: true, usuario: 'Exemplo', agora: T, hoje: T.slice(0, 10), novoId: () => randomUUID() };
+  prazos.executarPrazo(ctxPrazo, { op: 'iniciar', contratacao: `158565-${n}/2026`, ato, inicio: diasAtras(dias) });
 }
 
 const adm = acesso.prepararAdministrador(contexto(), 'admin', 'Administrador');
@@ -108,6 +125,12 @@ function atender(req) {
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
   if (req.acao === 'testar_sei') return testarSeiFalso(u, req.id, ctx.agora);
+  if (req.acao === 'prazo') {
+    return prazos.executarPrazo(
+      { banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() },
+      req,
+    );
+  }
   const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar));
   delete r.log;
   return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1' };

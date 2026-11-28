@@ -128,8 +128,60 @@ export interface RegistroSei extends Registro {
   teste_detalhe: string;
 }
 
+/* ---------------- Prazos da Portaria 811 — ESPECIFICACAO.md, seção 5.5 ----------------
+   Gravados só pelo servidor (ação "prazo", backend/prazos_nucleo.js). Datas "AAAA-MM-DD"; '' = não tem.
+   A data limite não é guardada: é calculada (dominio/prazos.ts). */
+
+export type AtoPrazo =
+  | 'abertura' | 'instrucao' | 'etp' | 'tr' | 'complementares' | 'irp' | 'minuta_edital' | 'minuta_contrato'
+  | 'minuta_ata' | 'ajustes' | 'orientacao' | 'outro';
+
+export interface Prazo extends Registro {
+  contratacao: string;
+  ano: number;
+  /** Linha de produção da demanda (1 por enquanto; ver 5.10, itens fracassados). */
+  linha: number;
+  ato: AtoPrazo;
+  /** Só no ato "outro": o que precisa ser feito. */
+  descricao: string;
+  inicio: string;
+  prorrogado_para: string;
+  entregue_em: string;
+  /** Justificativa do atraso (sem mudar a data). */
+  justificativa: string;
+  situacao: 'ativo' | 'excluido';
+}
+
+export type TipoHistoricoPrazo = 'inicio' | 'correcao_inicio' | 'entrega' | 'reabertura' | 'prorrogacao' | 'justificativa' | 'exclusao';
+
+export interface HistoricoPrazo extends Registro {
+  contratacao: string;
+  prazo: string;
+  ato: AtoPrazo;
+  data: string; // ISO
+  usuario: string;
+  tipo: TipoHistoricoPrazo;
+  de: string;
+  para: string;
+  motivo: string;
+}
+
+/** "Ação / cobrança" da demanda (id = código da contratação). */
+export interface AcaoPrazo extends Registro {
+  ano: number;
+  acao: string;
+  usuario: string;
+}
+
+/** Feriado da lista da CCA (id = data). Os nacionais são calculados e não ficam aqui. */
+export interface Feriado extends Registro {
+  nome: string;
+  situacao: 'ativo' | 'excluido';
+  usuario: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */
