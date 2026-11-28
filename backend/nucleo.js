@@ -74,6 +74,16 @@ const ESQUEMA = {
       ['teste_detalhe', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // Última leitura da lista de documentos do SEI (botão "Conferir no SEI"; gravada só pelo servidor). docs = só as pistas
+  // reconhecidas (pista, número, data, unidade, parâmetros do link) — nunca o texto da página (LGPD). link = o link lido.
+  sei_leituras: {
+    aba: 'SEI_Leituras',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['ano', 'n'], ['link', 's'], ['lido_em', 's'], ['lido_por', 's'], ['tipo_processo', 's'], ['total', 'n'], ['lidos', 'n'],
+      ['docs', 'j'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
   // ---- Tela Prazos (prazos_nucleo.js): gravadas só pelo servidor, pela ação "prazo". ----
   // linha: 1 por enquanto; permite uma segunda linha da mesma demanda (itens fracassados, em aberto — seção 5.10).
   prazos: {

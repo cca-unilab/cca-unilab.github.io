@@ -1,0 +1,95 @@
+// "Conferir no SEI" no painel da Linha de produção: lê a lista de documentos do processo e mostra a etapa sugerida.
+// Só sugere (ESPECIFICACAO.md, 5.6); os itens são confirmados um a um na lista (PainelLinha.tsx).
+import { useState } from 'preact/hooks';
+import type { DocumentoSei, LeituraSei, LinhaProducao } from '../../dominio/tipos';
+import { podeEditar } from '../../dominio/acesso';
+import { dataBR } from '../../dominio/contratacoes';
+import { ETAPAS } from '../../dominio/linha';
+import { etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../../dominio/pistas';
+import { useUsuario } from '../sessao';
+import { useEstado } from '../estado';
+import { conferirSei } from '../acoes/sei';
+
+const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+/** Documento do SEI com número, data, unidade e link para conferência (abre em outra aba). */
+export function LinkDocumento({ d }: { d: DocumentoSei }) {
+  const href = linkDocumentoSei(d);
+  const detalhe = [`SEI nº ${d.numero}`, d.data && dataBR(d.data), d.unidade].filter(Boolean).join(' · ');
+  const rotulo = ROTULO_PISTA[d.pista] ?? 'Documento';
+  if (!href) return <span class="link-documento">{rotulo}<small>{detalhe}</small></span>;
+  return (
+    <a class="link-documento" href={href} target="_blank" rel="noopener noreferrer">
+      {rotulo} ↗<small>{detalhe}</small>
+    </a>
+  );
+}
+
+export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; link: string; leitura: LeituraSei | undefined; linha: LinhaProducao | undefined }) {
+  const { avisar, abrirPainel } = useEstado();
+  const pode = podeEditar(useUsuario(), 'sei', 'link');
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState('');
+
+  async function conferir() {
+    setOcupado(true);
+    setErro('');
+    try {
+      await conferirSei(id);
+      avisar({ texto: 'Lista do SEI conferida' });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  if (!link) {
+    return (
+      <div class="bloco-conferir">
+        <p>Para o sistema sugerir a etapa, cole o link do SEI na ficha.</p>
+        <button type="button" class="botao" onClick={() => abrirPainel({ tipo: 'demanda', id })}>
+          Abrir a ficha
+        </button>
+      </div>
+    );
+  }
+
+  const sugerida = leitura && linha ? etapaSugerida(leitura, linha.caminho) : null;
+  return (
+    <div class="bloco-conferir">
+      {leitura && (
+        <p>
+          SEI lido em {fmtQuando.format(new Date(leitura.lido_em))} por {leitura.lido_por}: {leitura.lidos} documentos.
+          {leitura.lidos < leitura.total && ` A página diz ter ${leitura.total}: a leitura está incompleta.`}
+        </p>
+      )}
+      {sugerida && linha && linha.etapa !== 9 && (
+        <>
+          <p>
+            {sugerida.etapa === linha.etapa ? (
+              <>Os documentos combinam com a etapa registrada.</>
+            ) : (
+              <>
+                Os documentos sugerem <strong>{ETAPAS[sugerida.etapa].rotulo}</strong>. A etapa registrada não muda sozinha.
+              </>
+            )}
+          </p>
+          <LinkDocumento d={sugerida.doc} />
+        </>
+      )}
+      {leitura && linha && !sugerida && <p>Nenhum documento reconhecido para sugerir a etapa.</p>}
+      {erro && (
+        <p class="erros" role="alert">
+          {erro}
+        </p>
+      )}
+      {pode && (
+        <button type="button" class="botao" disabled={ocupado} onClick={() => void conferir()}>
+          {ocupado ? 'Lendo o SEI…' : leitura ? 'Conferir de novo no SEI' : 'Conferir no SEI'}
+        </button>
+      )}
+      <p class="dica">Só aparecem documentos públicos; a lista pode estar incompleta. Abra o documento antes de confirmar.</p>
+    </div>
+  );
+}

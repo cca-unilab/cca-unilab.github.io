@@ -1,0 +1,189 @@
+// Testes do "Conferir no SEI": leitura da lista (backend/sei_nucleo.js), sugestões (dominio/pistas.ts) e confirmação no servidor.
+import { createRequire } from 'node:module';
+import { describe, expect, it } from 'vitest';
+import { caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../dominio/pistas';
+import type { Caminho, LeituraSei } from '../dominio/tipos';
+
+const require = createRequire(import.meta.url);
+const sei = require('../../../backend/sei_nucleo.js');
+const nucleo = require('../../../backend/nucleo.js');
+const servidor = require('../../../backend/linha_nucleo.js');
+const fichas = require('../../../backend/fichas_nucleo.js');
+const acesso = require('../../../backend/acesso_nucleo.js');
+
+type Doc = [tipo: string, unidade: string, data?: string];
+
+/** Página sintética no formato do SEI (colunas: marca, número, tipo, data, inclusão, unidade, ações). */
+function pagina(docs: Doc[], tipo = 'Licitação: Pregão Eletrônico', total = docs.length) {
+  const linhas = docs.map(([t, u, d = '01/06/2026'], i) => {
+    const link = t.startsWith('!') ? '' : ` onclick="window.open('md_pesq_documento_consulta_externa.php?abc-_${i}');"`;
+    return `<tr class="infraTrClara"><td><input id="chk${i}"/></td><td align="center"><a href="javascript:void(0);"${link}>${1400000 + i}</a></td><td>${t.replace('!', '')}</td><td>${d}</td><td>${d}</td><td><a alt="x" title="NOME COMPRIDO">${u}</a></td><td></td></tr>`;
+  });
+  return `<style>#tblDocumentos {margin-top:1.5em;}</style><table id="tblCabecalho" class="x"><tr><td>Processo:</td><td>23282.007674/2026-69</td></tr><tr><td>Tipo:</td><td>${tipo}</td></tr><tr><td>Data de Geração:</td><td>27/05/2026</td></tr></table>
+<table id="tblDocumentos"><caption>Lista de Protocolos (${total} registros):</caption><tr><th>Processo</th></tr>${linhas.join('')}</table><table><caption>Lista de Andamentos</caption><tr><td>João da Silva joao@x.com</td></tr></table>`;
+}
+const ler = (docs: Doc[], tipo?: string): LeituraSei => sei.lerDocumentosSei(pagina(docs, tipo));
+
+/** A sequência real do processo 23282.007674/2026-69 (só tipo, unidade e data). */
+const REAL: Doc[] = [
+  ['Ofício 13', 'CCA', '01/06/2026'], ['Portaria 706', 'UIS', '08/06/2026'], ['Portaria 717', 'UIS', '11/06/2026'],
+  ['Documento de Formalização de Demanda _DFD', 'CCA', '02/07/2026'], ['Estudo Técnico Preliminar', 'SEACAD-ICEN', '09/07/2026'],
+  ['Mapa de Riscos - Fase: Gestão da Contratação', 'SEACAD-ICEN', '09/07/2026'], ['Portaria 897', 'UIS', '13/07/2026'], ['Manifestação Técnica', 'CCA', '14/07/2026'],
+  ['Mapa', 'DAPC', '14/08/2026'], ['Termo de Responsabilidade sobre Pesquisa de Preço', 'DAPC', '14/08/2026'], ['Comprovante', 'DAPC', '14/08/2026'],
+  ['Solicitação de Dotação Orçamentária', 'SEACAD-ICEN', '14/08/2026'], ['Indicação de dotação orçamentária', 'COOR', '18/08/2026'],
+  ['Termo de Referência', 'DAPC', '25/08/2026'], ['Lista de Verificação - Aquisições/contratações', 'DAPC', '25/08/2026'],
+  ['Autorização do ETP e/ou do TR', 'SEACAD-ICEN', '28/08/2026'], ['Aprovação Motivada da Autoridade Competente', 'PROADI', '28/08/2026'],
+  ['Portaria', 'DILIC', '01/09/2026'], ['Termo de Referência', 'DAPC', '04/09/2026'], ['Despacho Comum', 'CCA', '09/09/2026'],
+  ['Minuta - Contrato (Pregão) Serv. SEM MOE - 14.133', 'DCCA', '15/09/2026'], ['Minuta - Edital Licitação', 'SAD', '18/09/2026'],
+  ['Lista de Verificação - Aquisições/contratações', 'SAD', '18/09/2026'], ['Manifestação Técnica', 'CCA', '28/09/2026'],
+  ['Parecer Nº 03312/2026/NLC/ELIC/PGF/AGU', 'PJ', '14/10/2026'], ['Despacho (AGU) Nº 00186/2026/GAB/PFUNILAB/PGF/AGU', 'PJ', '19/10/2026'],
+  ['Manifestação Técnica', 'CCA', '26/10/2026'], ['Termo de Responsabilidade sobre Pesquisa de Preço', 'DAPC', '05/11/2026'],
+  ['Estudo Técnico Preliminar', 'DAPC', '04/11/2026'], ['Minuta - Contrato (Pregão) Serv. SEM MOE - 14.133', 'DCCA', '09/11/2026'],
+  ['Publicação Diário Oficial da União - DOU', 'SAD', '18/11/2026'], ['Publicação PNCP', 'SAD', '18/11/2026'], ['Portaria', 'SAD', '19/11/2026'],
+];
+const ate = (tipo: string) => REAL.slice(0, REAL.findIndex(([t]) => t.startsWith(tipo)) + 1);
+
+describe('leitura da lista', () => {
+  it('lê número, data, unidade, link e o tipo do processo', () => {
+    const l = ler([['Estudo Técnico Preliminar', 'DAPC', '09/07/2026']]);
+    expect(l).toEqual({
+      tipo_processo: 'Licitação: Pregão Eletrônico', total: 1, lidos: 1,
+      docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', unidade: 'DAPC', depois: false, link: 'abc-_0' }],
+    });
+    expect(linkDocumentoSei(l.docs[0])).toBe('https://sei.unilab.edu.br/sei/modulos/pesquisa/md_pesq_documento_consulta_externa.php?abc-_0');
+    expect(linkDocumentoSei({ ...l.docs[0], link: 'a"><script>' })).toBe('');
+  });
+
+  it('não guarda texto da página: nem andamentos, nem documentos não reconhecidos, nem o tipo por extenso', () => {
+    const texto = JSON.stringify(ler([['Proposta Fulano de Tal ME', 'DILIC'], ['Contrato Fulano de Tal', 'DCCA'], ['E-mail joao@x.com', 'CCA']]));
+    expect(texto).not.toMatch(/Fulano|João|joao|@/);
+    expect(texto).toContain('"contrato"');
+  });
+
+  it('documento sem link (restrito) não vira pista; a página que mudou de formato dá erro', () => {
+    expect(ler([['!Nota de Empenho', 'DCONFE']])).toMatchObject({ lidos: 1, docs: [] });
+    expect(sei.lerDocumentosSei('<html>Lista de Andamentos</html>').erro).toMatch(/formato/);
+    expect(sei.lerDocumentosSei(pagina([['ETP', 'DAPC']], 'x', 5))).toMatchObject({ total: 5, lidos: 1 });
+  });
+
+  it('só os 3 mais recentes de cada pista, e cabe numa célula da planilha', () => {
+    const l = ler(Array.from({ length: 300 }, (_, i): Doc => [i % 2 ? 'Termo de Referência' : 'Minuta - Contrato', 'DCCA']));
+    expect(l.lidos).toBe(300);
+    expect(l.docs.filter((d) => d.pista === 'tr').map((d) => d.numero)).toEqual(['1400299', '1400297', '1400295']);
+    expect(JSON.stringify(l.docs).length).toBeLessThan(45000);
+  });
+
+  it('armadilhas de 5.6', () => {
+    const p = sei.pistaDoDocumentoSei;
+    expect(p('Mapa', 'DAPC')).toBe(''); // mapa de preços, não de riscos
+    expect(p('Solicitação de Dotação Orçamentária', 'CFC')).toBe('');
+    expect(p('Decisão da Autoridade Competente', 'PROADI')).toBe('');
+    expect(p('Despacho (AGU) Nº 1', 'PJ')).toBe('');
+    expect(p('Parecer Referencial nº 2', 'PJ')).toBe('');
+    expect(p('Parecer Nº 1/AGU', 'PJ')).toBe('parecer');
+    expect(p('Parecer', 'DAPC')).toBe('');
+    expect(p('Atestado de Conformidade com Parecer Referencial', 'CCA')).toBe('parecer');
+    expect(p('Portaria', 'DILIC')).toBe('');
+    expect(p('Lista de Verificação - Modelo AGU', 'CCA')).toBe('');
+    expect(p('Minuta - Ata de Registro de Preços', 'DCCA')).toBe('minuta_ata');
+    expect(p('Ata de Registro de Preços', 'DCCA')).toBe('ata');
+    expect(p('Contrato', 'SEACAD')).toBe('');
+    expect(p('Publicação PNCP', 'DCCA')).toBe('extrato');
+    expect(p('Publicação PNCP', 'SAD')).toBe('publicado');
+  });
+
+  it('toda pista tem nome na tela', () => {
+    const l = ler([...REAL, ['Nota de Empenho', 'DCONFE'], ['Contrato', 'DCCA'], ['Ato', 'CCA'], ['Termo de Homologação', 'PROADI'], ['Relatório', 'DILIC'], ['Extrato', 'DCCA'], ['Ata', 'DCCA'], ['Minuta Ata', 'DCCA']]);
+    l.docs.forEach((d) => expect(ROTULO_PISTA[d.pista], d.pista).toBeTruthy());
+  });
+});
+
+describe('sugestões', () => {
+  const real = ler(REAL);
+  const datas = (chave: string, l = real, c: Caminho = 'licitacao') => docsDoItem(l, chave, c).docs.map((d) => d.data);
+
+  it('separa a 1ª versão dos Ajustes finais pelo parecer', () => {
+    expect(datas('etp')).toEqual(['2026-07-09']);
+    expect(datas('minuta_contrato')).toEqual(['2026-09-15']);
+    expect(datas('minutas_revistas')).toEqual(['2026-11-09']);
+    expect(datas('manifestacao')).toEqual(['2026-10-26']);
+    expect(datas('tr')).toEqual(['2026-09-04', '2026-08-25']);
+    expect(datas('tr_final')).toEqual([]); // este processo não tem TR novo na lista
+  });
+
+  it('cuidados: portaria, aprovação motivada e homologação', () => {
+    expect(docsDoItem(real, 'portaria', 'licitacao')).toMatchObject({ confira: expect.stringMatching(/outros assuntos/) });
+    expect(datas('portaria')).toEqual(['2026-07-13', '2026-06-11', '2026-06-08']);
+    expect(docsDoItem(real, 'autoriza_contratacao', 'licitacao').confira).toMatch(/texto/);
+    expect(docsDoItem(real, 'valor', 'licitacao').docs).toEqual([]);
+  });
+
+  it('etapa sugerida ao longo do processo real', () => {
+    const etapa = (docs: Doc[], c: Caminho = 'licitacao') => etapaSugerida(ler(docs), c)?.etapa ?? null;
+    expect(etapa([['Despacho Comum', 'CCA']])).toBeNull();
+    expect(etapa(ate('Ofício'))).toBe(1);
+    expect(etapa(ate('Estudo'))).toBe(2);
+    expect(etapa(ate('Aprovação Motivada'))).toBe(3);
+    expect(etapa(ate('Minuta - Contrato'))).toBe(3);
+    expect(etapa(ate('Minuta - Edital'))).toBe(4);
+    expect(etapa(ate('Parecer'))).toBe(5);
+    expect(etapa(ate('Despacho (AGU)'))).toBe(5);
+    expect(etapa(REAL)).toBe(6);
+    expect(etapaSugerida(real, 'licitacao')?.doc.data).toBe('2026-11-18');
+    expect(etapa([...REAL, ['Nota de Empenho', 'DCONFE']])).toBe(8);
+    expect(etapa([...REAL, ['Contrato', 'DCCA']])).toBe(8); // nunca sugere a conclusão
+  });
+
+  it('respeita o caminho: sem análise jurídica, sem antes e depois', () => {
+    const docs: Doc[] = [['Estudo Técnico Preliminar', 'DAPC'], ['Atestado de Conformidade', 'CCA'], ['Termo de Referência', 'DAPC'], ['Ato', 'CCA']];
+    expect(etapaSugerida(ler(docs), 'empenho')?.etapa).toBe(7); // publicação completa a Seleção sem disputa
+    expect(docsDoItem(ler(docs), 'tr', 'empenho').docs).toHaveLength(1);
+    expect(docsDoItem(ler(docs), 'tr', 'direta').docs).toHaveLength(0);
+  });
+
+  it('caminho pelo tipo do processo', () => {
+    expect(caminhoDaLeitura(real)).toBe('licitacao');
+    expect(caminhoDaLeitura(ler([['Minuta - Ata de Registro de Preços', 'DCCA']]))).toBe('srp');
+    expect(caminhoDaLeitura(ler([['Despacho Comum', 'CCA']], 'Licitação: Inexigibilidade'))).toBe('');
+    expect(caminhoDaLeitura(ler([['Minuta - Contrato', 'DCCA']], 'Licitação: Inexigibilidade'))).toBe('direta');
+  });
+});
+
+describe('confirmar um documento (servidor)', () => {
+  function ambiente() {
+    const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
+    const banco = nucleo.bancoDeTabelas(tabelas, 'R');
+    banco.gravar('contratacoes', { id: 'c1', pgc: '1/2026', ano: 2026, situacao_pncp: 'no_plano' });
+    banco.gravar('fichas', { ...fichas.fichaVazia('c1', 2026), status: '1 - Em planejamento' });
+    const registro = { ...sei.seiVazio('c1', 2026), link: 'L1' };
+    banco.gravar('sei', registro);
+    banco.gravar('sei_leituras', sei.leituraSei(registro, ler(REAL), 'Fulano', 'T', null));
+    const ctx = { banco, coordena: true, areas: [], usuario: 'Coordenação', agora: 'T', hoje: '2026-11-28', novoId: () => String(Math.random()), reposicionar: fichas.reposicionarFichas };
+    const pedir = (op: string, d: object) => servidor.executarLinha(ctx, { op, id: 'c1#1', etapa: 2, ...d });
+    pedir('registrar', { contratacao: 'c1', caminho: 'licitacao', etapa: 2, desde: '2026-11-01' });
+    return { tabelas, banco, pedir, numero: docsDoItem(ler(REAL), 'etp', 'licitacao').docs[0].numero };
+  }
+
+  it('guarda o número do documento lido; recusa número que não está na leitura', () => {
+    const a = ambiente();
+    expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: '9999999' }).erro).toMatch(/leitura/);
+    expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: a.numero }).ok).toBe(true);
+    expect(a.banco.listar('linhas')[0].itens.etp).toMatchObject({ situacao: 'feito', documento: a.numero });
+    expect(a.banco.listar('linha_historico').at(-1).motivo).toBe(`SEI nº ${a.numero}`);
+    expect(a.banco.listar('linhas')[0].etapa).toBe(2);
+  });
+
+  it('se o link da ficha mudou, a leitura antiga não vale', () => {
+    const a = ambiente();
+    a.banco.gravar('sei', { ...sei.seiVazio('c1', 2026), link: 'L2' });
+    expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: a.numero }).ok).toBe(false);
+    expect(a.pedir('marcar', { item: 'etp', situacao: 'feito' }).ok).toBe(true);
+  });
+
+  it('o aparelho não grava leituras', () => {
+    const a = ambiente();
+    const r = nucleo.aplicarOperacoes(a.tabelas, [{ id: 'o', entidade: 'sei_leituras', registro_id: 'x', operacao: 'criar', payload: { id: 'x', atualizado_em: 'T' } }], 'T',
+      acesso.filtroDePermissao({ nivel: 'coordenacao', areas: [] }, null, null));
+    expect(r.resultados[0].ok).toBe(false);
+  });
+});

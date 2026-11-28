@@ -118,16 +118,32 @@ async function testarSeiFalso(u, id, agora) {
   const ficha = tabelas.fichas.linhas().find((l) => String(l[0]) === String(id));
   const processo = ficha ? nucleo.linhaParaRegistro('fichas', ficha).processo_contratacao : '';
   let analise;
+  let html = '';
   try {
     const resp = await fetch(registro.link);
-    const html = new TextDecoder('latin1').decode(await resp.arrayBuffer());
+    html = new TextDecoder('latin1').decode(await resp.arrayBuffer());
     analise = sei.analisarPaginaSei(resp.status, html, processo);
   } catch (e) {
     analise = { resultado: 'nao_abriu', processo: '', detalhe: 'Não consegui acessar o SEI (' + String(e.message || e).slice(0, 150) + ').' };
   }
+  agora = new Date().toISOString(); // depois da leitura: outro pedido pode ter sido atendido enquanto isso
   const atualizado = sei.seiComTeste(registro, analise, agora);
   tabelas.sei.atualizar(idx, nucleo.registroParaLinha('sei', atualizado, agora));
-  return { ok: true, sei: atualizado };
+  return { ok: true, sei: atualizado, html };
+}
+
+/** "Conferir no SEI": igual ao do Apps Script (conferirSei, em sei.js). */
+async function conferirSeiFalso(u, id, agora) {
+  const aberto = await testarSeiFalso(u, id, agora);
+  if (!aberto.ok) return aberto;
+  if (aberto.sei.teste_resultado !== 'abriu') return { ok: false, erro: aberto.sei.teste_detalhe || 'O link do SEI não abriu.' };
+  const lida = sei.lerDocumentosSei(aberto.html);
+  if (lida.erro) return { ok: false, erro: lida.erro };
+  agora = aberto.sei.teste_em;
+  const b = nucleo.bancoDeTabelas(tabelas, agora);
+  const leitura = sei.leituraSei(aberto.sei, lida, u.nome, agora, b.listar('sei_leituras').find((x) => x.id === id));
+  b.gravar('sei_leituras', leitura);
+  return { ok: true, leitura };
 }
 
 function atender(req) {
@@ -151,6 +167,7 @@ function atender(req) {
   if (req.acao === 'salvar_usuario') return acesso.salvarUsuario(ctx, u, req.usuario);
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
+  if (req.acao === 'conferir_sei') return conferirSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'testar_sei') return testarSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'prazo') {
     return prazos.executarPrazo(

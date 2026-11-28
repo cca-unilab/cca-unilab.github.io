@@ -12,30 +12,56 @@ function validarRegistro(entidade, registro) {
 
 /** Ação "testar_sei" { id }: abre o link gravado, guarda só data + resultado e devolve o registro atualizado. */
 function testarLinkSei(tabelas, u, id, agora) {
-  if (!camposPermitidos(u, 'sei').length) return negar();
+  return abrirLinkSei(tabelas, u, id, agora).resposta;
+}
+
+/**
+ * Ação "conferir_sei" { id }: abre o link gravado e guarda as pistas da etapa (aba SEI_Leituras). Nunca muda a etapa.
+ * Só guarda se a página abriu e o número do processo não diverge da ficha.
+ */
+function conferirSei(tabelas, u, id, agora) {
+  const aberto = abrirLinkSei(tabelas, u, id, agora);
+  if (!aberto.resposta.ok) return aberto.resposta;
+  const registro = aberto.resposta.sei;
+  if (registro.teste_resultado !== 'abriu') return { ok: false, erro: registro.teste_detalhe || 'O link do SEI não abriu.' };
+  const lida = lerDocumentosSei(aberto.html);
+  if (lida.erro) return { ok: false, erro: lida.erro };
+  const banco = bancoDeTabelas(tabelas, agora);
+  const anterior = banco.listar('sei_leituras').filter(function (x) { return x.id === id; })[0];
+  const leitura = leituraSei(registro, lida, u.nome, agora, anterior);
+  banco.gravar('sei_leituras', leitura);
+  return { ok: true, leitura: leitura };
+}
+
+/** Abre o link GRAVADO e guarda o resultado do teste. Devolve { resposta, html }. */
+function abrirLinkSei(tabelas, u, id, agora) {
+  const recusa = function (r) { return { resposta: r, html: '' }; };
+  if (!camposPermitidos(u, 'sei').length) return recusa(negar());
   const tabela = tabelas.sei;
   const linhas = tabela.linhas();
   let idx = -1;
   for (let i = 0; i < linhas.length; i++) if (String(linhas[i][0]) === String(id)) idx = i;
   const registro = idx === -1 ? null : linhaParaRegistro('sei', linhas[idx]);
-  if (!registro || !registro.link) return { ok: false, erro: 'Salve o link antes de testar.' };
+  if (!registro || !registro.link) return recusa({ ok: false, erro: 'Salve o link antes de testar.' });
   const problema = problemaDoLinkSei(registro.link);
-  if (problema) return { ok: false, erro: problema };
+  if (problema) return recusa({ ok: false, erro: problema });
 
   const ficha = tabelas.fichas.linhas().filter(function (l) { return String(l[0]) === String(id); })[0];
   const processoFicha = ficha ? linhaParaRegistro('fichas', ficha).processo_contratacao : '';
 
   let analise;
+  let html = '';
   try {
     const resposta = UrlFetchApp.fetch(registro.link, { muteHttpExceptions: true, followRedirects: true });
-    analise = analisarPaginaSei(resposta.getResponseCode(), resposta.getContentText('ISO-8859-1'), processoFicha);
+    html = resposta.getContentText('ISO-8859-1');
+    analise = analisarPaginaSei(resposta.getResponseCode(), html, processoFicha);
   } catch (e) {
     analise = { resultado: 'nao_abriu', processo: '', detalhe: 'O servidor do Google não conseguiu acessar o SEI (' + String(e && e.message ? e.message : e).slice(0, 150) + ').' };
   }
 
   const atualizado = seiComTeste(registro, analise, agora);
   tabela.atualizar(idx, registroParaLinha('sei', atualizado, agora));
-  return { ok: true, sei: atualizado };
+  return { resposta: { ok: true, sei: atualizado }, html: html };
 }
 
 /**

@@ -128,6 +128,31 @@ export interface RegistroSei extends Registro {
   teste_detalhe: string;
 }
 
+/** Pista da etapa: um documento reconhecido na lista do SEI (backend/sei_nucleo.js). */
+export interface DocumentoSei {
+  pista: string;
+  numero: string;
+  data: string; // AAAA-MM-DD
+  unidade: string;
+  /** Depois do primeiro parecer/atestado na lista. */
+  depois: boolean;
+  /** Parâmetros do link (o endereço é montado por linkDocumentoSei). */
+  link: string;
+}
+
+/** Última leitura da lista de documentos ("Conferir no SEI"); só o servidor grava. Vale se `link` ainda for o da ficha. */
+export interface LeituraSei extends Registro {
+  ano: number;
+  link: string;
+  lido_em: string;
+  lido_por: string;
+  tipo_processo: string;
+  /** Documentos que o SEI diz ter e quantos foram lidos. */
+  total: number;
+  lidos: number;
+  docs: DocumentoSei[];
+}
+
 /* ---------------- Prazos da Portaria 811 — ESPECIFICACAO.md, seção 5.5 ----------------
    Gravados só pelo servidor (ação "prazo", backend/prazos_nucleo.js). Datas "AAAA-MM-DD"; '' = não tem.
    A data limite não é guardada: é calculada (dominio/prazos.ts). */
@@ -192,6 +217,8 @@ export interface MarcacaoItem {
   em: string;
   por: string;
   motivo: string;
+  /** Número do documento do SEI confirmado ('' ou ausente = nenhum). */
+  documento?: string;
 }
 
 export interface LinhaProducao extends Registro {
@@ -228,7 +255,7 @@ export interface HistoricoLinha extends Registro {
 }
 
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */

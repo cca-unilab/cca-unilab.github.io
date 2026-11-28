@@ -82,6 +82,119 @@ function seiComTeste(registro, analise, agora) {
   return r;
 }
 
+/* ---------------- Conferir no SEI: pistas da etapa (ESPECIFICACAO.md, 5.6) ----------------
+   Lê a lista de documentos da página e reconhece só os tipos que interessam. São PISTAS: quem confirma é uma pessoa. */
+
+/** Parâmetros do link de um documento (o endereço completo é montado pela tela, com prefixo fixo). */
+const LINK_DOCUMENTO_SEI = /md_pesq_documento_consulta_externa\.php\?([A-Za-z0-9_\-.~=&%;]+)/;
+const MAX_POR_PISTA_SEI = 3;
+const MAX_PISTAS_SEI = 110;
+
+/**
+ * Tipo do documento → pista. tipo já sem acentos e em minúsculas. unidade (opcional): só vale se o documento for dela.
+ * A primeira regra que servir vale. "Solicitação de dotação", "Decisão da Autoridade" e "Despacho (AGU)" não são pistas.
+ */
+const REGRAS_PISTAS_SEI = [
+  { pista: 'minuta_edital', tipo: /^minuta.*(edital|aviso)/ },
+  { pista: 'minuta_ata', tipo: /^minuta.*\bata\b/ },
+  { pista: 'minuta_contrato', tipo: /^minuta.*contrato/ },
+  { pista: 'oficio', tipo: /^oficio/, unidade: /^CCA\b/ },
+  { pista: 'dfd', tipo: /^documento de formalizacao d[ea] demanda|^dfd\b/ },
+  { pista: 'portaria', tipo: /^portaria/, unidade: /^(PROADI|UIS|REITORIA|SECRT)\b/ },
+  { pista: 'etp', tipo: /^estudo tecnico preliminar|^etp\b/ },
+  { pista: 'mapa', tipo: /^(mapa|matriz|gerenciamento) d[eo]s? riscos?/ },
+  { pista: 'pesquisa', tipo: /^termo de responsabilidade sobre pesquisa de preco|^pesquisa de preco|^mapa comparativo/ },
+  { pista: 'dotacao', tipo: /^indicacao de dotacao/ },
+  { pista: 'tr', tipo: /^termo de referencia|^projeto basico/ },
+  { pista: 'lista', tipo: /^lista de verificacao/, unidade: /^DAPC\b/ },
+  { pista: 'autoriza_etp_tr', tipo: /^autorizacao do etp/ },
+  { pista: 'autoriza_contratacao', tipo: /^aprovacao motivada|^despacho.*reitoria/ },
+  { pista: 'parecer', tipo: /^atestado de conformidade/ },
+  { pista: 'parecer', tipo: /^parecer(?!.*referencial)/, unidade: /^PJ\b/ },
+  { pista: 'manifestacao', tipo: /^manifestacao tecnica|^analise\b/, unidade: /^CCA\b/ },
+  { pista: 'homologacao', tipo: /^termo de homologacao/ },
+  { pista: 'publicado', tipo: /^(edital|aviso|publicacao)\b/, unidade: /^(SAD|DILIC)\b/ },
+  { pista: 'sessao', tipo: /^(relatorio|termo de julgamento)\b|^ata d[ea] (realizacao|sessao)|^lista de verificacao.*externa/, unidade: /^(SAD|DILIC)\b/ },
+  { pista: 'publicacao', tipo: /^ato\b/, unidade: /^CCA\b/ },
+  { pista: 'publicacao', tipo: /^publicacao.*pncp/, unidade: /^CCA\b/ },
+  { pista: 'nota', tipo: /^nota de empenho/ },
+  { pista: 'extrato', tipo: /^(extrato|publicacao)\b/, unidade: /^DCCA\b/ },
+  { pista: 'contrato', tipo: /^contrato\b/, unidade: /^DCCA\b/ },
+  { pista: 'ata', tipo: /^ata\b/, unidade: /^DCCA\b/ },
+];
+
+/** Texto de um pedaço de HTML: sem marcas, com os acentos e espaços arrumados. */
+function textoHtmlSei(html) {
+  return String(html || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tabelaSei(html, id) {
+  const inicio = html.search(new RegExp('<table[^>]*id=["\']?' + id + '\\b'));
+  if (inicio === -1) return '';
+  const fim = html.indexOf('</table>', inicio);
+  return html.slice(inicio, fim === -1 ? html.length : fim);
+}
+
+/** Tipo + unidade → pista ('' = não interessa). */
+function pistaDoDocumentoSei(tipo, unidade) {
+  const t = String(tipo).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const u = String(unidade).toUpperCase().trim();
+  const regra = REGRAS_PISTAS_SEI.filter(function (r) { return r.tipo.test(t) && (!r.unidade || r.unidade.test(u)); })[0];
+  return regra ? regra.pista : '';
+}
+
+/**
+ * Página do processo → { tipo_processo, total, lidos, docs: [{ pista, numero, data, unidade, depois, link }] } ou { erro }.
+ * depois = está na lista depois do primeiro parecer/atestado (separa a 1ª versão dos Ajustes finais).
+ * Documentos sem link (restritos) ficam de fora. Só os mais recentes de cada pista.
+ */
+function lerDocumentosSei(html) {
+  const texto = String(html || '');
+  const tabela = tabelaSei(texto, 'tblDocumentos');
+  const linhas = tabela.match(/<tr[\s\S]*?<\/tr>/g) || [];
+  const docs = [];
+  let lidos = 0;
+  let depois = false;
+  linhas.forEach(function (tr) {
+    const colunas = (tr.match(/<td[\s\S]*?<\/td>/g) || []).map(textoHtmlSei);
+    if (colunas.length < 6 || !/^\d{5,9}$/.test(colunas[1])) return;
+    lidos++;
+    const link = tr.match(LINK_DOCUMENTO_SEI);
+    const pista = pistaDoDocumentoSei(colunas[2], colunas[5]);
+    if (!pista || !link) return;
+    const data = colunas[3].match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    docs.push({
+      pista: pista, numero: colunas[1], data: data ? data[3] + '-' + data[2] + '-' + data[1] : '',
+      unidade: /^[A-Za-z0-9\-\/ ]{1,30}$/.test(colunas[5]) ? colunas[5] : '', depois: depois, link: link[1].replace(/&amp;/g, '&'),
+    });
+    if (pista === 'parecer') depois = true;
+  });
+  if (!lidos) return { erro: 'Não encontrei a lista de documentos na página. O SEI pode ter mudado o formato.' };
+  // Do fim para o começo: guarda os mais recentes de cada pista (antes e depois do parecer)
+  const conta = {};
+  const guardados = docs.reverse().filter(function (d) {
+    const k = d.pista + (d.depois ? '+' : '');
+    conta[k] = (conta[k] || 0) + 1;
+    return conta[k] <= MAX_POR_PISTA_SEI;
+  }).slice(0, MAX_PISTAS_SEI);
+  const registros = tabela.match(/Lista de Protocolos \((\d+)/);
+  const tipo = textoHtmlSei(tabelaSei(texto, 'tblCabecalho')).match(/Tipo:\s*(.{1,120}?)\s*Data de Gera/);
+  return { tipo_processo: tipo ? tipo[1] : '', total: registros ? Number(registros[1]) : lidos, lidos: lidos, docs: guardados };
+}
+
+/** Registro da leitura (entidade sei_leituras). */
+function leituraSei(registro, lida, quem, agora, anterior) {
+  return {
+    id: registro.id, ano: registro.ano, link: registro.link, lido_em: agora, lido_por: quem, tipo_processo: lida.tipo_processo,
+    total: lida.total, lidos: lida.lidos, docs: lida.docs, criado_em: anterior ? anterior.criado_em : agora, atualizado_em: agora,
+  };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     PREFIXO_LINK_SEI: PREFIXO_LINK_SEI,
@@ -89,6 +202,9 @@ if (typeof module !== 'undefined') {
     problemaDoLinkSei: problemaDoLinkSei,
     processoDaPaginaSei: processoDaPaginaSei,
     analisarPaginaSei: analisarPaginaSei,
+    pistaDoDocumentoSei: pistaDoDocumentoSei,
+    lerDocumentosSei: lerDocumentosSei,
+    leituraSei: leituraSei,
     seiVazio: seiVazio,
     seiComTeste: seiComTeste,
   };

@@ -1,5 +1,5 @@
 // Ações do link do SEI (pesquisa pública) no painel da demanda.
-import type { RegistroSei } from '../../dominio/tipos';
+import type { LeituraSei, RegistroSei } from '../../dominio/tipos';
 import { buscar, listarFila, salvar } from '../../dados/repositorio';
 import { chamarComSessao, ErroApi, sincronizar } from '../../sync/motor';
 
@@ -18,10 +18,21 @@ export async function salvarLinkSei(registro: RegistroSei, link: string): Promis
  * pede o teste e baixa o resultado.
  */
 export async function testarLinkSei(id: string): Promise<RegistroSei> {
-  await sincronizar();
-  const pendente = (await listarFila()).some((i) => i.entidade === 'sei' && i.registro_id === id);
-  if (pendente) throw new ErroApi('O link ainda não chegou ao servidor. Confira a internet e tente de novo.');
+  await enviarLinkPendente(id);
   const r = await chamarComSessao<{ sei: RegistroSei }>('testar_sei', { id });
   await sincronizar();
   return (await buscar('sei', id)) ?? r.sei;
+}
+
+async function enviarLinkPendente(id: string): Promise<void> {
+  await sincronizar();
+  const pendente = (await listarFila()).some((i) => i.entidade === 'sei' && i.registro_id === id);
+  if (pendente) throw new ErroApi('O link ainda não chegou ao servidor. Confira a internet e tente de novo.');
+}
+
+/** "Conferir no SEI": o servidor lê a lista de documentos do link gravado e guarda as pistas. Não muda a etapa. */
+export async function conferirSei(id: string): Promise<void> {
+  await enviarLinkPendente(id);
+  await chamarComSessao<{ leitura: LeituraSei }>('conferir_sei', { id });
+  await sincronizar();
 }

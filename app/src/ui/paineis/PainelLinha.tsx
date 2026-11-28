@@ -1,7 +1,7 @@
 // Painel lateral da Linha de produção: a etapa de um processo, a lista do obrigatório e o histórico.
 // Cada área altera os seus itens; a Coordenação, tudo (o servidor confere).
 import { useState } from 'preact/hooks';
-import type { Caminho, LinhaProducao, NumeroEtapa } from '../../dominio/tipos';
+import type { Caminho, LeituraSei, LinhaProducao, NumeroEtapa } from '../../dominio/tipos';
 import { editaTudo } from '../../dominio/acesso';
 import { dataBR } from '../../dominio/contratacoes';
 import { fichaPadrao } from '../../dominio/fichas';
@@ -10,6 +10,8 @@ import {
   atua, CAMINHOS, caminhoSugerido, CONCLUIDA, descreverHistoricoLinha, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
   prontaParaConcluir, proximaEtapa, rotuloAreas, statusDiverge, type ItemMarcado,
 } from '../../dominio/linha';
+import { caminhoDaLeitura, docsDoItem, etapaSugerida } from '../../dominio/pistas';
+import { BlocoConferirSei, LinkDocumento } from './BlocoConferirSei';
 import { useAgora, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
@@ -25,7 +27,11 @@ export function PainelLinha({ id }: { id: string }) {
   const salva = useEntidade('fichas').find((f) => f.id === id);
   const linhas = useEntidade('linhas').filter((l) => l.contratacao === id).sort((a, b) => a.linha - b.linha);
   const historico = useEntidade('linha_historico').filter((h) => h.contratacao === id).sort((a, b) => b.data.localeCompare(a.data));
+  const sei = useEntidade('sei').find((s) => s.id === id);
+  const lida = useEntidade('sei_leituras').find((s) => s.id === id);
   if (!contratacao) return <p class="dica">Demanda não encontrada.</p>;
+  // A leitura só vale para o link que está na ficha hoje
+  const leitura = lida && sei?.link === lida.link ? lida : undefined;
   const ficha = salva ?? fichaPadrao(contratacao);
   const n = Number(ficha.status.charAt(0));
   const foraDaLinha = n === 0 || !linhas.length;
@@ -34,10 +40,11 @@ export function PainelLinha({ id }: { id: string }) {
     <div class="formulario">
       {n === 5 && <p class="alerta">Demanda suspensa: a etapa fica guardada. A Coordenação a retoma em Demandas, mudando o Status.</p>}
       {n === 6 && <p class="alerta">Demanda cancelada.</p>}
+      {n !== 4 && n !== 6 && <BlocoConferirSei id={id} link={sei?.link ?? ''} leitura={leitura} linha={foraDaLinha ? undefined : linhas[0]} />}
       {foraDaLinha ? (
         n <= 3 ? (
           coord ? (
-            <FormRegistrar key={`${ficha.status}|${ficha.modalidade}`} contratacao={id} status={ficha.status} modalidade={ficha.modalidade} />
+            <FormRegistrar key={`${ficha.status}|${ficha.modalidade}|${leitura?.lido_em ?? ''}`} contratacao={id} status={ficha.status} modalidade={ficha.modalidade} leitura={leitura} />
           ) : (
             <p class="dica">{n === 0 ? 'Demanda ainda sem processo.' : 'Processo ainda sem etapa registrada.'} Quem registra é a Coordenação.</p>
           )
@@ -45,7 +52,7 @@ export function PainelLinha({ id }: { id: string }) {
           <p class="dica">Sem etapa registrada ({ficha.status}).</p>
         )
       ) : (
-        linhas.map((l) => <BlocoLinha key={l.id} l={l} ativa={n >= 1 && n <= 4} status={ficha.status} diverge={statusDiverge(l, ficha)} mostraNumero={linhas.length > 1} />)
+        linhas.map((l) => <BlocoLinha key={l.id} l={l} leitura={l.linha === 1 ? leitura : undefined} ativa={n >= 1 && n <= 4} status={ficha.status} diverge={statusDiverge(l, ficha)} mostraNumero={linhas.length > 1} />)
       )}
 
       <fieldset>
@@ -99,16 +106,17 @@ function usePedido() {
 }
 
 /** Processo fora da linha: Iniciar Abertura (Status 0) ou registrar a etapa em que já está (Status 1 a 3). */
-function FormRegistrar({ contratacao, status, modalidade }: { contratacao: string; status: string; modalidade: string }) {
+function FormRegistrar({ contratacao, status, modalidade, leitura }: { contratacao: string; status: string; modalidade: string; leitura: LeituraSei | undefined }) {
   const hoje = hojeISO(useAgora());
   const { erro, ocupado, executar } = usePedido();
   const n = Number(status.charAt(0));
-  const [caminho, setCaminho] = useState<Caminho | ''>(caminhoSugerido(modalidade));
+  const [caminho, setCaminho] = useState<Caminho | ''>(caminhoSugerido(modalidade) || (leitura ? caminhoDaLeitura(leitura) : ''));
   const [etapa, setEtapa] = useState<NumeroEtapa | 0>(n === 0 ? 1 : 0);
   const [desde, setDesde] = useState(n === 0 ? hoje : '');
   const etapas = caminho ? (CAMINHOS[caminho].etapas as NumeroEtapa[]) : [];
   const etapaOk = etapa && etapas.includes(etapa) ? etapa : 0;
   const novoStatus = etapaOk ? ETAPAS[etapaOk].status : '';
+  const sugerida = leitura && caminho ? etapaSugerida(leitura, caminho) : null;
   return (
     <fieldset>
       <legend>{n === 0 ? 'Iniciar Abertura' : 'Registrar a etapa'}</legend>
@@ -139,6 +147,19 @@ function FormRegistrar({ contratacao, status, modalidade }: { contratacao: strin
           ))}
         </select>
       </label>
+      {sugerida && (
+        <div class="sugestao-sei">
+          <p>
+            O SEI sugere <strong>{ETAPAS[sugerida.etapa].rotulo}</strong>, por causa de:
+          </p>
+          <LinkDocumento d={sugerida.doc} />
+          {etapaOk !== sugerida.etapa && (
+            <button type="button" class="botao" disabled={ocupado} onClick={() => setEtapa(sugerida.etapa)}>
+              Usar {ETAPAS[sugerida.etapa].rotulo}
+            </button>
+          )}
+        </div>
+      )}
       <label class="rotulo">
         Está nesta etapa desde
         <input class="campo" type="date" value={desde} max={hoje} disabled={ocupado} onInput={(e) => setDesde(e.currentTarget.value)} />
@@ -167,7 +188,7 @@ function FormRegistrar({ contratacao, status, modalidade }: { contratacao: strin
 
 type Form = 'concluir' | 'voltar' | 'pular' | 'caminho' | 'data' | null;
 
-function BlocoLinha({ l, ativa, status, diverge, mostraNumero }: { l: LinhaProducao; ativa: boolean; status: string; diverge: boolean; mostraNumero: boolean }) {
+function BlocoLinha({ l, leitura, ativa, status, diverge, mostraNumero }: { l: LinhaProducao; leitura: LeituraSei | undefined; ativa: boolean; status: string; diverge: boolean; mostraNumero: boolean }) {
   const usuario = useUsuario();
   const coord = editaTudo(usuario);
   const hoje = hojeISO(useAgora());
@@ -244,6 +265,7 @@ function BlocoLinha({ l, ativa, status, diverge, mostraNumero }: { l: LinhaProdu
             <small>
               {rotuloAreas(i.areas)}
               {i.marca && ` · ${i.marca.situacao === 'na' ? 'não se aplica' : 'feito'} em ${dataBR(i.marca.em)} · ${i.marca.por}`}
+              {i.marca?.documento && ` · SEI nº ${i.marca.documento}`}
             </small>
             {i.marca?.motivo && <em>“{i.marca.motivo}”</em>}
           </span>
@@ -266,6 +288,28 @@ function BlocoLinha({ l, ativa, status, diverge, mostraNumero }: { l: LinhaProdu
             Não se aplica
           </button>
         )}
+      </li>
+    );
+  }
+
+  /** Documentos do SEI que parecem ser este item; confirmar marca o item com o número do documento. */
+  function Sugestoes({ i }: { i: ItemMarcado }) {
+    const s = docsDoItem(leitura!, i.chave, l.caminho);
+    if (!s.docs.length) return null;
+    const pode = ativa && atua(usuario, i.areas);
+    return (
+      <li class="sugestao-sei">
+        {s.confira && <p>Confira antes: {s.confira}</p>}
+        {s.docs.map((d) => (
+          <div key={d.numero} class="linha">
+            <LinkDocumento d={d} />
+            {pode && (
+              <button type="button" class="botao" disabled={ocupado} onClick={() => void executar(() => marcarItem(l, i.chave, 'feito', '', d.numero), `${i.rotulo}: feito`)}>
+                É este
+              </button>
+            )}
+          </div>
+        ))}
       </li>
     );
   }
@@ -320,6 +364,7 @@ function BlocoLinha({ l, ativa, status, diverge, mostraNumero }: { l: LinhaProdu
             {itens.map((i) => (
               <>
                 {Item({ i })}
+                {leitura && !i.marca && Sugestoes({ i })}
                 {naoSeAplica === i.chave && (
                   <li class="form-prazo">
                     <strong>{i.rotulo}: não se aplica</strong>

@@ -62,3 +62,14 @@
 .lista-mesa .objeto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lista-mesa small { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--texto-2); font-size: 13.5px; }
 .lista-mesa .selo-prazo { font-size: 13px; padding: 1px 8px; }
+
+/* Conferir no SEI */
+.bloco-conferir { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.bloco-conferir p { margin: 0; font-size: 15px; }
+.bloco-conferir .botao { align-self: flex-start; }
+.sugestao-sei { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding: 10px 12px; border-left: 3px solid var(--primaria); background: var(--superficie-2); list-style: none; }
+.sugestao-sei p { margin: 0; color: var(--texto-2); font-size: 14px; }
+.sugestao-sei .linha { justify-content: space-between; flex-wrap: nowrap; }
+.sugestao-sei .botao { flex: none; min-height: 40px; padding: 0 12px; font-size: 14.5px; background: var(--superficie); border: 1px solid var(--borda); }
+.link-documento { display: flex; flex-direction: column; min-width: 0; color: var(--primaria); font-size: 15px; }
+.link-documento small { color: var(--texto-2); font-size: 13.5px; }

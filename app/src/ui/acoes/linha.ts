@@ -14,7 +14,8 @@ async function pedir(op: string, dados: object): Promise<void> {
 const daLinha = (l: LinhaProducao) => ({ id: l.id, etapa: l.etapa });
 
 export const registrarNaLinha = (contratacao: string, caminho: Caminho, etapa: NumeroEtapa, desde: string) => pedir('registrar', { contratacao, caminho, etapa, desde });
-export const marcarItem = (l: LinhaProducao, item: string, situacao: 'feito' | 'na' | '', motivo = '') => pedir('marcar', { ...daLinha(l), item, situacao, motivo });
+export const marcarItem = (l: LinhaProducao, item: string, situacao: 'feito' | 'na' | '', motivo = '', documento = '') =>
+  pedir('marcar', { ...daLinha(l), item, situacao, motivo, documento });
 export const concluirEtapa = (l: LinhaProducao, data: string) => pedir('concluir', { ...daLinha(l), data });
 export const voltarEtapa = (l: LinhaProducao, para: NumeroEtapa, motivo: string) => pedir('voltar', { ...daLinha(l), para, motivo });
 export const pularEtapa = (l: LinhaProducao, motivo: string) => pedir('pular', { ...daLinha(l), motivo });

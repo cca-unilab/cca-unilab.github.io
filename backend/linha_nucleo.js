@@ -191,6 +191,13 @@ function aplicarStatusDaLinha(ctx, l) {
   });
 }
 
+/** O documento (número) está na última leitura do SEI, feita com o link que vale hoje? */
+function documentoLido(ctx, contratacao, numero) {
+  const sei = acharLinhaPor(ctx, 'sei', contratacao);
+  const leitura = acharLinhaPor(ctx, 'sei_leituras', contratacao);
+  return !!sei && !!leitura && leitura.link === sei.link && leitura.docs.some(function (d) { return d.numero === numero; });
+}
+
 /** Muda a etapa, grava o histórico e ajusta o Status. */
 function mudarEtapaLinha(ctx, l, para, tipo, dia, mudancas, historico) {
   const novo = copiaDaLinha(ctx, l, copiaComLinha({ etapa: para, desde: dia, aguardando_limite: false }, mudancas));
@@ -273,11 +280,14 @@ const OPERACOES_LINHA = {
     }
     const itens = copiaComLinha(l.itens || {}, {});
     const antes = itens[item.chave] ? itens[item.chave].situacao : '';
-    if (req.situacao) itens[item.chave] = { situacao: req.situacao, em: ctx.hoje, por: ctx.usuario, motivo: motivo };
+    // Documento do SEI (opcional): só um que o servidor leu na lista do processo ("Conferir no SEI")
+    const documento = req.situacao === 'feito' ? textoLinha(req.documento) : '';
+    if (documento && !documentoLido(ctx, l.contratacao, documento)) return erroLinha('Este documento não está na última leitura do SEI. Confira de novo no SEI.');
+    if (req.situacao) itens[item.chave] = { situacao: req.situacao, em: ctx.hoje, por: ctx.usuario, motivo: motivo, documento: documento };
     else delete itens[item.chave];
     const novo = copiaDaLinha(ctx, l, { itens: itens });
     ctx.banco.gravar('linhas', novo);
-    registrarHistoricoLinha(ctx, l, 'item', { etapa_de: l.etapa, etapa_para: l.etapa, item: item.chave, de: antes, para: req.situacao, motivo: motivo });
+    registrarHistoricoLinha(ctx, l, 'item', { etapa_de: l.etapa, etapa_para: l.etapa, item: item.chave, de: antes, para: req.situacao, motivo: motivo || (documento ? 'SEI nº ' + documento : '') });
     return { ok: true, linha: novo };
   },
 

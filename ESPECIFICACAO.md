@@ -706,7 +706,26 @@ uma camada adicional de proteção).
   O aparelho não consegue gravar um resultado de teste: só o servidor grava. Trocar o link apaga o teste anterior.
 - Arquivos: `backend/sei_nucleo.js` (regras, com testes em `app/src/sync/sei.test.ts`), `backend/sei.js`
   (teste no servidor), `app/src/dominio/sei.ts`, `app/src/ui/acoes/sei.ts`, `app/src/ui/paineis/BlocoSei.tsx`.
-- Fora deste passo: consulta automática diária (depende da TI) e leitura das listas para sugerir a fase.
+- Fora deste passo: consulta automática diária (depende da TI).
+
+**Construído em 28/11/2026 (passo 2, modo de teste) — "Conferir no SEI" na Linha de produção:**
+- No painel do processo, o botão **Conferir no SEI** faz o servidor ler a **lista de documentos** do link gravado na ficha.
+  Quem usa: quem cola e testa o link. Se o número do processo não bater com o da ficha, nada é guardado.
+- Mostra a **etapa sugerida** e, em cada item da lista do obrigatório, os documentos que parecem ser ele (até 3, o mais
+  recente primeiro) com **número, data, unidade e link** para conferência. **"É este"** marca o item e guarda o número do documento.
+- **Só sugere**: nunca marca item, muda etapa ou Status sozinho. Na entrada na linha, sugere também o caminho (tipo do processo).
+- Regras (5.6): antes/depois do primeiro parecer ou atestado separa a 1ª versão dos Ajustes finais; a etapa sugerida é a
+  mais adiantada com documento, ou a seguinte se todos os itens dela com pista têm documento; **nunca sugere a conclusão**. Portaria, Aprovação
+  Motivada, TR final, publicação, sessão, homologação e contrato/ata/extrato trazem o aviso "Confira antes". Não são
+  pistas: "Mapa" da DAPC (é o de preços), solicitação de dotação, Decisão da Autoridade, Despacho (AGU), parecer referencial.
+- **Guarda só** (aba **SEI_Leituras**, uma linha por demanda, só o servidor grava): data, quem leu, tipo do processo,
+  quantidade de documentos e, dos reconhecidos, a pista, o número, a data, a unidade e o link. **Nunca** o texto da página, os
+  andamentos ou os documentos não reconhecidos (LGPD). Documentos sem link (restritos) não aparecem. Trocar o link invalida a leitura.
+- As regras foram calibradas com a lista real de **um** processo (007674/2026-69, 99 documentos) e as anotações de 5.6;
+  falta conferir com dispensas, inexigibilidades e atas.
+- Arquivos: `backend/sei_nucleo.js` (`lerDocumentosSei`, `pistaDoDocumentoSei`, `leituraSei`), `backend/sei.js` (`conferirSei`,
+  `abrirLinkSei`), `backend/linha_nucleo.js` (`documentoLido`), `app/src/dominio/pistas.ts`, `app/src/ui/acoes/sei.ts` (`conferirSei`),
+  `app/src/ui/paineis/BlocoConferirSei.tsx`. Testes: `app/src/sync/pistas.test.ts`.
 
 **A verificar antes de construir:**
 - Se o link **expira** (abrir o mesmo link nos próximos dias). Se expirar, o sistema avisa "renove o link".
@@ -718,8 +737,8 @@ uma camada adicional de proteção).
   a lista traz, de cada documento, número, **tipo**, data, unidade e **link próprio** (99 de 99); dois acessos seguidos
   deram os **mesmos** links, e os 5 abertos como amostra funcionaram (texto ou PDF). A página traz também o **tipo do
   processo** ("Licitação: Pregão Eletrônico"), que pode sugerir o caminho. Pedido da equipe: o sistema **sugerir a etapa**,
-  **citar o documento** e dar o **link para conferência** — viável, sempre como sugestão (5.6). Falta verificar: se os links
-  dos documentos continuam iguais nos próximos dias e se abrem a partir do servidor do Google.
+  **citar o documento** e dar o **link para conferência** — viável, sempre como sugestão (5.6). Falta verificar se os links
+  dos documentos continuam iguais nos próximos dias (28/11, 18h12 e 18h51: iguais). Quem abre o documento é a própria pessoa.
 - **Combinar com a TI**: consulta automática leve (1 vez por dia por processo). Perguntar se os **webservices
   oficiais do SEI** podem ser liberados para o sistema — seria o caminho mais estável.
 - Mudanças no layout da página (atualização do SEI) exigem ajuste na leitura; o sistema deve perceber e avisar.
