@@ -189,36 +189,39 @@ Todas as demais pessoas entram como **visitantes**.
 
 ## 5. A linha de produção ✅
 
-_Decidida em 28/11/2026, a partir de quatro processos reais do SEI (pregão 23282.007674/2026-69, pregão SRP
-23282.006795/2025-11, dispensa com contrato 23282.004898/2026-19 e inexigibilidade de capacitação
-23282.009890/2026-49) e da Portaria Normativa 811/Reitoria/2026._
+_Decidida em 28/11/2026 e **corrigida no mesmo dia** depois da leitura de 36 processos do SEI (37 demandas com link:
+todas as concluídas, a cancelada e 10 em andamento) e da Portaria Normativa 811/Reitoria/2026. As listas de
+documentos e andamentos foram lidas por inteiro; dos documentos, foram abertos só os de decisão. Pontos em aberto: 5.10._
 
 ### 5.1 Etapas
 A linha vai **da demanda até a contratação concluída**. O que vem depois (aditivos, apostilamentos,
 prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9).
 
-| # | Etapa | Quem faz | Entra quando | Sai quando (o que é obrigatório para passar) |
-|---|---|---|---|---|
-| 1 | **Abertura** | CCA (+ unidade demandante) | A CCA envia o **ofício** e o **DFD** à unidade, conforme o calendário e a ordem de prioridade | **Portaria da equipe de planejamento** publicada (PROADI) |
-| 2 | **Planejamento** | DAPC + unidade demandante (equipe de planejamento) | Portaria da equipe publicada | ETP, mapa de riscos, pesquisa de preços, dotação orçamentária, TR e **lista de verificação** (DAPC) prontos + **autorização do ETP/TR** (unidade) + **aprovação da autoridade competente** |
-| 3 | **Preparação** | DILIC/SAD + DCCA | Planejamento aprovado | Licitação: **minuta do edital** (SAD) e, se houver contrato ou ata, **minuta do contrato / da ata** (DCCA). Contratação direta: só a minuta do contrato, se houver contrato. **Se houver contrato, a minuta vem antes da Análise Jurídica.** |
-| 4 | **Análise Jurídica** | CCA (com base no parecer referencial da AGU) **ou** AGU (parecer) | Minutas prontas | Análise da CCA ou parecer da AGU + **ajustes** feitos. Há casos em que a análise jurídica é dispensável — serão tratados depois. |
-| 5 | **Seleção do fornecedor** | DILIC/SAD | Processo pronto para a seleção | Licitação: edital publicado → sessão → resultado → **homologação** (decisão da autoridade), com o **valor homologado**. Contratação direta: substituída pelo **Ato** de autorização (CCA). |
-| 6 | **Empenho** | Área de orçamento (DCONFE, fora da CCA) | Homologação ou Ato | **Nota de empenho** emitida. Não ocorre aqui no registro de preços (o empenho vem nas contratações futuras). |
-| 7 | **Formalização** | DCCA | Homologação/Ato (e empenho, quando houver) | **Contrato** ou **Ata de Registro de Preços** assinados e publicados (PNCP/DOU) e enviados ao gestor/fiscal; ou, **só com empenho**, extrato publicado. |
-| — | **Concluída** | — | Fim da formalização | — |
+| # | Etapa | Quem faz | Sai quando (o que é obrigatório para passar) |
+|---|---|---|---|
+| 1 | **Abertura** | CCA (+ unidade demandante) | **Portaria da equipe de planejamento** publicada. Começa com o **ofício** e o **DFD** da CCA, conforme o calendário e a prioridade; a capacitação começa com o DFD da unidade |
+| 2 | **Planejamento** | DAPC + unidade demandante (equipe de planejamento) | **1ª versão completa**: ETP, mapa de riscos, pesquisa de preços, dotação, TR e lista de verificação (DAPC) + **autorização do ETP/TR** + **autorização da contratação** (PROADI ou Reitoria) |
+| 3 | **Preparação** | DILIC/SAD + DCCA | Minuta do **edital ou aviso** (SAD), quando há disputa, e minuta do **contrato/ata** (DCCA), quando houver. **A minuta do contrato vem antes da Análise Jurídica** |
+| 4 | **Análise Jurídica** | CCA (parecer referencial: **Atestado de Conformidade**) ou AGU (parecer) | Parecer ou atestado emitido, quando exigidos |
+| 5 | **Ajustes finais** | CCA, unidade/equipe, DCCA | Começa com a **manifestação da CCA** (Análise ou Manifestação Técnica) dizendo o que ajustar; termina com o **TR final** (sem marcações) e, se preciso, as **minutas revistas** (DCCA). **Aqui o planejamento se encerra** |
+| 6 | **Seleção do fornecedor** | DILIC/SAD | **Com disputa** (licitação e dispensa eletrônica): edital/aviso publicado → sessão → **homologação com item vencedor**, com o valor homologado. **Sem disputa**: autorização publicada no PNCP |
+| 7 | **Empenho** | Orçamento (DCONFE, fora da CCA) | **Nota de empenho** emitida, ou situação **"aguardando limite orçamentário"**. Na ata de registro de preços, o empenho vem só nas contratações futuras |
+| 8 | **Formalização** | DCCA | **Contrato** ou **ata** assinados, ou, só com empenho, **extrato publicado** |
+| — | **Concluída** | — | Só com contrato, ata ou empenho (neste caso, com o **extrato publicado**). **Homologação não conclui** |
+
+- Se for preciso, novas etapas ou fases podem ser criadas (decidido em 28/11/2026).
+- Conferência (19 processos com parecer antes da publicação): em todos houve manifestação da CCA depois do parecer;
+  em 11 aparece TR novo na lista; nos 11 pregões e na concorrência a DCCA refez as minutas.
 
 ### 5.2 Caminhos
-- **Licitação com contrato**: 1 → 2 → 3 → 4 → 5 → 6 → 7.
-- **Licitação com registro de preços**: 1 → 2 → 3 → 4 → 5 → 7 (Ata). **Termina com a Ata assinada**, gere ela
-  contratos ou não (a unidade pede depois as contratações, conforme o orçamento — Portaria 811, art. 18, II).
-- **Contratação direta com contrato** (dispensa, inexigibilidade): 1 → 2 → 3 → 4 → Ato → 6 → 7.
-- **Só com empenho** (ex.: capacitação, entrega imediata sem obrigações futuras — Lei 14.133, art. 95):
-  1 → 2 → 4 → Ato → 6 → publicação pela DCCA. **Termina na publicação**; a DCCA não acompanha depois.
-  - Capacitação pode seguir fluxo diferente na abertura (sem ofício da CCA) — detalhar se necessário.
-- O CheckList atual ("Haverá contrato?") pode indicar o caminho desde o planejamento.
-- Ainda não tratados: participação em **IRP de outros órgãos** (Portaria 811, arts. 11 a 13 — a unidade
-  acompanha no órgão gerenciador) e os casos de dispensa da análise jurídica.
+- **Licitação com contrato**: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8.
+- **Registro de preços**: 1 → 2 → 3 → 4 → 5 → 6 → 8 (Ata). **Termina com a Ata assinada**, gere ela contratos ou não
+  (Portaria 811, art. 18, II).
+- **Dispensa eletrônica por valor**: 1 → 2 → 3 (aviso) → 6 → 7 → 8. Nos 5 casos lidos não aparece parecer da AGU.
+- **Contratação direta sem disputa com contrato**: 1 → 2 → 3 → 4 → 5 → 6 (publicação) → 7 → 8.
+- **Só com empenho** (ex.: capacitação, entrega imediata sem obrigações futuras — Lei 14.133, art. 95): sem minuta de
+  contrato; **conclui só com o extrato publicado** pela DCCA (decidido em 28/11/2026). A DCCA não acompanha depois.
+- O CheckList ("Haverá contrato?") pode indicar o caminho desde o planejamento.
 
 ### 5.3 Etapas e Status
 O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **etapa** é o detalhe dentro dele.
@@ -227,24 +230,27 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 |---|---|
 | 0 – Sem processo | Demanda no PNCP, ainda sem processo no SEI |
 | 1 – Em planejamento | Abertura · Planejamento |
-| 2 – Preparação | Preparação · Análise Jurídica |
-| 3 – Seleção de fornecedor | Seleção (ou Ato) · Empenho · Formalização |
-| 4 – Concluído | Contratação concluída (contrato/ata assinados e publicados, ou empenho emitido e publicado) |
+| 2 – Preparação | Preparação · Análise Jurídica · Ajustes finais |
+| 3 – Seleção de fornecedor | Seleção · Empenho · Formalização |
+| 4 – Concluído | Contrato ou ata assinados, ou, só com empenho, extrato publicado |
 | 5 – Suspenso · 6 – Cancelado | Podem ocorrer em qualquer etapa; o sistema guarda a etapa em que o processo estava |
 
-- **Processo devolvido pela unidade demandante** (Portaria 811, art. 7º, §§ 3º e 4º): a demanda **volta ao
-  Status 0** — o coordenador não registra o processo ou, se já registrou, **apaga o número do processo** e
-  aguarda o novo. Não é Cancelado.
+- **Processo devolvido pela unidade demandante** (Portaria 811, art. 7º, §§ 3º e 4º): a demanda **volta ao Status 0** —
+  o coordenador não registra o processo ou **apaga o número** e aguarda o novo.
+- **Exclusão do PCA** (caso 64/2026): a CCA pede, a PROPLAN concorda, a **Reitoria autoriza** e a PROADI manda atualizar
+  o PGC → Cancelado depois da autorização.
+- **Depois de concluída**, o movimento no mesmo processo (contratos da ata, aditivos) **não muda a etapa**.
 
 ### 5.4 Passagens
 - Cada etapa tem a **lista do que é obrigatório para passar** (coluna "Sai quando" de 5.1).
-- **Quem entrega** marca a etapa como concluída; a etapa seguinte aparece na tela **Início** de **quem recebe**
+- **Quem entrega** marca a etapa como concluída; a seguinte aparece na tela **Início** de **quem recebe**
   ("chegando para você").
 - Pelo princípio da linha de produção, cada área marca só a sua etapa; a **Coordenação** pode marcar qualquer uma.
 - Mudar a etapa ajusta o Status automaticamente (tabela de 5.3).
+- O processo pode estar em **várias unidades ao mesmo tempo**: "onde está agora" pode ter mais de uma resposta.
 
 ### 5.5 Prazos (Portaria 811)
-Em **dias úteis** (descontando feriados), salvo o limite de 90 dias:
+Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 
 | Etapa | Ato | Prazo |
 |---|---|---|
@@ -254,42 +260,44 @@ Em **dias úteis** (descontando feriados), salvo o limite de 90 dias:
 | | Documentos complementares — projeto básico, cronograma etc. (§ 4º) | 5 |
 | | Intenção de Registro de Preços — IRP (§ 5º) | 15 |
 | Preparação | Minuta do edital · do contrato · da ata (§§ 6º a 8º) | 5 cada |
-| Análise Jurídica | Ajustes decorrentes do parecer (§ 9º) | 5 |
+| Ajustes finais | Ajustes decorrentes do parecer (§ 9º) | 5 |
 | Qualquer etapa | Autorizações, despachos, manifestações técnicas (§ 10) | 5 |
-| **Instrução inteira** | Da portaria da equipe até o processo pronto para a seleção (art. 9º) | **até 90 dias corridos** |
+| **Instrução** | Da **portaria da equipe** em diante (art. 9º) | 90 dias corridos, **só informativo** |
 | Seleção | Agente de contratação orienta a equipe técnica antes do certame (art. 15; não vale para contratação direta sem disputa) | 3 dias úteis antes |
 
+- **90 dias** (decidido em 28/11/2026): contam da portaria da equipe, mas sem rigor neste primeiro ano de aplicação; o
+  atraso **não vai para Pontos de atenção**. Os ofícios de abertura da CCA dizem "a partir desta data" (a do ofício).
 - **Seleção** e **Formalização** não têm prazo na Portaria: por enquanto, **sem prazo**.
-- **Prorrogação** (art. 9º): os prazos podem ser dilatados e a CCA autoriza prorrogações com frequência.
-  - A **Coordenação** pode prorrogar qualquer prazo, **inclusive o de 90 dias**, informando a nova data e a
-    **justificativa**.
-  - Cada prorrogação fica no **histórico** do processo: quem, quando, de quanto para quanto e por quê.
-- **Alertas**: cada prazo aparece como **no prazo**, **vencendo** (faltam 3 dias úteis) ou **atrasado**.
-  Atrasado vai para **Pontos de atenção** até ser justificado ou prorrogado.
+- **Prorrogação** (art. 9º): a **Coordenação** pode prorrogar qualquer prazo, inclusive o de 90 dias, informando a nova
+  data e a **justificativa**; cada prorrogação fica no **histórico** (quem, quando, de quanto para quanto e por quê).
+- **Alertas** (exceto os 90 dias): **no prazo**, **vencendo** (faltam 3 dias úteis) ou **atrasado**. Atrasado vai para
+  **Pontos de atenção** até ser justificado ou prorrogado.
 - **Limite de 4 processos** (art. 10): servidor da CCA em equipe de planejamento atua em no máximo 4 processos ao
   mesmo tempo; o sistema **avisa** quando alguém passar do limite (a distribuição é do gestor da CCA).
 
 ### 5.6 Como o sistema sabe a etapa
-1. **Agora (sem integração com o SEI)**: **registro manual** pela área responsável ou pela Coordenação (5.4).
-2. **Com o SEI integrado** (seção 7): o sistema **sugere** a etapa pelos **tipos de documento** da lista de
-   protocolos; alguém da área **confirma com um toque**. A sugestão **nunca muda a etapa sozinha**.
-   - Marcos observados: Ofício e DFD (abertura); Portaria da equipe; ETP, Mapa de Riscos, Termo de
-     Responsabilidade sobre Pesquisa de Preço, Indicação de dotação, Termo de Referência, Lista de Verificação
-     (planejamento); Minuta de Edital, Minuta de Contrato/Ata (preparação); Parecer e Despacho AGU, Análise da
-     CCA (análise jurídica); Edital publicado, Relatório, Aviso, Decisão da Autoridade Competente (seleção);
-     Ato da CCA (contratação direta); Nota de empenho (DCONFE); Contrato, Ata, Publicação PNCP/DOU (formalização).
-   - ⚠️ **"Aprovação Motivada da Autoridade Competente" não marca sozinha o fim do planejamento**: pode aparecer
-     mais de uma vez no mesmo processo (na dispensa 23282.004898/2026-19 aparece duas vezes no termo aditivo).
-     Confirmar o significado com mais processos antes de usar; só valeria a ocorrência logo após o TR.
-   - Tipos de documento repetidos (TR e mapa de riscos em várias versões, várias listas de verificação) indicam
-     revisões, não mudança de etapa.
-3. **O PNCP confirma o fim**: itens homologados confirmam a Seleção; contrato, ata ou empenho publicados confirmam
-   a Conclusão. **Divergência** entre PNCP e ficha vira **ponto de atenção**.
-- **Processos relacionados**: ficam só os campos atuais **Processo de origem** e **Processo de contratação**
-  (não há necessidade de outros processos).
-- **Dados pessoais**: documentos restritos aparecem na pesquisa pública só com número e tipo ("Acesso Restrito —
-  Informação Pessoal") e não são exibidos. A lista de andamentos pode trazer **nome e e-mail de fornecedor**
-  (assinatura externa): o sistema guarda só **data, unidade e tipo** do andamento, nunca o texto livre.
+1. **Agora**: **registro manual** pela área responsável ou pela Coordenação (5.4).
+2. **Com o SEI integrado** (seção 7): o sistema **sugere** a etapa; alguém da área **confirma com um toque**. A sugestão
+   **nunca muda a etapa sozinha**.
+   - Pistas: Ofício e DFD (abertura); Portaria da equipe; ETP, Pesquisa de Preço, TR, Lista de Verificação
+     (planejamento); Minuta de Edital/Contrato/Ata (preparação); Parecer/Despacho AGU, Atestado de Conformidade
+     (análise jurídica); Análise ou Manifestação Técnica da CCA **após o parecer** (ajustes finais); Edital ou Aviso,
+     publicações (seleção); Nota de empenho; Contrato e Ata assinados (formalização).
+   - ⚠️ **"Aprovação Motivada da Autoridade Competente" não marca etapa sozinha.** Nas 50 lidas antes da 69/2026: 31
+     autorizam a contratação, 1 a de um fornecedor, 7 um contrato de ata, 2 o empenho como contrato e 9 tratam de
+     gestão de contrato ou recurso. Só o texto distingue. A autorização também vem em "Despacho Reitoria".
+   - ⚠️ **"Decisão da Autoridade Competente" não é homologação** (trata de recursos, divergências, retorno de fase).
+   - ⚠️ **Termo de Homologação** (PROADI) não prova que houve vencedor: no 54/2026 foi emitido também para um pregão
+     prejudicado por falha do Compras.gov, refeito no mesmo processo. Nem sempre aparece na lista pública.
+   - ⚠️ **"Ato" da CCA** é a página do PNCP ("Ato que autoriza a Contratação Direta"): comprova a publicação; quem
+     autoriza é a PROADI ou a Reitoria.
+   - Documentos repetidos (TR, minutas) podem ser revisão **ou** ajuste pós-parecer.
+   - A lista pública pode estar **incompleta** (documentos citados que não aparecem).
+3. **O PNCP confirma o fim**: a situação **item a item** confirma a Seleção (homologado, fracassado, deserto); contrato,
+   ata ou empenho publicados confirmam a Conclusão. **Divergência** entre PNCP e ficha vira **ponto de atenção**.
+- **Processos relacionados**: só os campos atuais **Processo de origem** e **Processo de contratação**.
+- **Dados pessoais**: documentos restritos aparecem só com número e tipo e não são exibidos. A lista de andamentos pode
+  trazer **nome e e-mail de fornecedor**: o sistema guarda só **data, unidade e tipo**, nunca o texto livre.
 
 ### 5.7 Telas "Demandas" e "Linha de produção"
 As duas continuam, com papéis diferentes (resolve a dúvida da seção 6):
@@ -300,19 +308,35 @@ As duas continuam, com papéis diferentes (resolve a dúvida da seção 6):
 ### 5.8 Telas que estas definições destravam
 | Grupo | Tela | O que faz |
 |---|---|---|
-| DILIC / SAD | **Licitações** | Fila da área: processos chegando (planejamento aprovado), em preparação e em seleção, com os prazos |
-| DILIC / SAD | **Editais e avisos** | Minutas de edital e avisos de dispensa (prazo de 5 dias úteis); marcar publicação |
-| DILIC / SAD | **Resultados** | Homologação e valor homologado; situação dos itens no PNCP (homologado, fracassado, deserto) |
-| DCCA | **Formalização** | Minutas de contrato/ata na Preparação (5 dias úteis) e, depois da homologação ou do Ato, contratos, atas e extratos de empenho a assinar e publicar |
-| DCCA | **Vigências** | Fora da linha da demanda: contratos e atas vigentes, aditivos e apostilamentos (ver 5.9) |
+| DILIC / SAD | **Licitações** | Fila da área: processos chegando, em preparação e em seleção, com os prazos |
+| DILIC / SAD | **Editais e avisos** | Minutas de edital e avisos de dispensa (5 dias úteis); marcar publicação |
+| DILIC / SAD | **Resultados** | Homologação e valor homologado; situação dos itens no PNCP. **Depende da bifurcação (5.10)** |
+| DCCA | **Formalização** | Minutas de contrato/ata na Preparação e nos Ajustes finais; depois, contratos, atas e extratos de empenho |
+| DCCA | **Vigências** | Fora da linha da demanda (ver 5.9) |
 | Acompanhamento | **Linha de produção** | Colunas por etapa (5.7) |
-| CCA | **Prazos** | Prazos de cada processo, prorrogações com justificativa, limite de 4 processos por servidor |
-| Acompanhamento | **Pontos de atenção** | Prazos atrasados, divergência PNCP × ficha, limite de 4 processos ultrapassado |
+| CCA | **Prazos** | Prazos, prorrogações com justificativa, limite de 4 processos por servidor |
+| Acompanhamento | **Pontos de atenção** | Prazos atrasados (exceto os 90 dias), divergência PNCP × ficha, limite de 4 processos |
 | — | **Início** | "Chegando para você" e prazos vencendo da área |
 
 ### 5.9 Depois da conclusão (DCCA)
-Aditivos, apostilamentos, prorrogações e repactuações (podem ocorrer no mesmo processo, como na dispensa de
-exemplo) interessam à DCCA e serão definidos com ela, à parte da linha da demanda.
+Aditivos, apostilamentos, prorrogações e repactuações (podem ocorrer no mesmo processo) interessam à DCCA e serão
+definidos com ela, à parte da linha da demanda.
+
+### 5.10 Pontos em aberto
+- **Bifurcação por itens fracassados** (informado pelo usuário em 28/11/2026; **ajustar junto com as ações da DILIC**):
+  licitações podem fracassar total ou parcialmente. Há duas possibilidades: (a) novo processo, aproveitando todos os
+  artefatos do original; (b) continuar no **mesmo processo** — a gestão tem escolhido a segunda. O sistema precisa
+  aceitar que, na mesma demanda, uns itens sejam homologados e outros sigam para novo pregão. Casos lidos: 28/2026
+  (a PROADI pediu a retomada dos fracassados; a CCA considerou inviável em 2026 e orientou alternativas, como buscar
+  ata vigente) e 42/2026 (a CCA admitiu levar os remanescentes a uma demanda do PCA 2027).
+  - **Opinião do usuário (a verificar com a chefia e discutir com a gestão)**: criar uma **nova linha com a mesma
+    demanda**, só com os itens fracassados (como se fosse um novo processo), e **concluir** a demanda com os itens
+    já homologados. Nada decidido.
+  - **De onde recomeçam os fracassados** (novo edital, propostas ainda dentro da validade, atualização da pesquisa
+    de preços): depende da gestão superior, a verificar com calma.
+- **Novo certame no mesmo processo** por outro motivo (54/2026, falha do Compras.gov).
+- **Troca de modalidade** no caminho (40/2026: pregão → inexigibilidade).
+- **Casos sem análise jurídica** e **participação em IRP de outros órgãos** (Portaria 811, arts. 11 a 13).
 
 ### Regras já registradas
 - **Contratação formalizada por nota de empenho** (26/11/2026): nem toda contratação gera um contrato.
@@ -638,6 +662,6 @@ uma camada adicional de proteção).
 4. **Chat com as unidades** (possibilidade remota).
 5. **Teste de viabilidade** do backend na conta da Unilab (na primeira interface mínima).
 6. ~~**Contratações só com empenho**~~ — decidido em 28/11/2026: terminam na publicação (seção 5.2).
-7. **"Aprovação Motivada da Autoridade Competente"**: confirmar com mais processos o significado e se pode
-   marcar o fim do planejamento (seção 5.6).
-8. **Casos de dispensa da análise jurídica** e **participação em IRP de outros órgãos** (seção 5.2).
+7. ~~**"Aprovação Motivada da Autoridade Competente"**~~ — resolvido em 28/11/2026: não marca etapa sozinha (seção 5.6).
+8. **Casos de dispensa da análise jurídica** e **participação em IRP de outros órgãos** (seção 5.10).
+9. **Itens fracassados, novo certame e troca de modalidade no mesmo processo** (seção 5.10) — com a DILIC.
