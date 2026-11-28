@@ -609,7 +609,8 @@ uma camada adicional de proteção).
 - Se o link **expira** (abrir o mesmo link nos próximos dias). Se expirar, o sistema avisa "renove o link".
   Acompanhamento: 27/11 e 28/11/2026 o link do processo 23282.007674/2026-69 continuou abrindo.
 - Se o SEI aceita acessos vindos do **servidor do Google** (Apps Script) com a nova camada de segurança.
-  _Resultado: pendente do primeiro "Testar link" no app publicado._
+  _Resultado (28/11/2026): **aceita.** O "Testar link" no app publicado, com o processo 23282.007674/2026-69,
+  deu "Abriu" — o servidor do Google conseguiu abrir a página da pesquisa pública (teste feito pelo usuário)._
 - **Combinar com a TI**: consulta automática leve (1 vez por dia por processo). Perguntar se os **webservices
   oficiais do SEI** podem ser liberados para o sistema — seria o caminho mais estável.
 - Mudanças no layout da página (atualização do SEI) exigem ajuste na leitura; o sistema deve perceber e avisar.
