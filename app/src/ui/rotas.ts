@@ -93,7 +93,7 @@ export const GRUPOS: GrupoMenu[] = [
     id: 'dapc', rotulo: 'DAPC', Icone: IconePrancheta,
     itens: [
       { tela: 'dapc-acompanhamento', rotulo: 'Acompanhamento', Icone: IconePrancheta, origem: 'atual',
-        descricao: 'Evolução e observações de cada processo junto às unidades demandantes, e o valor de pesquisa.' },
+        descricao: 'Os processos em planejamento, por integrante: documentos, observações, valor de pesquisa e o que falta (os mesmos registros da Linha de produção).' },
       { tela: 'dapc-checklist', rotulo: 'CheckList', Icone: IconeTarefas, origem: 'atual',
         descricao: 'Lista de verificação pós-planejamento, que gera o PDF para o SEI.' },
       { tela: 'dapc-relatorios', rotulo: 'Relatórios', Icone: IconeDocumento, origem: 'atual',

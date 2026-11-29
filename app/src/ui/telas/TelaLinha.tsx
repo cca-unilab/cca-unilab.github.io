@@ -183,7 +183,7 @@ function CartaoProcesso({ c, hoje, feriados, prazo, atual, aoAbrir }: {
   aoAbrir: () => void;
 }) {
   const { contratacao, ficha } = c.demanda;
-  const itens = itensDaLinha(c.linha);
+  const itens = itensDaLinha(c.linha).filter((i) => !i.opcional);
   const feitos = itens.filter((i) => i.marca).length;
   const faltam = areasQueFaltam(c.linha);
   const dias = diasNaEtapa(c.linha, hoje);

@@ -14,7 +14,7 @@ const ETAPAS_LINHA = {
   2: { rotulo: 'Planejamento', areas: ['DAPC'], status: '1 - Em planejamento' },
   3: { rotulo: 'Preparação', areas: ['DILIC', 'SAD', 'DCCA'], status: '2 - Preparação' },
   4: { rotulo: 'Análise Jurídica', areas: ['CCA'], status: '2 - Preparação' },
-  5: { rotulo: 'Ajustes finais', areas: ['CCA', 'DCCA'], status: '2 - Preparação' },
+  5: { rotulo: 'Ajustes finais', areas: ['CCA', 'DAPC', 'DCCA'], status: '2 - Preparação' },
   6: { rotulo: 'Seleção do fornecedor', areas: DILIC_SAD, status: '3 - Seleção de fornecedor' },
   7: { rotulo: 'Empenho', areas: ['DCCA'], status: '3 - Seleção de fornecedor' },
   8: { rotulo: 'Formalização', areas: ['DCCA'], status: '3 - Seleção de fornecedor' },
@@ -43,16 +43,24 @@ const FECHO_LINHA = {
 /**
  * A lista do obrigatório de uma etapa, conforme o caminho (coluna "Sai quando" de 5.1).
  * essencial: não aceita "não se aplica" (sem ele a etapa não termina; a Coordenação pode pular a etapa).
+ * opcional: não faz falta para concluir. dispensavel: "não se aplica" sem motivo obrigatório (Análise dispensada).
+ * tambem: outras áreas que podem marcar, sem serem as responsáveis.
  */
 function itensDaEtapa(caminho, etapa) {
   const c = CAMINHOS_LINHA[caminho];
   if (!c) return [];
-  const item = function (chave, rotulo, areas, essencial) {
-    return { chave: chave, rotulo: rotulo, areas: areas, essencial: !!essencial };
+  const item = function (chave, rotulo, areas, essencial, extras) {
+    return copiaComLinha({ chave: chave, rotulo: rotulo, areas: areas, essencial: !!essencial }, extras || {});
   };
+  // O TR final encerra o planejamento em qualquer caminho: sem Ajustes finais, é do Planejamento (29/11/2026)
+  const trFinal = item('tr_final', 'TR final (sem marcações)', ['DAPC'], true);
+  const temAjustes = c.etapas.indexOf(5) !== -1;
   switch (etapa) {
     case 1:
-      return [item('portaria', 'Portaria da equipe de planejamento publicada', ['CCA'], true)];
+      return [
+        item('dfd', 'DFD', ['CCA'], false, { opcional: true, tambem: ['DAPC'] }),
+        item('portaria', 'Portaria da equipe de planejamento publicada', ['CCA'], true, { tambem: ['DAPC'] }),
+      ];
     case 2:
       return [
         item('etp', 'ETP', ['DAPC']),
@@ -60,12 +68,14 @@ function itensDaEtapa(caminho, etapa) {
         item('mapa', 'Mapa de riscos', ['DAPC']),
         item('pesquisa', 'Pesquisa de preços', ['DAPC']),
         item('dotacao', 'Dotação orçamentária', ['DAPC']),
-        item('tr', 'TR', ['DAPC']),
+        item('tr', 'TR minuta (com as marcações da AGU)', ['DAPC']),
+        item('analise', 'Análise da instrução', ['DAPC'], false, { dispensavel: true }),
+      ].concat(temAjustes || caminho === 'a_definir' ? [] : [trFinal], [
         item('lista', 'Lista de verificação', ['DAPC']),
         item('autoriza_etp_tr', 'Autorização do ETP/TR', ['DAPC']),
         item('autoriza_contratacao', 'Autorização da contratação (PROADI ou Reitoria)', ['DAPC']),
         // Registro de preços não tem dotação orçamentária (29/11/2026)
-      ].filter(function (i) { return i.chave !== 'dotacao' || caminho !== 'srp'; });
+      ]).filter(function (i) { return i.chave !== 'dotacao' || caminho !== 'srp'; });
     case 3:
       return (c.disputa ? [item('minuta_edital', 'Minuta do edital ou aviso', DILIC_SAD)] : []).concat([
         item('minuta_contrato', caminho === 'srp' ? 'Minuta da ata' : 'Minuta do contrato', ['DCCA']),
@@ -75,7 +85,7 @@ function itensDaEtapa(caminho, etapa) {
     case 5:
       return [
         item('manifestacao', 'Manifestação da CCA sobre os ajustes', ['CCA']),
-        item('tr_final', 'TR final (sem marcações)', ['CCA']),
+        trFinal,
         item('minutas_revistas', 'Minutas revistas', ['DCCA']),
       ];
     case 6:
@@ -119,11 +129,14 @@ function regraDoItemSei(chave, caminho) {
     case 'mapa':
     case 'pesquisa':
     case 'dotacao':
-    case 'lista':
     case 'autoriza_etp_tr':
     case 'tr':
     case 'minuta_edital':
       return { pistas: [chave], quando: 'antes', duvida: false };
+    case 'lista': // há várias listas de verificação: só uma pessoa sabe qual é (29/11/2026)
+      return { pistas: ['lista'], quando: 'antes', duvida: true };
+    case 'dfd':
+      return { pistas: ['dfd'], quando: '', duvida: false };
     case 'minuta_contrato':
       return { pistas: [caminho === 'srp' ? 'minuta_ata' : 'minuta_contrato'], quando: 'antes', duvida: false };
     case 'parecer':
@@ -134,7 +147,7 @@ function regraDoItemSei(chave, caminho) {
     case 'minutas_revistas':
       return { pistas: ['minuta_contrato', 'minuta_ata'], quando: 'depois', duvida: false };
     case 'tr_final':
-      return { pistas: ['tr'], quando: 'depois', duvida: true };
+      return { pistas: ['tr'], quando: 'depois', duvida: true, semPrimeira: true };
     case 'autoriza_contratacao':
       return { pistas: ['autoriza_contratacao'], quando: 'antes', duvida: true };
     case 'portaria':
@@ -154,6 +167,7 @@ function regraDoItemSei(chave, caminho) {
 
 const MIN_MOTIVO_LINHA = 10;
 const MAX_MOTIVO_LINHA = 500;
+const MAX_SINTESE = 120;
 
 /* ---------------- Ficha: o Status segue a etapa ---------------- */
 
@@ -223,6 +237,17 @@ function marcaDoItem(l, item) {
   return item.chave === 'modalidade' && l.caminho !== 'a_definir' ? { situacao: 'feito', em: '', por: '', motivo: '' } : null;
 }
 
+/** Quem pode marcar o item: as áreas dele, as de "tambem" e a Coordenação. */
+function podeMarcarItem(ctx, item) {
+  return atuaNaLinha(ctx, item.areas.concat(item.tambem || []));
+}
+
+/** TR minuta e TR final são sempre documentos diferentes: o número já está no outro? */
+function mesmoDoOutroTr(itens, chave, numero) {
+  const outro = chave === 'tr' ? itens.tr_final : chave === 'tr_final' ? itens.tr : null;
+  return !!(numero && outro && outro.documento === numero);
+}
+
 /** Etapa seguinte no caminho (a Concluída, depois da última). */
 function proximaEtapaLinha(caminho, etapa) {
   const depois = CAMINHOS_LINHA[caminho].etapas.filter(function (e) { return e > etapa; });
@@ -287,10 +312,8 @@ const SO_COORDENACAO_LINHA = ['pular', 'caminho', 'corrigir_data', 'corrigir_eta
 function executarLinha(ctx, req) {
   if (!Object.prototype.hasOwnProperty.call(OPERACOES_LINHA, String(req.op))) return erroLinha('Operação desconhecida.');
   if (!ctx.coordena && !ctx.areas.length) return erroLinha('Você não tem permissão para isso.', 403);
-  if (req.op === 'registrar') return OPERACOES_LINHA.registrar(ctx, req);
-  if (DO_HISTORICO_LINHA.indexOf(req.op) !== -1) {
-    return ctx.coordena ? OPERACOES_LINHA[req.op](ctx, req) : erroLinha('Só a Coordenação altera o histórico.', 403);
-  }
+  // Estas não precisam da linha: cada uma confere quem pede
+  if (req.op === 'registrar' || req.op === 'dados_dapc' || DO_HISTORICO_LINHA.indexOf(req.op) !== -1) return OPERACOES_LINHA[req.op](ctx, req);
   if (SO_COORDENACAO_LINHA.indexOf(req.op) !== -1 && !ctx.coordena) return erroLinha('Só a Coordenação pode fazer isso.', 403);
   const l = acharLinhaPor(ctx, 'linhas', req.id);
   if (!l) return erroLinha('Processo não encontrado na linha de produção.');
@@ -366,7 +389,9 @@ function preencherPeloSei(ctx, contratacao) {
         if (!regra || regra.duvida || itens[i.chave]) return;
         const eventos = historico.filter(function (h) { return h.tipo === 'item' && h.item === i.chave; });
         if (eventos.length && eventos[eventos.length - 1].para === '') return;
-        const docs = docsDaRegraSei(leitura, regra, l.caminho).filter(function (d) { return d.inclusao && d.inclusao > depoisDe; });
+        const docs = docsDaRegraSei(leitura, regra, l.caminho).filter(function (d) {
+          return d.inclusao && d.inclusao > depoisDe && !mesmoDoOutroTr(itens, i.chave, d.numero);
+        });
         if (!docs.length) return;
         const doc = docs.reduce(function (a, b) { return b.inclusao < a.inclusao ? b : a; });
         itens[i.chave] = { situacao: 'feito', em: ctx.hoje, por: ctx.usuario, motivo: '', documento: doc.numero, incluido_em: doc.inclusao, automatico: true };
@@ -396,12 +421,16 @@ function preencherPeloSei(ctx, contratacao) {
   return total;
 }
 
-/** Documentos da leitura que servem ao item. */
+/** Documentos da leitura que servem ao item. Sem análise jurídica, o 1º TR é a minuta: não serve de TR final (semPrimeira). */
 function docsDaRegraSei(leitura, regra, caminho) {
   const temJuridica = caminho === 'a_definir' || CAMINHOS_LINHA[caminho].etapas.indexOf(4) !== -1;
-  return leitura.docs.filter(function (d) {
+  const docs = leitura.docs.filter(function (d) {
     return regra.pistas.indexOf(d.pista) !== -1 && (!regra.quando || !temJuridica || d.depois === (regra.quando === 'depois'));
   });
+  if (!regra.semPrimeira || temJuridica || !docs.length) return docs;
+  const quando = function (d) { return d.inclusao || d.data; };
+  const primeira = docs.reduce(function (a, b) { return quando(b) <= quando(a) ? b : a; });
+  return docs.filter(function (d) { return d !== primeira; });
 }
 
 /**
@@ -411,13 +440,13 @@ function docsDaRegraSei(leitura, regra, caminho) {
 function etapaPelaLeitura(leitura, caminho) {
   const etapas = CAMINHOS_LINHA[caminho].etapas;
   for (let k = etapas.length - 1; k >= 0; k--) {
-    const porItem = itensDaEtapa(caminho, etapas[k]).map(function (i) {
+    const porItem = itensDaEtapa(caminho, etapas[k]).filter(function (i) { return !i.opcional; }).map(function (i) {
       const regra = regraDoItemSei(i.chave, caminho);
       return { chave: i.chave, docs: regra ? docsDaRegraSei(leitura, regra, caminho) : [] };
     });
     const achados = porItem.reduce(function (lista, x) { return lista.concat(x.docs); }, []);
     if (!achados.length) continue;
-    const completa = porItem.every(function (x) { return x.docs.length || x.chave === 'modalidade'; });
+    const completa = porItem.every(function (x) { return x.docs.length || x.chave === 'modalidade' || x.chave === 'analise'; });
     const dia = achados.reduce(function (maior, d) { const data = d.inclusao || d.data; return data > maior ? data : maior; }, '');
     return { etapa: completa && etapas[k] < 8 ? proximaEtapaLinha(caminho, etapas[k]) : etapas[k], dia: dia };
   }
@@ -473,6 +502,11 @@ function registroEditavel(ctx, id) {
   return h && !retirado ? h : null;
 }
 
+/** A Coordenação altera qualquer registro; as demais pessoas, só as próprias observações (os nomes dos usuários não se repetem). */
+function alteraRegistroLinha(ctx, h) {
+  return ctx.coordena || (h.tipo === 'anotacao' && !!ctx.usuario && h.usuario === ctx.usuario);
+}
+
 function guardarEdicaoLinha(ctx, h, acao, dados) {
   ctx.banco.gravar('linha_edicoes', {
     id: ctx.novoId(), contratacao: h.contratacao, historico: h.id, acao: acao, data: ctx.agora, usuario: ctx.usuario, dia_antes: h.dia, motivo_antes: h.motivo,
@@ -504,6 +538,7 @@ const OPERACOES_LINHA = {
   hist_editar: function (ctx, req) {
     const h = registroEditavel(ctx, req.historico);
     if (!h) return erroLinha('Registro não encontrado no histórico.');
+    if (!alteraRegistroLinha(ctx, h)) return erroLinha('Você só altera as suas próprias observações.', 403);
     const dia = textoLinha(req.dia);
     const motivo = textoLinha(req.motivo);
     if (dia || h.dia) {
@@ -511,7 +546,7 @@ const OPERACOES_LINHA = {
       if (problema) return erroLinha(problema);
     }
     if (motivo.length > MAX_MOTIVO_LINHA) return erroLinha('Texto longo demais (até ' + MAX_MOTIVO_LINHA + ' letras).');
-    if (h.tipo === 'anotacao' && motivo.length < 3) return erroLinha('Escreva a anotação.');
+    if (h.tipo === 'anotacao' && motivo.length < 3) return erroLinha('Escreva a observação.');
     if (dia === h.dia && motivo === h.motivo) return { ok: true };
     guardarEdicaoLinha(ctx, h, 'edicao', { dia: dia, motivo: motivo });
     ctx.banco.gravar('linha_historico', copiaDaLinha(ctx, h, { dia: dia, motivo: motivo }));
@@ -523,6 +558,7 @@ const OPERACOES_LINHA = {
   hist_retirar: function (ctx, req) {
     const h = registroEditavel(ctx, req.historico);
     if (!h) return erroLinha('Registro não encontrado no histórico.');
+    if (!alteraRegistroLinha(ctx, h)) return erroLinha('Você só retira as suas próprias observações.', 403);
     const motivo = textoLinha(req.motivo);
     const problema = problemaMotivoLinha(motivo);
     if (problema) return erroLinha(problema);
@@ -530,15 +566,47 @@ const OPERACOES_LINHA = {
     return { ok: true };
   },
 
-  /** Anotação com data (ex.: fato passado de um processo antigo). Não precisa estar na linha. */
+  /** Observação com data (ex.: fato passado de um processo antigo), de qualquer área. Não precisa estar na linha. */
   hist_anotar: function (ctx, req) {
     const c = acharLinhaPor(ctx, 'contratacoes', req.contratacao);
     if (!c) return erroLinha('Demanda não encontrada.');
     const problema = problemaDataLinha(ctx, req.dia, '');
     if (problema) return erroLinha(problema);
     const texto = textoLinha(req.motivo);
-    if (texto.length < 3 || texto.length > MAX_MOTIVO_LINHA) return erroLinha('Escreva a anotação (até ' + MAX_MOTIVO_LINHA + ' letras).');
+    if (texto.length < 3 || texto.length > MAX_MOTIVO_LINHA) return erroLinha('Escreva a observação (até ' + MAX_MOTIVO_LINHA + ' letras).');
     registrarHistoricoLinha(ctx, { contratacao: c.id, linha: 1 }, 'anotacao', { dia: req.dia, motivo: texto });
+    return { ok: true };
+  },
+
+  /** Bloco "Dados da DAPC": síntese do objeto (aba DAPC), suplente e valor de pesquisa (ficha). Só o que vier no pedido. */
+  dados_dapc: function (ctx, req) {
+    if (!atuaNaLinha(ctx, ['DAPC'])) return erroLinha('Quem altera estes dados é a DAPC ou a Coordenação.', 403);
+    const ficha = acharLinhaPor(ctx, 'fichas', req.contratacao);
+    if (!ficha) return erroLinha('Demanda não encontrada.');
+    if (numeroStatusLinha(ficha) === 6) return erroLinha('Demanda cancelada.');
+    const mudancas = {};
+    if (req.suplente !== undefined) {
+      const suplente = textoLinha(req.suplente);
+      const lista = acharLinhaPor(ctx, 'opcoes', 'integrantes');
+      if (suplente && suplente !== ficha.integrante_suplente && (!lista || lista.valores.indexOf(suplente) === -1)) return erroLinha('Escolha o suplente na lista.');
+      if (suplente && suplente === ficha.integrante_titular) return erroLinha('O suplente precisa ser diferente do titular.');
+      mudancas.integrante_suplente = suplente;
+    }
+    if (req.valor_pesquisa !== undefined) {
+      const valor = req.valor_pesquisa;
+      if (typeof valor !== 'number' || !isFinite(valor) || valor < 0 || valor > 1e12) return erroLinha('Valor de pesquisa inválido.');
+      mudancas.valor_pesquisa = Math.round(valor * 100) / 100;
+    }
+    const sintese = req.sintese === undefined ? null : textoLinha(req.sintese).replace(/\s+/g, ' ');
+    if (sintese !== null && sintese.length > MAX_SINTESE) return erroLinha('Síntese longa demais (até ' + MAX_SINTESE + ' letras).');
+    if (Object.keys(mudancas).some(function (k) { return mudancas[k] !== ficha[k]; })) {
+      mudancas.atualizado_em = ctx.agora;
+      ctx.banco.gravar('fichas', copiaComLinha(ficha, mudancas));
+    }
+    const antes = acharLinhaPor(ctx, 'dapc', ficha.id);
+    if (sintese !== null && sintese !== (antes ? antes.sintese : '')) {
+      ctx.banco.gravar('dapc', { id: ficha.id, ano: ficha.ano, sintese: sintese, usuario: ctx.usuario, criado_em: antes ? antes.criado_em : ctx.agora, atualizado_em: ctx.agora });
+    }
     return { ok: true };
   },
 
@@ -600,12 +668,12 @@ const OPERACOES_LINHA = {
     });
     if (!item) return erroLinha('Este item não é da etapa atual nem de uma anterior.');
     if (item.chave === 'modalidade') return desmarcarModalidade(ctx, req, l);
-    if (!atuaNaLinha(ctx, item.areas)) return erroLinha('Este item é de ' + item.areas.join('/') + '.', 403);
+    if (!podeMarcarItem(ctx, item)) return erroLinha('Este item é de ' + item.areas.concat(item.tambem || []).join('/') + '.', 403);
     if (['feito', 'na', ''].indexOf(req.situacao) === -1) return erroLinha('Marcação desconhecida.');
     const motivo = req.situacao === 'na' ? textoLinha(req.motivo) : '';
     if (req.situacao === 'na') {
       if (item.essencial) return erroLinha('Sem este item a etapa não termina. Se for o caso, a Coordenação pode pular a etapa.');
-      const problema = problemaMotivoLinha(motivo);
+      const problema = item.dispensavel && motivo.length <= MAX_MOTIVO_LINHA ? '' : problemaMotivoLinha(motivo);
       if (problema) return erroLinha(problema);
     }
     if (item.chave === 'valor' && req.situacao === 'feito' && !(ficha && ficha.valor_homologado > 0)) {
@@ -618,11 +686,19 @@ const OPERACOES_LINHA = {
     const lido = documento ? documentoLido(ctx, l.contratacao, documento) : null;
     if (documento && !lido) return erroLinha('Este documento não está na última leitura do SEI. Confira de novo no SEI.');
     if (lido && lido.inclusao === undefined) return erroLinha('Esta leitura é antiga e não traz a data de inclusão. Toque em "Conferir de novo no SEI".');
-    if (req.situacao) itens[item.chave] = { situacao: req.situacao, em: ctx.hoje, por: ctx.usuario, motivo: motivo, documento: documento, incluido_em: lido ? lido.inclusao : '' };
+    if (mesmoDoOutroTr(itens, item.chave, documento)) return erroLinha('A minuta e o TR final são documentos diferentes: este número já está no outro.');
+    // Sem documento do SEI, vale a data informada (a do documento); com ele, a de inclusão
+    const data = req.situacao && !lido ? textoLinha(req.data) : '';
+    if (data) {
+      const problema = problemaDataLinha(ctx, data, '');
+      if (problema) return erroLinha(problema);
+    }
+    const dia = lido ? lido.inclusao : data;
+    if (req.situacao) itens[item.chave] = { situacao: req.situacao, em: ctx.hoje, por: ctx.usuario, motivo: motivo, documento: documento, incluido_em: dia };
     else delete itens[item.chave];
     const novo = copiaDaLinha(ctx, l, { itens: itens });
     ctx.banco.gravar('linhas', novo);
-    registrarHistoricoLinha(ctx, l, 'item', { etapa_de: etapaDoItem, etapa_para: etapaDoItem, dia: lido && lido.inclusao ? lido.inclusao : ctx.hoje, item: item.chave, de: antes, para: req.situacao, motivo: motivo || (lido ? 'SEI nº ' + documento : '') });
+    registrarHistoricoLinha(ctx, l, 'item', { etapa_de: etapaDoItem, etapa_para: etapaDoItem, dia: dia || ctx.hoje, item: item.chave, de: antes, para: req.situacao, motivo: motivo || (lido ? 'SEI nº ' + documento : '') });
     return { ok: true, linha: novo };
   },
 
@@ -631,13 +707,15 @@ const OPERACOES_LINHA = {
     if (l.etapa === ETAPA_CONCLUIDA) return erroLinha('O processo já está concluído.');
     const def = ETAPAS_LINHA[l.etapa];
     if (!atuaNaLinha(ctx, def.areas)) return erroLinha('Quem conclui esta etapa é ' + def.areas.join('/') + ' ou a Coordenação.', 403);
-    const lista = itensDaEtapa(l.caminho, l.etapa);
+    const lista = itensDaEtapa(l.caminho, l.etapa).filter(function (i) { return !i.opcional; });
     if (l.caminho === 'a_definir' && l.etapa >= 2) return erroLinha('Defina a modalidade antes de concluir o Planejamento.');
     const situacao = function (i) { const m = marcaDoItem(l, i); return m ? m.situacao : ''; };
     const faltam = lista.filter(function (i) { return !situacao(i); });
     if (faltam.length) return erroLinha('Falta marcar: ' + faltam.map(function (i) { return i.rotulo; }).join('; ') + '.');
     const feitos = lista.filter(function (i) { return situacao(i) === 'feito'; });
-    if (!feitos.length || lista.some(function (i) { return i.essencial && situacao(i) !== 'feito'; })) {
+    const semEssencial = lista.filter(function (i) { return i.essencial && situacao(i) !== 'feito'; })[0];
+    if (feitos.length && semEssencial) return erroLinha(semEssencial.rotulo + ' não aceita “Não se aplica”. Desmarque e marque quando estiver feito.');
+    if (!feitos.length || semEssencial) {
       return erroLinha('Nada foi feito nesta etapa. A Coordenação pode pular a etapa, com o motivo.');
     }
     const problema = problemaDataLinha(ctx, req.data, l.desde);
@@ -657,6 +735,10 @@ const OPERACOES_LINHA = {
     for (let e = para; e < ETAPA_CONCLUIDA; e++) {
       Object.keys(CAMINHOS_LINHA).forEach(function (c) { itensDaEtapa(c, e).forEach(function (i) { refazer[i.chave] = true; }); });
     }
+    // O mesmo item pode ser de outra etapa em outro caminho (TR final): fica o que, neste caminho, é de antes
+    CAMINHOS_LINHA[l.caminho].etapas.forEach(function (e) {
+      if (e < para) itensDaEtapa(l.caminho, e).forEach(function (i) { delete refazer[i.chave]; });
+    });
     const itens = {};
     Object.keys(l.itens || {}).forEach(function (k) { if (!refazer[k]) itens[k] = l.itens[k]; });
     return mudarEtapaLinha(ctx, l, para, 'volta', ctx.hoje, { itens: itens }, { motivo: motivo });

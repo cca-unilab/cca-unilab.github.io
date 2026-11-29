@@ -10,6 +10,7 @@ const nucleo = require('../../backend/nucleo.js');
 const acesso = require('../../backend/acesso_nucleo.js');
 const prazos = require('../../backend/prazos_nucleo.js');
 const linha = require('../../backend/linha_nucleo.js');
+const dapc = require('../../backend/dapc_nucleo.js');
 const { fichaVazia, reposicionarFichas } = require('../../backend/fichas_nucleo.js');
 const PORTA = 8787;
 
@@ -100,6 +101,28 @@ naLinha(16, 'licitacao', 3, 40);
 banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-16/2026'), status: '5 - Suspenso' });
 
 const adm = acesso.prepararAdministrador(contexto(), 'admin', 'Administrador');
+
+// Acompanhamento da DAPC: um integrante (Servidor A, DAPC) e um da DCCA; demanda parada, com TR final e sem titular
+const gestor = { id: 'x', login: 'exemplo', nivel: 'administrador', areas: [], poderes: { gerencia: true, coordena: true } };
+for (const [nome, login, areas] of [['Servidor A', 'servidora', ['DAPC']], ['Servidor B', 'servidorb', ['DAPC']], ['Servidor C', 'servidorc', ['DCCA']]]) {
+  const r = acesso.salvarUsuario(contexto(), gestor, { nome, login, nivel: 'servidor', areas });
+  console.log(`${nome} (${areas}): ${login} · senha provisória: ${r.senha_provisoria}`);
+}
+naLinha(7, 'a_definir', 2, 100);
+naLinha(8, 'a_definir', 1, 5);
+const marcarEx = (n, item, dias, etapa) => linha.executarLinha(ctxLinha, { op: 'marcar', id: `158565-${n}/2026#1`, etapa, item, situacao: 'feito', data: diasAtras(dias) });
+marcarEx(5, 'etp', 10, 2);
+marcarEx(7, 'etp', 64, 2);
+marcarEx(12, 'tr_final', 33, 6);
+banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-8/2026'), integrante_titular: '' });
+linha.executarLinha(ctxLinha, { op: 'dados_dapc', contratacao: '158565-5/2026', sintese: 'Cadeiras de escritório', valor_pesquisa: 120000 });
+const abasPca = {
+  Acompanhamento_PCA: { cabecalho: ['PGC', 'ID', 'Síntese do Objeto'], linhas: [['6/2026', 'u6', 'Material de laboratório'], ['5/2026', 'u5', 'não deve trocar']] },
+  Integrantes: { cabecalho: ['SIAPE', 'Vocativo'], linhas: [['1', 'Servidor A']] },
+  DAPC_Entregas: { cabecalho: ['ID Entrega', 'ID', 'Tipo de Entrega', 'Data', 'SIAPE Responsável'], linhas: [['ENT-1', 'u6', 'ETP', '01/09/2026', '1'], ['ENT-2', 'u6', 'Análise realizada', '05/10/2026', '1'], ['ENT-3', 'u6', 'TR - versão final', '05/11/2026', '1']] },
+  DAPC_Observacoes: { cabecalho: ['ID Observação', 'ID', 'Texto', 'SIAPE Autor', 'Data'], linhas: [['OBS-1', 'u6', 'Unidade vai revisar as quantidades.', '1', '10/10/2026']] },
+};
+
 console.log(`\nServidor falso em http://localhost:${PORTA}\nAdministrador: ${adm.login} · senha provisória: ${adm.senha}\n`);
 
 const sei = require('../../backend/sei_nucleo.js');
@@ -169,6 +192,17 @@ function atender(req) {
   if (req.acao === 'salvar_usuario') return acesso.salvarUsuario(ctx, u, req.usuario);
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
+  if (req.acao === 'trazer_dapc') {
+    if (acesso.camposPermitidos(u, 'fichas') !== '*') return { ok: false, erro: 'Você não tem permissão para isso.', codigo: 403 };
+    const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
+    const atuais = Object.fromEntries(['contratacoes', 'fichas', 'linhas', 'linha_historico', 'dapc'].map((e) => [e, b.listar(e)]));
+    const r = dapc.importarDapc(abasPca, atuais, { usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() }, linha);
+    Object.keys(r.gravar).forEach((e) => r.gravar[e].forEach((x) => b.gravar(e, x)));
+    return { ok: true, dapc: { itens: r.itens, observacoes: r.observacoes, sinteses: r.sinteses, fora: r.fora } };
+  }
+  const bIntegrantes = nucleo.bancoDeTabelas(tabelas, ctx.agora);
+  const integrantes = acesso.opcoesIntegrantes(ctx, bIntegrantes.listar('opcoes').find((o) => o.id === 'integrantes'));
+  if (integrantes) bIntegrantes.gravar('opcoes', integrantes);
   if (req.acao === 'conferir_sei') return conferirSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'testar_sei') return testarSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'prazo') {

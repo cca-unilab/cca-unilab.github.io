@@ -676,9 +676,9 @@ describe('edição do histórico', () => {
     return { ...a, de, edicoes };
   }
 
-  it('só a Coordenação', () => {
+  it('os registros do sistema, só a Coordenação', () => {
     const a = comPassagem();
-    for (const op of ['hist_editar', 'hist_retirar', 'hist_anotar']) {
+    for (const op of ['hist_editar', 'hist_retirar']) {
       expect(a.pedirComo(['CCA', 'DAPC'], op, { historico: a.de('conclusao').id, dia: HOJE, motivo: MOTIVO, contratacao: 'c1' }).codigo, op).toBe(403);
     }
   });
@@ -728,5 +728,151 @@ describe('edição do histórico', () => {
     expect(a.pedirComo('coordenacao', 'hist_anotar', { contratacao: 'nao', dia: HOJE, motivo: 'texto' }).ok).toBe(false);
     expect(a.pedirComo('coordenacao', 'hist_anotar', { contratacao: 'c1', dia: '2027-01-01', motivo: 'texto' }).ok).toBe(false);
     expect(a.historico()).toMatchObject([{ tipo: 'anotacao', dia: '2025-11-04', motivo: 'Processo devolvido' }]);
+  });
+});
+
+/* ---------------- DAPC (29/11/2026) ---------------- */
+
+describe('itens da DAPC', () => {
+  it('portaria e DFD: CCA ou DAPC marcam, mas quem conclui a Abertura é a CCA; o DFD não é obrigatório', () => {
+    const a = ambiente();
+    a.registrar('a_definir', 1);
+    expect(a.pedir(['DCCA'], 'marcar', { item: 'portaria', situacao: 'feito' }).codigo).toBe(403);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'dfd', situacao: 'feito' }).ok).toBe(true);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'dfd', situacao: '' }).ok).toBe(true);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'portaria', situacao: 'feito' }).ok).toBe(true);
+    expect(areasQueFaltam(a.l())).toEqual([]);
+    expect(prontaParaConcluir(a.l())).toBe(true);
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).codigo).toBe(403);
+    expect(a.pedir(['CCA'], 'concluir', { data: HOJE }).ok).toBe(true);
+  });
+
+  it('só o DFD não conclui a Abertura', () => {
+    const a = ambiente();
+    a.registrar('a_definir', 1);
+    a.pedir(['CCA'], 'marcar', { item: 'dfd', situacao: 'feito' });
+    expect(prontaParaConcluir(a.l())).toBe(false);
+    expect(a.pedir(['CCA'], 'concluir', { data: HOJE }).erro).toContain('Portaria');
+  });
+
+  it('TR final: da DAPC, sem "não se aplica"; em Ajustes finais ou, sem essa etapa, no Planejamento', () => {
+    const onde = (c: Caminho) => CAMINHOS[c].etapas.filter((e) => itensDaEtapa(c, e).some((i) => i.chave === 'tr_final'));
+    expect(onde('licitacao')).toEqual([5]);
+    expect(onde('srp')).toEqual([5]);
+    expect(onde('direta')).toEqual([5]);
+    expect(onde('dispensa_eletronica')).toEqual([2]);
+    expect(onde('empenho')).toEqual([2]);
+    expect(onde('a_definir')).toEqual([]);
+    const a = ambiente();
+    a.registrar('licitacao', 5);
+    expect(a.pedir(['CCA'], 'marcar', { item: 'tr_final', situacao: 'feito' }).codigo).toBe(403);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'tr_final', situacao: 'na', motivo: MOTIVO }).ok).toBe(false);
+    a.pedir(['CCA'], 'marcar', { item: 'manifestacao', situacao: 'feito' });
+    a.pedir(['DCCA'], 'marcar', { item: 'minutas_revistas', situacao: 'na', motivo: MOTIVO });
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).erro).toContain('TR final');
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'tr_final', situacao: 'feito' }).ok).toBe(true);
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
+  });
+
+  it('TR final marcado como "não se aplica" antes da regra: pede para remarcar', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 5);
+    const marca = { situacao: 'na' as const, em: HOJE, por: 'x', motivo: MOTIVO };
+    a.banco.gravar('linhas', { ...a.l(), itens: { tr_final: marca, manifestacao: { ...marca, situacao: 'feito' }, minutas_revistas: marca } });
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).erro).toContain('não aceita');
+  });
+
+  it('Análise da instrução: realizada ou dispensada (motivo opcional); sem uma delas o Planejamento não conclui', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 2);
+    a.marcarTudo();
+    a.pedir(['DAPC'], 'marcar', { item: 'analise', situacao: '' });
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).erro).toContain('Análise');
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'analise', situacao: 'na' }).ok).toBe(true);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'analise', situacao: 'na', motivo: 'x'.repeat(501) }).ok).toBe(false);
+    expect(descreverHistoricoLinha(a.historico().at(-1)!, 'licitacao')).toBe('Análise dispensada');
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
+  });
+
+  it('a data do documento pode ser informada ao marcar (e mudada depois); futura ou inválida é recusada', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 2);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito', data: '2026-10-05' }).ok).toBe(true);
+    expect(a.l().itens.etp).toMatchObject({ incluido_em: '2026-10-05', em: HOJE });
+    expect(a.historico().at(-1)).toMatchObject({ item: 'etp', dia: '2026-10-05' });
+    a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito', data: '2026-10-06' });
+    expect(a.l().itens.etp!.incluido_em).toBe('2026-10-06');
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'mapa', situacao: 'feito', data: '2026-12-01' }).ok).toBe(false);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'mapa', situacao: 'feito', data: 'ontem' }).ok).toBe(false);
+  });
+
+  it('voltar etapa não apaga o TR final que, no caminho, é do Planejamento', () => {
+    const a = ambiente();
+    a.registrar('dispensa_eletronica', 2);
+    a.marcarTudo();
+    a.pedir(['DAPC'], 'concluir', { data: HOJE });
+    a.marcarTudo();
+    a.pedir('coordenacao', 'concluir', { data: HOJE });
+    expect(a.l().etapa).toBe(6);
+    a.pedir(['SAD'], 'voltar', { para: 3, motivo: MOTIVO });
+    expect(a.l().itens.tr_final?.situacao).toBe('feito');
+    expect(a.l().itens.minuta_edital).toBeUndefined();
+    a.pedir(['SAD'], 'voltar', { para: 2, motivo: MOTIVO });
+    expect(a.l().itens.tr_final).toBeUndefined();
+  });
+});
+
+describe('dados da DAPC', () => {
+  const com = () => {
+    const a = ambiente();
+    a.banco.gravar('opcoes', { id: 'integrantes', valores: ['Ana', 'Bruno'], criado_em: 'T', atualizado_em: 'T' });
+    a.banco.gravar('fichas', { ...a.f(), integrante_titular: 'Ana', integrante_suplente: 'Antigo' });
+    return a;
+  };
+  it('só a DAPC e a Coordenação; não precisa de etapa registrada', () => {
+    const a = com();
+    expect(a.pedirComo(['CCA', 'DILIC', 'DCCA'], 'dados_dapc', { contratacao: 'c1', sintese: 'x' }).codigo).toBe(403);
+    expect(a.pedirComo(['DAPC'], 'dados_dapc', { contratacao: 'c1', sintese: '  Cadeiras   novas ', valor_pesquisa: 10.005, suplente: 'Bruno' }).ok).toBe(true);
+    expect(a.banco.listar('dapc')[0]).toMatchObject({ id: 'c1', sintese: 'Cadeiras novas', usuario: 'DAPC' });
+    expect(a.f()).toMatchObject({ valor_pesquisa: 10.01, integrante_suplente: 'Bruno', integrante_titular: 'Ana', prioridade: 2, ordem: 1, status: '1 - Em planejamento' });
+    expect(a.pedirComo('coordenacao', 'dados_dapc', { contratacao: 'c1', sintese: '' }).ok).toBe(true);
+    expect(a.banco.listar('dapc')[0].sintese).toBe('');
+    expect(a.f().valor_pesquisa).toBe(10.01);
+  });
+  it('só mexe no que veio: não dá para mudar outro campo da ficha', () => {
+    const a = com();
+    a.pedirComo(['DAPC'], 'dados_dapc', { contratacao: 'c1', status: '4 - Concluído', integrante_titular: 'Bruno', valor_homologado: 5, sintese: 'x' });
+    expect(a.f()).toMatchObject({ status: '1 - Em planejamento', integrante_titular: 'Ana', valor_homologado: 0, integrante_suplente: 'Antigo' });
+  });
+  it('recusa suplente fora da lista ou igual ao titular, valor e síntese ruins, demanda cancelada ou inexistente', () => {
+    const a = com();
+    const pede = (d: object) => a.pedirComo(['DAPC'], 'dados_dapc', { contratacao: 'c1', ...d }).ok;
+    expect(pede({ suplente: 'Zé' })).toBe(false);
+    expect(pede({ suplente: 'Ana' })).toBe(false);
+    expect(pede({ suplente: 'Antigo' })).toBe(true); // já estava
+    expect(pede({ suplente: '' })).toBe(true);
+    for (const v of [-1, NaN, Infinity, '10', null]) expect(pede({ valor_pesquisa: v })).toBe(false);
+    expect(pede({ sintese: 'x'.repeat(121) })).toBe(false);
+    expect(pede({ contratacao: 'zz', sintese: 'x' })).toBe(false);
+    a.mudarStatus('6 - Cancelado');
+    expect(pede({ sintese: 'x' })).toBe(false);
+  });
+});
+
+describe('observações', () => {
+  it('qualquer área inclui; cada pessoa altera as suas; a Coordenação, todas; a versão anterior fica guardada', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 2);
+    expect(a.pedirComo([], 'hist_anotar', { contratacao: 'c1', dia: HOJE, motivo: 'sem área' }).codigo).toBe(403);
+    expect(a.pedirComo(['DCCA'], 'hist_anotar', { contratacao: 'c1', dia: HOJE, motivo: 'da DCCA' }).ok).toBe(true);
+    const obs = a.historico().at(-1)!;
+    expect(a.pedirComo(['DAPC'], 'hist_editar', { historico: obs.id, dia: HOJE, motivo: 'mudei' }).codigo).toBe(403);
+    expect(a.pedirComo(['DAPC'], 'hist_retirar', { historico: obs.id, motivo: MOTIVO }).codigo).toBe(403);
+    expect(a.pedirComo(['DCCA'], 'hist_editar', { historico: obs.id, dia: HOJE, motivo: 'corrigida' }).ok).toBe(true);
+    expect(a.banco.listar('linha_edicoes')[0]).toMatchObject({ historico: obs.id, motivo_antes: 'da DCCA' });
+    expect(a.pedirComo('coordenacao', 'hist_retirar', { historico: obs.id, motivo: MOTIVO }).ok).toBe(true);
+    // Outro registro da própria pessoa (item marcado) não é observação
+    a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito' });
+    expect(a.pedirComo(['DAPC'], 'hist_editar', { historico: a.historico().at(-1)!.id, dia: HOJE, motivo: '' }).codigo).toBe(403);
   });
 });

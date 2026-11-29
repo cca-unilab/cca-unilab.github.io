@@ -22,7 +22,7 @@ export const ETAPAS: Record<NumeroEtapa, DefinicaoEtapa> = {
   2: { rotulo: 'Planejamento', areas: ['DAPC'], status: '1 - Em planejamento' },
   3: { rotulo: 'Preparação', areas: ['DILIC', 'SAD', 'DCCA'], status: '2 - Preparação' },
   4: { rotulo: 'Análise Jurídica', areas: ['CCA'], status: '2 - Preparação' },
-  5: { rotulo: 'Ajustes finais', areas: ['CCA', 'DCCA'], status: '2 - Preparação' },
+  5: { rotulo: 'Ajustes finais', areas: ['CCA', 'DAPC', 'DCCA'], status: '2 - Preparação' },
   6: { rotulo: 'Seleção do fornecedor', areas: DILIC_SAD, status: '3 - Seleção de fornecedor' },
   7: { rotulo: 'Empenho', areas: ['DCCA'], status: '3 - Seleção de fornecedor' },
   8: { rotulo: 'Formalização', areas: ['DCCA'], status: '3 - Seleção de fornecedor' },
@@ -54,6 +54,12 @@ export interface ItemEtapa {
   areas: Area[];
   /** Não aceita "não se aplica". */
   essencial: boolean;
+  /** Não faz falta para concluir a etapa. */
+  opcional?: boolean;
+  /** "Não se aplica" sem motivo obrigatório (Análise dispensada). */
+  dispensavel?: boolean;
+  /** Outras áreas que podem marcar, sem serem as responsáveis. */
+  tambem?: Area[];
 }
 
 const FECHO: Record<Caminho, string> = {
@@ -65,14 +71,19 @@ const FECHO: Record<Caminho, string> = {
   dispensa_eletronica: 'Contrato assinado ou, só com empenho, extrato publicado',
 };
 
-const item = (chave: string, rotulo: string, areas: Area[], essencial = false): ItemEtapa => ({ chave, rotulo, areas, essencial });
+const item = (chave: string, rotulo: string, areas: Area[], essencial = false, extras: Partial<ItemEtapa> = {}): ItemEtapa => ({ chave, rotulo, areas, essencial, ...extras });
+/** Encerra o planejamento em qualquer caminho: sem Ajustes finais, é do Planejamento. */
+const TR_FINAL = item('tr_final', 'TR final (sem marcações)', ['DAPC'], true);
 
 /** A lista do obrigatório de uma etapa, conforme o caminho (coluna "Sai quando" de 5.1). */
 export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
-  const { disputa } = CAMINHOS[caminho];
+  const { disputa, etapas } = CAMINHOS[caminho];
   switch (etapa) {
     case 1:
-      return [item('portaria', 'Portaria da equipe de planejamento publicada', ['CCA'], true)];
+      return [
+        item('dfd', 'DFD', ['CCA'], false, { opcional: true, tambem: ['DAPC'] }),
+        item('portaria', 'Portaria da equipe de planejamento publicada', ['CCA'], true, { tambem: ['DAPC'] }),
+      ];
     case 2:
       return [
         item('etp', 'ETP', ['DAPC']),
@@ -80,7 +91,9 @@ export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
         item('mapa', 'Mapa de riscos', ['DAPC']),
         item('pesquisa', 'Pesquisa de preços', ['DAPC']),
         item('dotacao', 'Dotação orçamentária', ['DAPC']),
-        item('tr', 'TR', ['DAPC']),
+        item('tr', 'TR minuta (com as marcações da AGU)', ['DAPC']),
+        item('analise', 'Análise da instrução', ['DAPC'], false, { dispensavel: true }),
+        ...(etapas.includes(5) || caminho === 'a_definir' ? [] : [TR_FINAL]),
         item('lista', 'Lista de verificação', ['DAPC']),
         item('autoriza_etp_tr', 'Autorização do ETP/TR', ['DAPC']),
         item('autoriza_contratacao', 'Autorização da contratação (PROADI ou Reitoria)', ['DAPC']),
@@ -96,7 +109,7 @@ export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
     case 5:
       return [
         item('manifestacao', 'Manifestação da CCA sobre os ajustes', ['CCA']),
-        item('tr_final', 'TR final (sem marcações)', ['CCA']),
+        TR_FINAL,
         item('minutas_revistas', 'Minutas revistas', ['DCCA']),
       ];
     case 6:
@@ -162,9 +175,19 @@ export interface ItemMarcado extends ItemEtapa {
 export const itensDaLinha = (l: LinhaProducao, etapa: number = l.etapa): ItemMarcado[] =>
   itensDaEtapa(l.caminho, etapa).map((i) => ({ ...i, marca: marcaDoItem(l, i.chave) }));
 
+/** O que falta na etapa (sem os opcionais). */
+export const itensQueFaltam = (l: LinhaProducao): ItemMarcado[] => itensDaLinha(l).filter((i) => !i.marca && !i.opcional);
+
+/** Nome da marcação: "Análise realizada" ou "Análise dispensada"; nos demais, "feito" ou "não se aplica". */
+export const rotuloMarca = (chave: string, situacao: 'feito' | 'na') =>
+  chave === 'analise' ? (situacao === 'feito' ? 'Análise realizada' : 'Análise dispensada') : situacao === 'feito' ? 'feito' : 'não se aplica';
+
+/** A pessoa pode marcar o item (a área dele, uma de "tambem" ou a Coordenação). */
+export const podeMarcar = (u: Usuario | null, i: ItemEtapa) => atua(u, [...i.areas, ...(i.tambem ?? [])]);
+
 /** Áreas que ainda têm item a marcar na etapa atual (a modalidade só conta depois do ETP, ou se for o que resta). */
 export function areasQueFaltam(l: LinhaProducao): Area[] {
-  const faltam = itensDaLinha(l).filter((i) => !i.marca);
+  const faltam = itensQueFaltam(l);
   const agora = faltam.filter((i) => i.chave !== 'modalidade' || l.itens.etp);
   return [...new Set((agora.length ? agora : faltam).flatMap((i) => i.areas))];
 }
@@ -172,8 +195,8 @@ export function areasQueFaltam(l: LinhaProducao): Area[] {
 export const prontaParaConcluir = (l: LinhaProducao) =>
   l.etapa !== CONCLUIDA &&
   !(l.caminho === 'a_definir' && l.etapa >= 2) &&
-  itensDaLinha(l).every((i) => i.marca && (!i.essencial || i.marca.situacao === 'feito')) &&
-  itensDaLinha(l).some((i) => i.marca?.situacao === 'feito');
+  itensDaLinha(l).every((i) => i.opcional || (i.marca && (!i.essencial || i.marca.situacao === 'feito'))) &&
+  itensDaLinha(l).some((i) => !i.opcional && i.marca?.situacao === 'feito');
 
 /**
  * Data sugerida ao concluir a etapa: a do último documento obrigatório (inclusão no SEI ou, sem documento, o dia em que o
@@ -181,7 +204,7 @@ export const prontaParaConcluir = (l: LinhaProducao) =>
  */
 export function dataDeConclusao(l: LinhaProducao, hoje: string): string {
   const datas = itensDaLinha(l)
-    .filter((i) => i.marca?.situacao === 'feito' && i.chave !== 'modalidade')
+    .filter((i) => i.marca?.situacao === 'feito' && i.chave !== 'modalidade' && !i.opcional)
     .map((i) => i.marca!.incluido_em || i.marca!.em)
     .filter(Boolean)
     .sort();
@@ -331,7 +354,7 @@ export function descreverHistoricoLinha(h: HistoricoLinha, caminho: Caminho): st
     case 'abertura':
       return `Processo ${h.para ? `${h.para} ` : ''}aberto no SEI`;
     case 'anotacao':
-      return 'Anotação';
+      return 'Observação';
     case 'inicio':
       return `Entrou na linha em ${nomeEtapa(h.etapa_para)} (caminho: ${nomeCaminho(h.para)})`;
     case 'reinicio':
@@ -353,6 +376,7 @@ export function descreverHistoricoLinha(h: HistoricoLinha, caminho: Caminho): st
     case 'status':
       return `Status acertado: de ${h.de} para ${h.para}`;
     case 'item':
-      return `${rotuloItem(h.item, caminho)}: ${h.para === 'feito' ? 'feito' : h.para === 'na' ? 'não se aplica' : 'desmarcado'}`;
+      if (h.item === 'analise' && h.para) return rotuloMarca('analise', h.para as 'feito' | 'na');
+      return `${rotuloItem(h.item, caminho)}: ${h.para ? rotuloMarca(h.item, h.para as 'feito' | 'na') : 'desmarcado'}`;
   }
 }

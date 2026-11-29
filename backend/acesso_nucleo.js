@@ -373,6 +373,26 @@ function listarUsuarios(ctx, autor) {
   };
 }
 
+function nomeComparavel(nome) {
+  return String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/** Áreas cujas pessoas podem ser integrante administrativo (titular ou suplente). */
+const AREAS_INTEGRANTES = ['CCA', 'DAPC'];
+
+/**
+ * Lista "integrantes" (titular e suplente): os nomes dos usuários ativos da CCA e da DAPC, enquanto não houver a tela
+ * Cadastros (que deve partir daqui). Devolve o registro a gravar em "opcoes", ou null se a lista não mudou.
+ */
+function opcoesIntegrantes(ctx, atual) {
+  const nomes = todosUsuarios(ctx)
+    .filter(function (u) { return u.ativo && u.areas.some(function (a) { return AREAS_INTEGRANTES.indexOf(a) !== -1; }); })
+    .map(function (u) { return u.nome; })
+    .sort(function (a, b) { return a.localeCompare(b); });
+  if (atual && JSON.stringify(atual.valores) === JSON.stringify(nomes)) return null;
+  return { id: 'integrantes', valores: nomes, criado_em: atual ? atual.criado_em : ctx.agora, atualizado_em: ctx.agora };
+}
+
 /** Cria (sem id) ou altera um usuário. Ao criar, devolve a senha provisória (mostrada UMA vez ao administrador). */
 function salvarUsuario(ctx, autor, dados) {
   if (!gerencia(autor)) return negar();
@@ -392,6 +412,10 @@ function salvarUsuario(ctx, autor, dados) {
 
   const repetido = acharUsuario(ctx, function (u) { return u.login === login && u.id !== dados.id; });
   if (repetido) return negar('Já existe um usuário "' + login + '".');
+
+  // O integrante da demanda e o autor da observação são o NOME do usuário: não pode repetir (29/11/2026)
+  const homonimo = acharUsuario(ctx, function (u) { return nomeComparavel(u.nome) === nomeComparavel(nome) && u.id !== dados.id; });
+  if (homonimo) return negar('Já existe um usuário com o nome "' + homonimo.u.nome + '".');
 
   if (!dados.id) {
     const novo = {
@@ -722,6 +746,6 @@ if (typeof module !== 'undefined') {
     usuarioPublico: usuarioPublico, poderes: poderes, SEM_PRAZO: SEM_PRAZO,
     definirSenhaAdmin: definirSenhaAdmin, entrarModoAdmin: entrarModoAdmin, sairModoAdmin: sairModoAdmin,
     definirSubstituto: definirSubstituto, delegarAdministrador: delegarAdministrador,
-    listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
+    opcoesIntegrantes: opcoesIntegrantes, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
   };
 }

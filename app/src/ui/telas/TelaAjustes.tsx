@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Config, Tema } from '../../dominio/tipos';
 import { lerInterno, salvarConfig } from '../../dados/repositorio';
 import { useConfig, useConsulta } from '../../dados/ganchos';
-import { baixarTudo, copiarDadosPca, sincronizar, zerarDadosPncp } from '../../sync/motor';
+import { baixarTudo, copiarDadosPca, sincronizar, trazerDadosDapc, zerarDadosPncp } from '../../sync/motor';
 import { useSair } from '../acoes/sair';
 import { editaTudo, rotuloNivel } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
@@ -77,6 +77,25 @@ function CartaoTestePncp() {
     }
   }
 
+  async function aoTrazerDapc() {
+    const r = await perguntar(
+      'Trazer os dados da DAPC do PCA atual?',
+      [{ valor: 'sim', rotulo: 'Trazer', estilo: 'primario' }],
+      'As entregas preenchem os itens vazios da Linha de produção, as observações entram no histórico e a síntese do objeto, nos dados da DAPC. ' +
+        'Nada do que já está preenchido muda, nem a etapa, nem o Status. A planilha do PCA só é lida.',
+    );
+    if (!r) return;
+    setOcupado(true);
+    try {
+      const d = await trazerDadosDapc();
+      avisar({ texto: `Da DAPC: ${d.itens} itens, ${d.observacoes} observações e ${d.sinteses} sínteses. ${d.fora} entregas sem lugar (sem etapa, etapa adiante ou sem item).` });
+    } catch (e) {
+      avisar({ texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   return (
     <section class="cartao">
       <h2>Testes da importação (PNCP)</h2>
@@ -87,6 +106,9 @@ function CartaoTestePncp() {
         <div class="linha">
           <button class="botao" onClick={aoCopiar} disabled={ocupado}>
             Copiar dados do PCA
+          </button>
+          <button class="botao" onClick={aoTrazerDapc} disabled={ocupado}>
+            Trazer dados da DAPC
           </button>
           <button class="botao perigo" onClick={aoZerar} disabled={ocupado}>
             {ocupado ? 'Aguarde…' : 'Apagar dados importados'}

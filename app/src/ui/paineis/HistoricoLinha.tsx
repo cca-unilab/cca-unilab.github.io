@@ -1,4 +1,5 @@
-// Histórico da Linha de produção: todos veem; a Coordenação edita, retira e anota (a versão anterior fica guardada).
+// Histórico e observações da Linha de produção: todos veem; qualquer área inclui observações e altera as suas; a Coordenação,
+// tudo (a versão anterior fica guardada).
 import { useState } from 'preact/hooks';
 import type { Caminho, EdicaoLinha, HistoricoLinha as Registro, LinhaProducao } from '../../dominio/tipos';
 import { editaTudo } from '../../dominio/acesso';
@@ -14,10 +15,13 @@ const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSty
 
 type Aberto = { acao: 'editar' | 'retirar' | 'versoes'; id: string } | { acao: 'anotar'; id: '' } | null;
 
-export function HistoricoLinha({ id, linhas }: { id: string; linhas: LinhaProducao[] }) {
-  const coord = editaTudo(useUsuario());
+export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaProducao[]; so?: 'observacoes' }) {
+  const usuario = useUsuario();
+  const coord = editaTudo(usuario);
+  const observa = coord || !!usuario?.areas.length;
   const hoje = hojeISO(useAgora());
-  const registros = useEntidade('linha_historico').filter((h) => h.contratacao === id);
+  const registros = useEntidade('linha_historico').filter((h) => h.contratacao === id && (!so || h.tipo === 'anotacao'));
+  const altera = (h: Registro) => coord || (h.tipo === 'anotacao' && !!usuario && h.usuario === usuario.nome);
   const edicoes = useEntidade('linha_edicoes').filter((e) => e.contratacao === id);
   const { erro, setErro, ocupado, executar } = usePedido();
   const [aberto, setAberto] = useState<Aberto>(null);
@@ -68,7 +72,7 @@ export function HistoricoLinha({ id, linhas }: { id: string; linhas: LinhaProduc
         {aberto.acao === 'editar' && (
           <>
             {campoDia}
-            {campoTexto(h.tipo === 'anotacao' ? 'Anotação' : 'Motivo ou observação')}
+            {campoTexto(h.tipo === 'anotacao' ? 'Observação' : 'Motivo ou observação')}
             <p class="dica">A versão anterior fica guardada. A etapa não muda.</p>
             {botoes('Salvar', !!dia || !h.dia, () => enviar(() => editarHistorico(h.id, dia, texto), 'Registro alterado'))}
           </>
@@ -97,21 +101,21 @@ export function HistoricoLinha({ id, linhas }: { id: string; linhas: LinhaProduc
 
   return (
     <fieldset>
-      <legend>Histórico</legend>
-      {coord && aberto?.acao !== 'anotar' && (
+      <legend>{so ? 'Observações' : 'Histórico'}</legend>
+      {so && observa && aberto?.acao !== 'anotar' && (
         <button type="button" class="botao" disabled={ocupado} onClick={() => abrir({ acao: 'anotar', id: '' }, hoje)}>
-          Incluir anotação
+          Incluir observação
         </button>
       )}
       {aberto?.acao === 'anotar' && (
         <div class="form-prazo">
           {campoDia}
-          {campoTexto('Anotação')}
+          {campoTexto('Observação')}
           {erro && <p class="erros" role="alert">{erro}</p>}
-          {botoes('Incluir', !!dia && texto.trim().length >= 3, () => enviar(() => anotarHistorico(id, dia, texto), 'Anotação incluída'))}
+          {botoes('Incluir', !!dia && texto.trim().length >= 3, () => enviar(() => anotarHistorico(id, dia, texto), 'Observação incluída'))}
         </div>
       )}
-      {visiveis.length === 0 && <p class="dica">Nada registrado ainda.</p>}
+      {visiveis.length === 0 && <p class="dica">{so ? 'Nenhuma observação ainda.' : 'Nada registrado ainda.'}</p>}
       <ul class="historico-prazos historico-linha">
         {visiveis.map((h) => {
           const fora = retirado(h);
@@ -120,16 +124,17 @@ export function HistoricoLinha({ id, linhas }: { id: string; linhas: LinhaProduc
           return (
             <li key={h.id} class={h.tipo === 'volta' || h.tipo === 'pulo' ? 'destaque' : ''} data-retirado={!!fora}>
               <span>
-                <strong class="dia">{dataBR(dataDoFato(h))}</strong> {descreverHistoricoLinha(h, caminho)}
+                <strong class="dia">{dataBR(dataDoFato(h))}</strong> {so ? h.usuario : descreverHistoricoLinha(h, caminho)}
               </span>
-              {h.motivo && <em>{h.motivo}</em>}
+              {h.motivo && (so ? <span class="texto-observacao">{h.motivo}</span> : <em>{h.motivo}</em>)}
               <small>
-                registrado em {fmtQuando.format(new Date(h.data))} · {h.usuario}
+                registrado em {fmtQuando.format(new Date(h.data))}
+                {!so && ` · ${h.usuario}`}
                 {fora && ` · retirado por ${fora.usuario}`}
               </small>
-              {(editado || (coord && !fora)) && aberto?.id !== h.id && (
+              {(editado || (altera(h) && !fora)) && aberto?.id !== h.id && (
                 <span class="acoes-historico">
-                  {coord && !fora && (
+                  {altera(h) && !fora && (
                     <>
                       <button type="button" class="link-inline" disabled={ocupado} onClick={() => abrir({ acao: 'editar', id: h.id }, h.dia, h.motivo)}>
                         Editar

@@ -247,7 +247,7 @@ describe('preencher ao conferir no SEI', () => {
   it('processo real: preenche o que não tem dúvida, na etapa certa, com a data de inclusão da 1ª versão', () => {
     const a = ambiente(REAL);
     const n = a.conferir();
-    expect(a.marcados()).toEqual(['autoriza_etp_tr', 'dotacao', 'etp', 'lista', 'manifestacao', 'mapa', 'minuta_contrato', 'minuta_edital', 'minutas_revistas', 'parecer', 'pesquisa', 'tr']);
+    expect(a.marcados()).toEqual(['autoriza_etp_tr', 'dfd', 'dotacao', 'etp', 'manifestacao', 'mapa', 'minuta_contrato', 'minuta_edital', 'minutas_revistas', 'parecer', 'pesquisa', 'tr']);
     expect(n).toBe(12);
     expect(a.l().itens.tr).toMatchObject({ situacao: 'feito', incluido_em: '2026-08-25', automatico: true, por: 'Fulano' });
     expect(a.l().itens.minutas_revistas!.incluido_em).toBe('2026-11-09');

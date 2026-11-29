@@ -131,7 +131,14 @@ const ESQUEMA = {
       ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
-  // Versões anteriores dos registros do histórico da linha (editados ou retirados pela Coordenação). Nada se perde.
+  // Dados da DAPC que não são da ficha (aba própria: a "Cópia do PCA" reescreve as fichas). id = código da contratação.
+  // Gravados só pelo servidor, pela ação "linha" (dados_dapc).
+  dapc: {
+    aba: 'DAPC',
+    somenteServidor: true,
+    campos: [['id', 's'], ['ano', 'n'], ['sintese', 's'], ['usuario', 's'], ['criado_em', 's'], ['atualizado_em', 's']],
+  },
+  // Versões anteriores dos registros do histórico da linha (editados ou retirados). Nada se perde.
   linha_edicoes: {
     aba: 'Linha_Edicoes',
     somenteServidor: true,
@@ -140,7 +147,7 @@ const ESQUEMA = {
       ['motivo_antes', 's'], ['dia', 's'], ['motivo', 's'], ['justificativa', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
-  // Listas de opções lidas do PCA atual (modalidades, integrantes, unidades). Só o servidor grava.
+  // Listas de opções: modalidades e unidades vêm do PCA atual; integrantes, dos usuários do sistema. Só o servidor grava.
   opcoes: {
     aba: 'Opcoes',
     somenteServidor: true,

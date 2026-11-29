@@ -12,6 +12,7 @@ import { TelaPlano } from './telas/TelaPlano';
 import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaPrazos } from './telas/TelaPrazos';
 import { TelaLinha } from './telas/TelaLinha';
+import { TelaAcompanhamento } from './telas/TelaAcompanhamento';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
 import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
@@ -40,6 +41,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   plano: TelaPlano,
   prazos: TelaPrazos,
   linha: TelaLinha,
+  'dapc-acompanhamento': TelaAcompanhamento,
   usuarios: TelaUsuarios,
   funcoes: TelaFuncoes,
   auditoria: TelaAuditoria,

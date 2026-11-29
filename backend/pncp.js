@@ -160,7 +160,7 @@ function lerAbasPca(nomes) {
   return abas;
 }
 
-const ABAS_APOIO_PCA = ['Modalidades', 'Integrantes', 'Unidades'];
+const ABAS_APOIO_PCA = ['Modalidades', 'Unidades'];
 
 /** Ponte (status etc. por PGC) + listas de opções, numa leitura só. */
 function lerPlanilhaPca(agora) {

@@ -14,8 +14,8 @@ async function pedir(op: string, dados: object): Promise<void> {
 const daLinha = (l: LinhaProducao) => ({ id: l.id, etapa: l.etapa });
 
 export const registrarNaLinha = (contratacao: string, caminho: Caminho, etapa: NumeroEtapa, desde: string) => pedir('registrar', { contratacao, caminho, etapa, desde });
-export const marcarItem = (l: LinhaProducao, item: string, situacao: 'feito' | 'na' | '', motivo = '', documento = '') =>
-  pedir('marcar', { ...daLinha(l), item, situacao, motivo, documento });
+export const marcarItem = (l: LinhaProducao, item: string, situacao: 'feito' | 'na' | '', motivo = '', documento = '', data = '') =>
+  pedir('marcar', { ...daLinha(l), item, situacao, motivo, documento, data });
 export const concluirEtapa = (l: LinhaProducao, data: string) => pedir('concluir', { ...daLinha(l), data });
 export const voltarEtapa = (l: LinhaProducao, para: NumeroEtapa, motivo: string) => pedir('voltar', { ...daLinha(l), para, motivo });
 export const pularEtapa = (l: LinhaProducao, motivo: string) => pedir('pular', { ...daLinha(l), motivo });
@@ -25,6 +25,8 @@ export const corrigirDataEtapa = (l: LinhaProducao, desde: string) => pedir('cor
 export const corrigirEtapa = (l: LinhaProducao, para: NumeroEtapa, desde: string) => pedir('corrigir_etapa', { ...daLinha(l), para, desde });
 export const acertarStatus = (l: LinhaProducao) => pedir('acertar_status', daLinha(l));
 export const definirModalidade = (l: LinhaProducao, modalidade: string, caminho: Caminho) => pedir('modalidade', { ...daLinha(l), modalidade, caminho });
+/** Bloco "Dados da DAPC": só vai o que mudou. */
+export const salvarDadosDapc = (contratacao: string, dados: { sintese?: string; suplente?: string; valor_pesquisa?: number }) => pedir('dados_dapc', { contratacao, ...dados });
 export const editarHistorico = (historico: string, dia: string, motivo: string) => pedir('hist_editar', { historico, dia, motivo });
 export const retirarHistorico = (historico: string, motivo: string) => pedir('hist_retirar', { historico, motivo });
 export const anotarHistorico = (contratacao: string, dia: string, motivo: string) => pedir('hist_anotar', { contratacao, dia, motivo });

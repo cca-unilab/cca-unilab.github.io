@@ -104,6 +104,13 @@ function registroVazio(entidade, novo) {
   return null;
 }
 
+/** A lista de integrantes acompanha os usuários do sistema (opcoesIntegrantes, em acesso_nucleo.js). */
+function atualizarIntegrantes(tabelas, ctx) {
+  const banco = bancoDeTabelas(tabelas, ctx.agora);
+  const nova = opcoesIntegrantes(ctx, banco.listar('opcoes').filter(function (o) { return o.id === 'integrantes'; })[0]);
+  if (nova) banco.gravar('opcoes', nova);
+}
+
 /** Ações que exigem login válido (doPost já conferiu a sessão). */
 function atenderComSessao(planilha, ctx, sessao, req) {
   const u = sessao.usuario;
@@ -135,7 +142,10 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     return { ok: true, geracao_pncp: geracaoPncp() };
   }
 
+  if (req.acao === 'trazer_dapc') return tudo ? trazerDapcDoPca(planilha, ctx, u) : negar();
+
   const tabelas = tabelasDaPlanilha(planilha);
+  atualizarIntegrantes(tabelas, ctx);
   if (req.acao === 'testar_sei') return testarLinkSei(tabelas, u, req.id, ctx.agora);
   if (req.acao === 'conferir_sei') return conferirSei(tabelas, ctx, u, req.id);
   if (req.acao === 'prazo') return atenderPrazo(tabelas, ctx, u, req);

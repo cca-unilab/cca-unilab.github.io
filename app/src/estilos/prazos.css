@@ -51,3 +51,31 @@
   .linha-prazo .nome-prazo { grid-row: auto; }
   .linha-prazo.cabeca { display: none; }
 }
+
+/* ============ Acompanhamento da DAPC ============ */
+.linha-acomp { grid-template-columns: 76px minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 1fr); }
+.linha-acomp .ultimo, .linha-acomp .situacao { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
+.linha-acomp .ultimo small, .linha-acomp .situacao small, .linha-acomp .pgc small { color: var(--texto-2); font-size: 13.5px; }
+.linha-acomp .situacao .falta { color: var(--texto); }
+.linha-acomp .selo-prazo { font-size: 13px; padding: 2px 9px; }
+.linha-acomp:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; }
+.ac-planejamento { --cor-secao: color-mix(in srgb, var(--sucesso) 14%, var(--superficie)); }
+.ac-ajustes { --cor-secao: color-mix(in srgb, #f9ab00 22%, var(--superficie)); }
+.ac-outra_area, .ac-encerrado, .ac-suspensas { --cor-secao: var(--superficie-2); }
+.bloco-dapc summary { justify-content: flex-start; }
+.bloco-dapc .grade-campos { padding-bottom: 14px; }
+.bloco-dapc > .linha { justify-content: flex-end; padding-bottom: 14px; }
+.bloco-dapc > .erros { margin-bottom: 12px; }
+.texto-observacao { white-space: pre-wrap; }
+@container (max-width: 860px) {
+  .linha-acomp { grid-template-columns: 76px minmax(0, 1fr) minmax(0, 0.8fr); }
+  .linha-acomp .ultimo { grid-column: 2; grid-row: 2; flex-direction: row; flex-wrap: wrap; gap: 2px 8px; font-size: 13.5px; }
+  .linha-acomp .situacao { grid-column: 3; grid-row: 1 / span 2; }
+  .linha-acomp.cabeca .ultimo { display: none; }
+  .linha-acomp.cabeca .situacao { grid-row: auto; }
+}
+@container (max-width: 520px) {
+  .linha-acomp { grid-template-columns: 76px minmax(0, 1fr); }
+  .linha-acomp .situacao { grid-column: 2; grid-row: auto; }
+  .linha-acomp.cabeca { display: none; }
+}

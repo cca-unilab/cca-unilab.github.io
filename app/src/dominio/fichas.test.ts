@@ -224,7 +224,7 @@ describe('cópia do PCA (backend/fichas_nucleo.js)', () => {
     expect(por['4/2026']).toMatchObject({ prioridade: 0, ordem: 0, status: '0 - Sem processo' });
   });
 
-  it('listas de opções: integrantes só dos perfis Planejamento/Todos, sem repetir', () => {
+  it('listas de opções sem repetir (os integrantes vêm dos usuários, não do PCA)', () => {
     const op = copia.opcoesDoPca(
       {
         Integrantes: { cabecalho: ['Nome', 'Vocativo', 'Perfil'], linhas: [['A', 'Ana', 'Todos'], ['B', 'Beto', 'Licitação'], ['C', 'Ana', 'Planejamento']] },
@@ -234,7 +234,6 @@ describe('cópia do PCA (backend/fichas_nucleo.js)', () => {
     );
     expect(op.map((o: { id: string; valores: string[] }) => [o.id, o.valores])).toEqual([
       ['modalidades', []],
-      ['integrantes', ['Ana']],
       ['unidades', ['PROAD', 'SGP']],
     ]);
   });

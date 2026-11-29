@@ -199,11 +199,11 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
 
 | # | Etapa | Quem faz | Sai quando (o que é obrigatório para passar) |
 |---|---|---|---|
-| 1 | **Abertura** | CCA (+ unidade demandante) | **Portaria da equipe de planejamento** publicada. Começa com o **ofício** e o **DFD** da CCA, conforme o calendário e a prioridade; a capacitação começa com o DFD da unidade |
-| 2 | **Planejamento** | DAPC + unidade demandante (equipe de planejamento) | **1ª versão completa**: ETP, mapa de riscos, pesquisa de preços, dotação, TR e lista de verificação (DAPC) + **autorização do ETP/TR** + **autorização da contratação** (PROADI ou Reitoria) |
+| 1 | **Abertura** | CCA (+ unidade demandante; a DAPC também marca a portaria e o DFD) | **Portaria da equipe de planejamento** publicada. Começa com o **ofício** e o **DFD** da CCA, conforme o calendário e a prioridade; a capacitação começa com o DFD da unidade |
+| 2 | **Planejamento** | DAPC + unidade demandante (equipe de planejamento) | **1ª versão completa**: ETP, mapa de riscos, pesquisa de preços, dotação, TR minuta (com as marcações da AGU), análise da instrução (realizada ou dispensada) e lista de verificação (DAPC) + **autorização do ETP/TR** + **autorização da contratação** (PROADI ou Reitoria) |
 | 3 | **Preparação** | DILIC/SAD + DCCA | Minuta do **edital ou aviso** (SAD), quando há disputa, e minuta do **contrato/ata** (DCCA), quando houver. **A minuta do contrato vem antes da Análise Jurídica** |
 | 4 | **Análise Jurídica** | CCA (parecer referencial: **Atestado de Conformidade**) ou AGU (parecer) | Parecer ou atestado emitido, quando exigidos |
-| 5 | **Ajustes finais** | CCA, unidade/equipe, DCCA | Começa com a **manifestação da CCA** (Análise ou Manifestação Técnica) dizendo o que ajustar; termina com o **TR final** (sem marcações) e, se preciso, as **minutas revistas** (DCCA). **Aqui o planejamento se encerra** |
+| 5 | **Ajustes finais** | CCA, DAPC/equipe, DCCA | Começa com a **manifestação da CCA** (Análise ou Manifestação Técnica) dizendo o que ajustar; termina com o **TR final** (sem marcações, da DAPC) e, se preciso, as **minutas revistas** (DCCA). **O planejamento se encerra com o TR final** (29/11/2026) |
 | 6 | **Seleção do fornecedor** | DILIC/SAD | **Com disputa** (licitação e dispensa eletrônica): edital/aviso publicado → sessão → **homologação com item vencedor**, com o valor homologado. **Sem disputa**: autorização publicada no PNCP |
 | 7 | **Empenho** | Orçamento (DCONFE, fora da CCA) | **Nota de empenho** emitida. **"Aguardando limite orçamentário"** é um aviso: o processo continua no Empenho (decidido em 28/11/2026). Na ata de registro de preços, o empenho vem só nas contratações futuras |
 | 8 | **Formalização** | DCCA | **Contrato** ou **ata** assinados, ou, só com empenho, **extrato publicado** |
@@ -214,6 +214,7 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
   em 11 aparece TR novo na lista; nos 11 pregões e na concorrência a DCCA refez as minutas.
 
 ### 5.2 Caminhos
+- **Sem Ajustes finais** (dispensa eletrônica e só com empenho), o **TR final** é do **Planejamento** (decidido em 29/11/2026).
 - **Licitação com contrato**: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8.
 - **Registro de preços**: 1 → 2 → 3 → 4 → 5 → 6 → 8 (Ata). **Termina com a Ata assinada**, gere ela contratos ou não
   (Portaria 811, art. 18, II).
@@ -259,7 +260,7 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 - **Quem registra**: cada área marca os seus itens; quando todos estão marcados, **qualquer área da etapa** conclui. A
   Coordenação (e o Administrador e o substituto em exercício) marca e conclui tudo.
   Abertura e Análise Jurídica: CCA · Planejamento: DAPC · Preparação: DILIC/SAD + DCCA · Ajustes finais: CCA
-  (manifestação e TR final) + DCCA (minutas) · Seleção: DILIC/SAD · Empenho e Formalização: DCCA.
+  (manifestação) + DAPC (TR final) + DCCA (minutas) · Seleção: DILIC/SAD · Empenho e Formalização: DCCA.
 - **Lista do obrigatório**: os itens de "Sai quando" (5.1), conforme o caminho. Item que não cabe: **Não se aplica**, com motivo.
 - **Voltar etapa**: a área que está com o processo ou a Coordenação, com **motivo**; as marcações da etapa de destino em
   diante são refeitas. Novo ETP, TR ou minuta depois do parecer não é voltar: é Ajustes finais.
@@ -278,7 +279,7 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 - O título dos painéis mostra o **número do processo** logo abaixo do PGC (o de contratação; na falta, o de origem).
 - Colunas da Abertura à Formalização; vazias ficam estreitas; no tablet em pé, uma embaixo da outra. Sem processo,
   Suspensas e Concluídas ficam fechadas; Canceladas não aparecem. Filtros: ano, texto, titular e "Só a minha área".
-- **Itens essenciais** não aceitam "Não se aplica": portaria da equipe, parecer/atestado, homologação, publicação da
+- **Itens essenciais** não aceitam "Não se aplica": portaria da equipe, TR final, parecer/atestado, homologação, publicação da
   autorização, nota de empenho e o contrato/ata/extrato. Uma etapa em que nada foi feito não se conclui: só a Coordenação pula.
   A **Formalização não pode ser pulada** (5.1: só conclui com contrato, ata ou extrato).
 - "Valor homologado lançado na ficha" só pode ser marcado se o valor estiver na ficha.
@@ -297,9 +298,9 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 
 #### Preenchimento pelo SEI e histórico editável — decidido e construído em 29/11/2026 (modo de teste)
 - **Ao conferir no SEI** (e ao registrar a etapa), o servidor **preenche sozinho** os itens cujo documento não deixa dúvida, na
-  etapa a que pertencem (também as já passadas e as futuras), com número e **Data de Inclusão da 1ª versão**: ETP, mapa de
-  riscos, pesquisa, dotação, TR, lista, autorização do ETP/TR, minutas, parecer/atestado, manifestação da CCA, minutas revistas
-  e nota de empenho. Com dúvida (só sugestão, "É este"): portaria, autorização da contratação, TR final, publicação, sessão,
+  etapa a que pertencem (também as já passadas e as futuras), com número e **Data de Inclusão da 1ª versão**: DFD, ETP, mapa de
+  riscos, pesquisa, dotação, TR minuta, autorização do ETP/TR, minutas, parecer/atestado, manifestação da CCA, minutas revistas
+  e nota de empenho. Com dúvida (só sugestão, "É este"): portaria, lista de verificação (há várias), autorização da contratação, TR final, publicação, sessão,
   homologação e contrato/ata/extrato. **Nunca conclui etapa nem muda o Status.**
 - A **modalidade** também é preenchida (com ETP marcado): pela ficha ou, sem ela, pelo tipo do processo confirmado pela minuta.
 - Não remarca o que uma pessoa desmarcou; depois de uma volta de etapa, só vale documento incluído depois dela; suspensas e
@@ -312,7 +313,7 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
   por outra área: não registra. Uma etapa já registrada nunca muda sozinha.
 - **Corrigir etapa ou data** (Coordenação): para etapa registrada errada; mantém os itens e fica no histórico.
 - **Histórico**: ordenado pela data do fato. A **Coordenação** (e Administrador e substituto) **edita** data e texto, **retira** com
-  motivo e **inclui anotação** com data. A versão anterior fica guardada (aba **Linha_Edicoes**) e pode ser vista. Editar não
+  motivo. As **observações** (antes, anotações) são de qualquer área: ver "Tela Acompanhamento da DAPC". A versão anterior fica guardada (aba **Linha_Edicoes**) e pode ser vista. Editar não
   muda a etapa; corrigir a data da última passagem corrige "Nesta etapa desde", e a de um item corrige a data do artefato.
 - "Está nesta etapa desde" vem com a data de hoje. Ao **concluir**, a data sugerida é a do **último documento obrigatório** da etapa
   (inclusão no SEI; à mão, o dia da marcação), nunca antes da entrada na etapa; pode ser mudada (29/11/2026).
@@ -324,6 +325,45 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 O trabalho da DAPC (registrar documentos, etapas e observações) **é o mesmo que se vê na Linha de produção**. Quando as telas da
 DAPC (Acompanhamento, CheckList, Relatórios, Painel) forem construídas, devem usar **os mesmos registros** (itens, datas de
 inclusão, etapas, anotações do histórico), sem digitação em dobro: o que se registra numa aparece na outra.
+
+#### Tela Acompanhamento da DAPC — decidido e construído em 29/11/2026 (modo de teste)
+**Decidido pelo usuário:**
+- **O TR, minuta e final, é da DAPC** (que integra a equipe de planejamento). São **sempre dois documentos**: a minuta tem as
+  marcações recomendadas pela AGU; a final, não. O sistema recusa o mesmo número do SEI nos dois.
+- **O planejamento se encerra quando o TR final é inserido**, em qualquer caminho, na data dele. É item essencial (sem "Não
+  se aplica"). Sem Ajustes finais, é item do Planejamento. Enquanto a etapa Planejamento não é concluída, a demanda continua
+  em "Em planejamento".
+- **Portaria da equipe e DFD**: CCA ou DAPC marcam; quem conclui a Abertura é a CCA. O **DFD não é obrigatório**.
+  Em **Ajustes finais**, a DAPC também conclui.
+- **Análise da instrução**: depois do TR minuta, um membro da DAPC que não atuou no processo confere a instrução (conformidade
+  dos artefatos, congruência entre eles e instruções da AGU no IPPC). Vem sendo suprimida: registra-se **Análise realizada** ou
+  **Análise dispensada** (motivo opcional); sem uma delas o Planejamento não se conclui. Não é a Análise da CCA depois do parecer.
+- **Data do documento**: pode ser informada ao marcar qualquer item à mão, e mudada depois. Com documento do SEI, vale a de inclusão.
+- **Observações**: qualquer área inclui (até 500 letras); cada pessoa edita e retira **as suas**; a Coordenação, todas. A versão
+  anterior fica guardada.
+- **Dados da DAPC**: **síntese do objeto** (nova), **valor de pesquisa** e **suplente** — DAPC e Coordenação editam.
+- **Integrante (titular e suplente) = nome do usuário.** A lista são os usuários **ativos da CCA e da DAPC**; a futura tela
+  Cadastros deve partir dela. Dois usuários não podem ter o mesmo nome. O titular é indicado em Demandas (Coordenação).
+- **Filtro**: abre nas demandas de que a pessoa é titular, com opções (titular ou suplente, outro integrante, sem titular,
+  todos, unidade); a **Coordenação vê tudo**. A escolha fica lembrada no aparelho. Demanda sem titular só aparece em "todos" ou
+  "sem titular".
+- **Parada**: 60 dias ou mais sem documento novo, só com a DAPC (em planejamento ou em Ajustes finais). Observação não zera.
+
+**Como funciona:**
+- Seções: **Em planejamento** (Abertura e Planejamento), **Com outra área**, **Ajustes finais**, **Planejamento encerrado** e
+  **Suspensas** (as duas últimas, fechadas). Só Status 1 a 3 **com etapa**, e as suspensas; "Sem etapa" não aparece.
+- Processo que já passou da etapa do TR final sem ele (antigos, etapa pulada) fica em "Com outra área", com "Falta: TR final".
+- Tocar abre o **mesmo painel** da Linha de produção, agora com **Dados da DAPC** e **Observações**.
+- **Trazer dados da DAPC** (Ajustes, modo de teste, Coordenação): entregas, observações e sínteses do PCA, **só leitura**. Só
+  preenche o que está vazio, em etapa já alcançada; não muda etapa nem Status; pode ser repetido. "Indicação da modalidade" e
+  "Processo concluído" não viram item. Sínteses acima de 120 letras são cortadas.
+- A síntese fica na aba nova **DAPC** (criada sozinha), separada das Fichas, para a cópia do PCA não a apagar.
+- O nome gravado na ficha não muda sozinho se o **nome do usuário** mudar.
+- Arquivos: `app/src/ui/telas/TelaAcompanhamento.tsx` (tela), `app/src/dominio/acompanhamento.ts` (seções, filtro, parada),
+  `app/src/ui/paineis/BlocoDapc.tsx`, `app/src/ui/paineis/HistoricoLinha.tsx` (observações), `backend/linha_nucleo.js`
+  (`dados_dapc`, `podeMarcarItem`, `mesmoDoOutroTr`, `alteraRegistroLinha`), `backend/acesso_nucleo.js` (`opcoesIntegrantes`),
+  `backend/acesso.js` (`atualizarIntegrantes`), `backend/dapc_nucleo.js` (`importarDapc`), `backend/dapc.js` (`trazerDapcDoPca`).
+  Testes: `app/src/dominio/acompanhamento.test.ts` e `app/src/sync/linha.test.ts`.
 
 ### 5.5 Prazos (Portaria 811)
 Em **dias úteis** (descontando feriados), salvo o de 90 dias:
@@ -544,8 +584,8 @@ _A tela "Plano" (lista por número, sem segmentos) continua como visão de consu
     Portaria 811 → **Não classificada**. A ordem inicial segue a prioridade; dentro do mesmo nível,
     a maior nota GUT primeiro e, empatando, o número da contratação.
   - Integrante do PCA vira o **titular**; o **suplente** vem da coluna `Suplente` do PCA.
-  - As listas de **modalidades, integrantes e UDs** são lidas das abas do PCA atual (`Modalidades`,
-    `Integrantes` — só perfis Planejamento/Todos, pelo Vocativo —, `Unidades`).
+  - As listas de **modalidades e UDs** são lidas das abas do PCA atual (`Modalidades`, `Unidades`). A de **integrantes** são os
+    usuários ativos da CCA e da DAPC (29/11/2026; ver "Tela Acompanhamento da DAPC", em 5.4).
 
 ### Campos da ficha (quem altera)
 | Campo | Quem altera |
@@ -554,7 +594,8 @@ _A tela "Plano" (lista por número, sem segmentos) continua como visão de consu
 | Ordem de processamento (substitui a Data Estimada) | Coordenação |
 | Status | Coordenação |
 | Modalidade | Coordenação |
-| Integrante administrativo **titular** e **suplente** | Coordenação |
+| Integrante administrativo **titular** | Coordenação |
+| Integrante administrativo **suplente** | Coordenação e DAPC (pelo Acompanhamento) |
 | UD Centralizadora, Processo de origem, Processo de contratação | Coordenação |
 | Valor de pesquisa | DAPC (e Coordenação) |
 | Valor homologado | DILIC/SAD (e Coordenação) |

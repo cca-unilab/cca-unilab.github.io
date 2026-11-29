@@ -22,6 +22,8 @@ export interface RegraItem {
   pistas: string[];
   /** Só documentos antes/depois do parecer (nos caminhos sem análise jurídica, não importa). */
   quando: '' | 'antes' | 'depois';
+  /** Sem análise jurídica, o 1º documento da pista não serve (o 1º TR é a minuta, não o final). */
+  semPrimeira?: boolean;
   /** Só sugere; os demais o servidor preenche sozinho ao conferir (decidido em 29/11/2026). */
   duvida: boolean;
 }
@@ -30,6 +32,7 @@ export interface RegraItem {
 const CONFIRA: Record<string, string> = {
   portaria: 'há portarias de outros assuntos (gestores, pregoeiro).',
   autoriza_contratacao: 'só o texto diz se autoriza esta contratação.',
+  lista: 'há várias listas de verificação.',
   tr_final: 'precisa ser o TR final, sem marcações.',
   publicado: 'veja se é a publicação deste edital ou aviso.',
   sessao: 'veja se é da sessão deste certame.',
@@ -59,7 +62,8 @@ export function regraDoItem(chave: string, caminho: Caminho): RegraItem | null {
     case 'minutas_revistas':
       return regra(['minuta_contrato', 'minuta_ata'], 'depois');
     case 'tr_final':
-      return regra(['tr'], 'depois');
+      return { ...regra(['tr'], 'depois'), semPrimeira: true };
+    case 'dfd':
     case 'parecer':
     case 'nota':
     case 'portaria':
@@ -82,7 +86,12 @@ export function docsDoItem(leitura: LeituraSei, chave: string, caminho: Caminho)
   const r = regraDoItem(chave, caminho);
   if (!r) return { docs: [], confira: '' };
   const temJuridica = caminho === 'a_definir' || CAMINHOS[caminho].etapas.includes(4);
-  const docs = leitura.docs.filter((d) => r.pistas.includes(d.pista) && (!r.quando || !temJuridica || d.depois === (r.quando === 'depois')));
+  let docs = leitura.docs.filter((d) => r.pistas.includes(d.pista) && (!r.quando || !temJuridica || d.depois === (r.quando === 'depois')));
+  if (r.semPrimeira && !temJuridica && docs.length) {
+    const quando = (d: DocumentoSei) => d.inclusao || d.data;
+    const primeira = docs.reduce((a, b) => (quando(b) <= quando(a) ? b : a));
+    docs = docs.filter((d) => d !== primeira);
+  }
   return { docs: docs.slice(0, 3), confira: docs.length ? (CONFIRA[chave] ?? '') : '' };
 }
 
@@ -92,11 +101,11 @@ export function docsDoItem(leitura: LeituraSei, chave: string, caminho: Caminho)
  */
 export function etapaSugerida(leitura: LeituraSei, caminho: Caminho): { etapa: NumeroEtapa; doc: DocumentoSei } | null {
   for (const e of [...CAMINHOS[caminho].etapas].reverse()) {
-    const itens = itensDaEtapa(caminho, e).map((i) => ({ i, docs: docsDoItem(leitura, i.chave, caminho).docs }));
+    const itens = itensDaEtapa(caminho, e).filter((i) => !i.opcional).map((i) => ({ i, docs: docsDoItem(leitura, i.chave, caminho).docs }));
     const achados = itens.flatMap((x) => x.docs);
     if (!achados.length) continue;
     const doc = achados.reduce((a, b) => ((b.inclusao ?? b.data) > (a.inclusao ?? a.data) ? b : a));
-    const completa = itens.every((x) => x.docs.length || x.i.chave === 'modalidade');
+    const completa = itens.every((x) => x.docs.length || x.i.chave === 'modalidade' || x.i.chave === 'analise');
     return { etapa: (completa && e < 8 ? proximaEtapa(caminho, e) : e) as NumeroEtapa, doc };
   }
   const inicio = leitura.docs.find((d) => d.pista === 'oficio' || d.pista === 'dfd');

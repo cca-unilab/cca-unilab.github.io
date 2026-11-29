@@ -183,7 +183,7 @@ function reposicionarFichas(contratacoes, fichas, c, mudancas) {
 }
 
 /** Coluna de uma aba de apoio do PCA → lista de textos distintos, sem vazios. */
-function colunaDistinta(aba, nomeColuna, filtro) {
+function colunaDistinta(aba, nomeColuna) {
   if (!aba) return [];
   const cab = (aba.cabecalho || []).map(function (n) { return String(n).trim(); });
   const i = cab.indexOf(nomeColuna);
@@ -191,7 +191,6 @@ function colunaDistinta(aba, nomeColuna, filtro) {
   const vistos = {};
   const lista = [];
   (aba.linhas || []).forEach(function (linha) {
-    if (filtro && !filtro(linha, cab)) return;
     const v = String(linha[i] || '').trim();
     if (v && !vistos[v]) {
       vistos[v] = true;
@@ -201,17 +200,11 @@ function colunaDistinta(aba, nomeColuna, filtro) {
   return lista;
 }
 
-/** Abas de apoio do PCA → registros da entidade "opcoes" (mesmas regras do sistema atual). */
+/** Abas de apoio do PCA → registros da entidade "opcoes" (mesmas regras do sistema atual). Os integrantes vêm dos usuários. */
 function opcoesDoPca(apoio, agora) {
-  const integranteElegivel = function (linha, cab) {
-    const iPerfil = cab.indexOf('Perfil');
-    if (iPerfil === -1) return true;
-    return ['Planejamento', 'Todos'].indexOf(String(linha[iPerfil] || '').trim()) !== -1;
-  };
   const reg = function (id, valores) { return { id: id, valores: valores, criado_em: agora, atualizado_em: agora }; };
   return [
     reg('modalidades', colunaDistinta(apoio.Modalidades, 'Nome da Modalidade')),
-    reg('integrantes', colunaDistinta(apoio.Integrantes, 'Vocativo', integranteElegivel)),
     reg('unidades', colunaDistinta(apoio.Unidades, 'Nome da Unidade')),
   ];
 }

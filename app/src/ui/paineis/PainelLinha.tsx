@@ -3,12 +3,13 @@
 import { useState } from 'preact/hooks';
 import type { Caminho, LeituraSei, LinhaProducao, NumeroEtapa } from '../../dominio/tipos';
 import { editaTudo } from '../../dominio/acesso';
+import { BlocoDapc } from './BlocoDapc';
 import { dataBR } from '../../dominio/contratacoes';
 import { fichaPadrao } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
 import {
   atua, CAMINHOS, caminhosDaModalidade, caminhoSugerido, COLUNAS, CONCLUIDA, dataDeConclusao, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
-  prontaParaConcluir, proximaEtapa, rotuloAreas, statusDiverge, type ItemMarcado,
+  podeMarcar, prontaParaConcluir, proximaEtapa, rotuloAreas, rotuloMarca, statusDiverge, type ItemMarcado,
 } from '../../dominio/linha';
 import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei } from '../../dominio/pistas';
 import { BlocoConferirSei, LinkDocumento } from './BlocoConferirSei';
@@ -54,6 +55,8 @@ export function PainelLinha({ id }: { id: string }) {
         linhas.map((l) => <BlocoLinha key={l.id} l={l} leitura={l.linha === 1 ? leitura : undefined} modalidade={ficha.modalidade} ativa={n >= 1 && n <= 4} status={ficha.status} diverge={statusDiverge(l, ficha)} mostraNumero={linhas.length > 1} />)
       )}
 
+      {n !== 0 && <BlocoDapc id={id} ficha={ficha} />}
+      <HistoricoLinha id={id} linhas={linhas} so="observacoes" />
       <HistoricoLinha id={id} linhas={linhas} />
 
       <div class="linha">
@@ -172,6 +175,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
   const [texto, setTexto] = useState('');
   const [alvo, setAlvo] = useState('');
   const [naoSeAplica, setNaoSeAplica] = useState('');
+  const [marcando, setMarcando] = useState('');
 
   const def = ETAPAS[l.etapa];
   const caminho = CAMINHOS[l.caminho];
@@ -188,6 +192,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
     setAlvo(inicial.alvo ?? '');
     setTexto('');
     setNaoSeAplica('');
+    setMarcando('');
     setErro('');
   };
   const enviar = async (pedido: () => Promise<void>, aviso: string) => {
@@ -204,9 +209,9 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
       </button>
     </div>
   );
-  const campoMotivo = (
+  const campoMotivo = (obrigatorio = true) => (
     <label class="rotulo">
-      Motivo (obrigatório)
+      Motivo ({obrigatorio ? 'obrigatório' : 'opcional'})
       <textarea class="campo" rows={3} maxLength={500} value={texto} disabled={ocupado} onInput={(e) => setTexto(e.currentTarget.value)} />
       <small>Fica no histórico, visível a toda a CCA. Não escreva dados pessoais.</small>
     </label>
@@ -220,7 +225,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
 
   function Item({ i, etapa }: { i: ItemMarcado; etapa: number }) {
     // Etapas futuras já preenchidas pelo SEI são só leitura
-    const pode = ativa && etapa <= l.etapa && atua(usuario, i.areas);
+    const pode = ativa && etapa <= l.etapa && podeMarcar(usuario, i);
     const feito = i.marca?.situacao === 'feito';
     const doc = i.marca?.documento ? leitura?.docs.find((d) => d.numero === i.marca!.documento) : undefined;
     const href = doc ? linkDocumentoSei(doc) : '';
@@ -234,14 +239,20 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
             disabled={ocupado || !pode || i.marca?.situacao === 'na' || (ehModalidade && (!feito || l.etapa !== 2))}
             onClick={(e) => {
               e.preventDefault(); // a marca só muda quando o servidor confirmar
-              void executar(() => marcarItem(l, i.chave, feito ? '' : 'feito'));
+              if (feito) void executar(() => marcarItem(l, i.chave, ''));
+              else {
+                abrir(null, { data: hoje });
+                setMarcando(i.chave);
+              }
             }}
           />
           <span>
-            {i.rotulo}
+            {i.dispensavel && i.marca ? rotuloMarca(i.chave, i.marca.situacao) : i.rotulo}
             <small>
               {rotuloAreas(i.areas)}
-              {i.marca?.em && !i.marca.incluido_em && ` · ${i.marca.situacao === 'na' ? 'não se aplica' : 'feito'} em ${dataBR(i.marca.em)} · ${i.marca.por}`}
+              {i.tambem && ` (ou ${rotuloAreas(i.tambem)})`}
+              {i.opcional && ' · não obrigatório'}
+              {i.marca?.em && !i.marca.incluido_em && ` · ${i.dispensavel ? 'registrada' : rotuloMarca(i.chave, i.marca.situacao)} em ${dataBR(i.marca.em)} · ${i.marca.por}`}
               {i.marca?.documento && !i.marca.incluido_em && ` · SEI nº ${i.marca.documento}`}
             </small>
             {i.marca?.incluido_em && (
@@ -262,12 +273,25 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
             Abrir ↗
           </a>
         )}
+        {pode && feito && !ehModalidade && !i.marca?.documento && marcando !== i.chave && (
+          <button
+            type="button"
+            class="link"
+            disabled={ocupado}
+            onClick={() => {
+              abrir(null, { data: i.marca!.incluido_em || i.marca!.em });
+              setMarcando(i.chave);
+            }}
+          >
+            Mudar data
+          </button>
+        )}
         {pode && i.marca?.situacao === 'na' && (
           <button type="button" class="link" disabled={ocupado} onClick={() => void executar(() => marcarItem(l, i.chave, ''))}>
             Desmarcar
           </button>
         )}
-        {pode && !i.marca && !i.essencial && naoSeAplica !== i.chave && (
+        {pode && !i.marca && !i.essencial && !i.opcional && naoSeAplica !== i.chave && (
           <button
             type="button"
             class="link"
@@ -277,7 +301,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
               setNaoSeAplica(i.chave);
             }}
           >
-            Não se aplica
+            {i.dispensavel ? 'Dispensada' : 'Não se aplica'}
           </button>
         )}
       </li>
@@ -287,12 +311,15 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
   /** Documentos do SEI que parecem ser este item; confirmar marca o item com o número do documento. */
   function Sugestoes({ i }: { i: ItemMarcado }) {
     const s = docsDoItem(leitura!, i.chave, l.caminho);
-    if (!s.docs.length) return null;
-    const pode = ativa && atua(usuario, i.areas);
+    // A minuta e o TR final são sempre documentos diferentes
+    const doOutro = i.chave === 'tr' ? l.itens.tr_final?.documento : i.chave === 'tr_final' ? l.itens.tr?.documento : '';
+    const docs = s.docs.filter((d) => !doOutro || d.numero !== doOutro);
+    if (!docs.length) return null;
+    const pode = ativa && podeMarcar(usuario, i);
     return (
       <li class="sugestao-sei">
         {s.confira && <p>Confira antes: {s.confira}</p>}
-        {s.docs.map((d) => (
+        {docs.map((d) => (
           <div key={d.numero} class="linha">
             <LinkDocumento d={d} />
             {pode && (
@@ -319,11 +346,18 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
               </li>
             )}
             {leitura && !i.marca && etapa <= l.etapa && Sugestoes({ i })}
+            {marcando === i.chave && (
+              <li class="form-prazo">
+                <strong>{i.dispensavel ? rotuloMarca(i.chave, 'feito') : i.rotulo}</strong>
+                {campoData('Data do documento')}
+                {botoes(i.marca ? 'Mudar data' : 'Marcar', !!data, () => enviar(() => marcarItem(l, i.chave, 'feito', '', '', data), `${i.dispensavel ? rotuloMarca(i.chave, 'feito') : i.rotulo}: ${i.marca ? 'data alterada' : 'feito'}`))}
+              </li>
+            )}
             {naoSeAplica === i.chave && (
               <li class="form-prazo">
-                <strong>{i.rotulo}: não se aplica</strong>
-                {campoMotivo}
-                {botoes('Marcar', motivoOk, () => enviar(() => marcarItem(l, i.chave, 'na', texto), 'Item marcado'))}
+                <strong>{i.dispensavel ? rotuloMarca(i.chave, 'na') : `${i.rotulo}: não se aplica`}</strong>
+                {campoMotivo(!i.dispensavel)}
+                {botoes('Marcar', motivoOk || !!i.dispensavel, () => enviar(() => marcarItem(l, i.chave, 'na', texto), 'Item marcado'))}
               </li>
             )}
           </>
@@ -397,7 +431,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
           <summary>
             {e} {ETAPAS[e].rotulo}{' '}
             <small>
-              {itensDaLinha(l, e).filter((i) => i.marca).length} de {itensDaLinha(l, e).length}
+              {itensDaLinha(l, e).filter((i) => i.marca && !i.opcional).length} de {itensDaLinha(l, e).filter((i) => !i.opcional).length}
             </small>
           </summary>
           {ListaDeItens({ etapa: e })}
@@ -473,7 +507,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
                 </select>
               </label>
               <p class="dica">As marcações dessa etapa em diante serão refeitas. Novo ETP, TR ou minuta depois do parecer não é voltar: é Ajustes finais.</p>
-              {campoMotivo}
+              {campoMotivo()}
               {botoes('Voltar etapa', motivoOk && !!alvo, () => enviar(() => voltarEtapa(l, Number(alvo) as NumeroEtapa, texto), 'Etapa voltada'))}
             </>
           )}
@@ -482,7 +516,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
               <p class="dica">
                 O processo vai para <strong>{ETAPAS[seguinte].rotulo}</strong> sem a lista completa.
               </p>
-              {campoMotivo}
+              {campoMotivo()}
               {botoes('Pular etapa', motivoOk, () => enviar(() => pularEtapa(l, texto), `${def.rotulo}: pulada`))}
             </>
           )}
@@ -504,7 +538,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
                   Este caminho não tem {def.rotulo}: o processo vai para <strong>{ETAPAS[etapaNoCaminho(alvo as Caminho, l.etapa)].rotulo}</strong>.
                 </p>
               )}
-              {campoMotivo}
+              {campoMotivo()}
               {botoes('Trocar caminho', motivoOk && !!alvo, () => enviar(() => trocarCaminho(l, alvo as Caminho, texto), 'Caminho trocado'))}
             </>
           )}
