@@ -13,7 +13,7 @@ import { editaTudo, podeEditar } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
 
 /** Modalidades do sistema atual, usadas se a lista do PCA ainda não chegou (MODALIDADES_PADRAO). */
-const MODALIDADES_PADRAO = ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)'];
+export const MODALIDADES_PADRAO = ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)'];
 
 const fmtValor = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const valorParaTexto = (v: number) => (v ? fmtValor.format(v) : '');

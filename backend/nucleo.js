@@ -131,6 +131,15 @@ const ESQUEMA = {
       ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // Versões anteriores dos registros do histórico da linha (editados ou retirados pela Coordenação). Nada se perde.
+  linha_edicoes: {
+    aba: 'Linha_Edicoes',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['historico', 's'], ['acao', 's'], ['data', 's'], ['usuario', 's'], ['dia_antes', 's'],
+      ['motivo_antes', 's'], ['dia', 's'], ['motivo', 's'], ['justificativa', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
   // Listas de opções lidas do PCA atual (modalidades, integrantes, unidades). Só o servidor grava.
   opcoes: {
     aba: 'Opcoes',

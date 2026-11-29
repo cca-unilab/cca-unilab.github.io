@@ -143,7 +143,8 @@ async function conferirSeiFalso(u, id, agora) {
   const b = nucleo.bancoDeTabelas(tabelas, agora);
   const leitura = sei.leituraSei(aberto.sei, lida, u.nome, agora, b.listar('sei_leituras').find((x) => x.id === id));
   b.gravar('sei_leituras', leitura);
-  return { ok: true, leitura };
+  const c = contexto();
+  return { ok: true, leitura, preenchidos: linha.aplicarLeituraSei({ ...ctxLinha, banco: b, usuario: u.nome, agora, hoje: c.hoje }, id, aberto.sei.teste_processo) };
 }
 
 function atender(req) {

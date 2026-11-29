@@ -2,19 +2,21 @@
 
 /** Ação "linha" (a sessão já foi conferida em api.js). Quem pode o quê é conferido em executarLinha. */
 function atenderLinha(tabelas, ctx, u, req) {
-  return executarLinha(
-    {
-      banco: bancoDeTabelas(tabelas, ctx.agora),
-      coordena: camposPermitidos(u, 'fichas') === '*',
-      areas: u.areas || [],
-      usuario: u.nome,
-      agora: ctx.agora,
-      hoje: ctx.hoje,
-      novoId: function () { return Utilities.getUuid(); },
-      reposicionar: reposicionarFichas,
-    },
-    req,
-  );
+  return executarLinha(contextoLinha(tabelas, ctx, u), req);
+}
+
+/** O que as regras da linha precisam: banco, quem pede, datas e renumeração das fichas. */
+function contextoLinha(tabelas, ctx, u) {
+  return {
+    banco: bancoDeTabelas(tabelas, ctx.agora),
+    coordena: camposPermitidos(u, 'fichas') === '*',
+    areas: u.areas || [],
+    usuario: u.nome,
+    agora: ctx.agora,
+    hoje: ctx.hoje,
+    novoId: function () { return Utilities.getUuid(); },
+    reposicionar: reposicionarFichas,
+  };
 }
 
 /** Filtro das gravações do app: o Status da ficha não contraria a etapa (ajustarStatusDaFicha). */

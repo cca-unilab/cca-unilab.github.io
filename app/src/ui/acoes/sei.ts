@@ -30,9 +30,11 @@ async function enviarLinkPendente(id: string): Promise<void> {
   if (pendente) throw new ErroApi('O link ainda não chegou ao servidor. Confira a internet e tente de novo.');
 }
 
-/** "Conferir no SEI": o servidor lê a lista de documentos do link gravado e guarda as pistas. Não muda a etapa. */
-export async function conferirSei(id: string): Promise<void> {
+/** "Conferir no SEI": o servidor lê a lista de documentos do link gravado e preenche os itens sem
+    dúvida. Não muda a etapa. Devolve quantos itens foram preenchidos. */
+export async function conferirSei(id: string): Promise<number> {
   await enviarLinkPendente(id);
-  await chamarComSessao<{ leitura: LeituraSei }>('conferir_sei', { id });
+  const r = await chamarComSessao<{ leitura: LeituraSei; preenchidos?: number }>('conferir_sei', { id });
   await sincronizar();
+  return r.preenchidos ?? 0;
 }

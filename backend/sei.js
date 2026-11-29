@@ -16,10 +16,12 @@ function testarLinkSei(tabelas, u, id, agora) {
 }
 
 /**
- * Ação "conferir_sei" { id }: abre o link gravado e guarda as pistas da etapa (aba SEI_Leituras). Nunca muda a etapa.
+ * Ação "conferir_sei" { id }: abre o link gravado, guarda as pistas (aba SEI_Leituras) e preenche os itens sem dúvida
+ * (aplicarLeituraSei, em linha_nucleo.js). Nunca conclui etapa nem muda o Status.
  * Só guarda se a página abriu e o número do processo não diverge da ficha.
  */
-function conferirSei(tabelas, u, id, agora) {
+function conferirSei(tabelas, ctx, u, id) {
+  const agora = ctx.agora;
   const aberto = abrirLinkSei(tabelas, u, id, agora);
   if (!aberto.resposta.ok) return aberto.resposta;
   const registro = aberto.resposta.sei;
@@ -30,7 +32,7 @@ function conferirSei(tabelas, u, id, agora) {
   const anterior = banco.listar('sei_leituras').filter(function (x) { return x.id === id; })[0];
   const leitura = leituraSei(registro, lida, u.nome, agora, anterior);
   banco.gravar('sei_leituras', leitura);
-  return { ok: true, leitura: leitura };
+  return { ok: true, leitura: leitura, preenchidos: aplicarLeituraSei(contextoLinha(tabelas, ctx, u), id, registro.teste_processo) };
 }
 
 /** Abre o link GRAVADO e guarda o resultado do teste. Devolve { resposta, html }. */

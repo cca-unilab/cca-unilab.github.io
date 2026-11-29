@@ -1,0 +1,172 @@
+// Histórico da Linha de produção: todos veem; a Coordenação edita, retira e anota (a versão anterior fica guardada).
+import { useState } from 'preact/hooks';
+import type { Caminho, EdicaoLinha, HistoricoLinha as Registro, LinhaProducao } from '../../dominio/tipos';
+import { editaTudo } from '../../dominio/acesso';
+import { dataBR } from '../../dominio/contratacoes';
+import { hojeISO } from '../../dominio/datas';
+import { dataDoFato, descreverHistoricoLinha, MIN_MOTIVO, ordenarHistorico } from '../../dominio/linha';
+import { useAgora, useEntidade } from '../../dados/ganchos';
+import { useUsuario } from '../sessao';
+import { anotarHistorico, editarHistorico, retirarHistorico } from '../acoes/linha';
+import { usePedido } from './usePedido';
+
+const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+type Aberto = { acao: 'editar' | 'retirar' | 'versoes'; id: string } | { acao: 'anotar'; id: '' } | null;
+
+export function HistoricoLinha({ id, linhas }: { id: string; linhas: LinhaProducao[] }) {
+  const coord = editaTudo(useUsuario());
+  const hoje = hojeISO(useAgora());
+  const registros = useEntidade('linha_historico').filter((h) => h.contratacao === id);
+  const edicoes = useEntidade('linha_edicoes').filter((e) => e.contratacao === id);
+  const { erro, setErro, ocupado, executar } = usePedido();
+  const [aberto, setAberto] = useState<Aberto>(null);
+  const [dia, setDia] = useState('');
+  const [texto, setTexto] = useState('');
+
+  const doRegistro = (h: Registro) => edicoes.filter((e) => e.historico === h.id).sort((a, b) => b.data.localeCompare(a.data));
+  const retirado = (h: Registro) => doRegistro(h).find((e) => e.acao === 'retirada');
+  const visiveis = ordenarHistorico(registros).filter((h) => coord || !retirado(h));
+
+  const abrir = (a: Aberto, diaInicial = '', textoInicial = '') => {
+    setAberto(a);
+    setDia(diaInicial);
+    setTexto(textoInicial);
+    setErro('');
+  };
+  const enviar = async (pedido: () => Promise<void>, aviso: string) => {
+    if (await executar(pedido, aviso)) abrir(null);
+  };
+  const botoes = (rotulo: string, pronto: boolean, aoConfirmar: () => unknown) => (
+    <div class="linha">
+      <button type="button" class="botao" disabled={ocupado} onClick={() => abrir(null)}>
+        Cancelar
+      </button>
+      <button type="button" class="botao primario" disabled={ocupado || !pronto} onClick={() => void aoConfirmar()}>
+        {ocupado ? 'Salvando…' : rotulo}
+      </button>
+    </div>
+  );
+  const campoDia = (
+    <label class="rotulo">
+      Data
+      <input class="campo" type="date" value={dia} max={hoje} disabled={ocupado} onInput={(e) => setDia(e.currentTarget.value)} />
+    </label>
+  );
+  const campoTexto = (rotulo: string) => (
+    <label class="rotulo">
+      {rotulo}
+      <textarea class="campo" rows={3} maxLength={500} value={texto} disabled={ocupado} onInput={(e) => setTexto(e.currentTarget.value)} />
+      <small>Visível a toda a CCA. Não escreva dados pessoais.</small>
+    </label>
+  );
+
+  function formulario(h: Registro) {
+    if (!aberto || aberto.id !== h.id) return null;
+    return (
+      <div class="form-prazo">
+        {aberto.acao === 'editar' && (
+          <>
+            {campoDia}
+            {campoTexto(h.tipo === 'anotacao' ? 'Anotação' : 'Motivo ou observação')}
+            <p class="dica">A versão anterior fica guardada. A etapa não muda.</p>
+            {botoes('Salvar', !!dia || !h.dia, () => enviar(() => editarHistorico(h.id, dia, texto), 'Registro alterado'))}
+          </>
+        )}
+        {aberto.acao === 'retirar' && (
+          <>
+            {campoTexto('Por que retirar (obrigatório)')}
+            <p class="dica">O registro sai da lista, mas continua guardado. A etapa e os itens não mudam.</p>
+            {botoes('Retirar', texto.trim().length >= MIN_MOTIVO, () => enviar(() => retirarHistorico(h.id, texto), 'Registro retirado'))}
+          </>
+        )}
+        {aberto.acao === 'versoes' && (
+          <>
+            {doRegistro(h).map((e) => (
+              <Versao key={e.id} e={e} />
+            ))}
+            <button type="button" class="botao" onClick={() => abrir(null)}>
+              Fechar
+            </button>
+          </>
+        )}
+        {erro && <p class="erros" role="alert">{erro}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <fieldset>
+      <legend>Histórico</legend>
+      {coord && aberto?.acao !== 'anotar' && (
+        <button type="button" class="botao" disabled={ocupado} onClick={() => abrir({ acao: 'anotar', id: '' }, hoje)}>
+          Incluir anotação
+        </button>
+      )}
+      {aberto?.acao === 'anotar' && (
+        <div class="form-prazo">
+          {campoDia}
+          {campoTexto('Anotação')}
+          {erro && <p class="erros" role="alert">{erro}</p>}
+          {botoes('Incluir', !!dia && texto.trim().length >= 3, () => enviar(() => anotarHistorico(id, dia, texto), 'Anotação incluída'))}
+        </div>
+      )}
+      {visiveis.length === 0 && <p class="dica">Nada registrado ainda.</p>}
+      <ul class="historico-prazos historico-linha">
+        {visiveis.map((h) => {
+          const fora = retirado(h);
+          const editado = doRegistro(h).length > 0;
+          const caminho: Caminho = linhas.find((l) => l.linha === h.linha)?.caminho ?? 'licitacao';
+          return (
+            <li key={h.id} class={h.tipo === 'volta' || h.tipo === 'pulo' ? 'destaque' : ''} data-retirado={!!fora}>
+              <span>
+                <strong class="dia">{dataBR(dataDoFato(h))}</strong> {descreverHistoricoLinha(h, caminho)}
+              </span>
+              {h.motivo && <em>{h.motivo}</em>}
+              <small>
+                registrado em {fmtQuando.format(new Date(h.data))} · {h.usuario}
+                {fora && ` · retirado por ${fora.usuario}`}
+              </small>
+              {(editado || (coord && !fora)) && aberto?.id !== h.id && (
+                <span class="acoes-historico">
+                  {coord && !fora && (
+                    <>
+                      <button type="button" class="link-inline" disabled={ocupado} onClick={() => abrir({ acao: 'editar', id: h.id }, h.dia, h.motivo)}>
+                        Editar
+                      </button>
+                      <button type="button" class="link-inline" disabled={ocupado} onClick={() => abrir({ acao: 'retirar', id: h.id })}>
+                        Retirar
+                      </button>
+                    </>
+                  )}
+                  {editado && (
+                    <button type="button" class="link-inline" onClick={() => abrir({ acao: 'versoes', id: h.id })}>
+                      {fora ? 'Ver por quê' : 'Editado: ver versões'}
+                    </button>
+                  )}
+                </span>
+              )}
+              {formulario(h)}
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
+
+function Versao({ e }: { e: EdicaoLinha }) {
+  return (
+    <p class="dica">
+      {fmtQuando.format(new Date(e.data))} · {e.usuario}:{' '}
+      {e.acao === 'retirada' ? (
+        <>retirado — “{e.justificativa}”</>
+      ) : (
+        <>
+          antes era {e.dia_antes ? dataBR(e.dia_antes) : 'sem data'}
+          {e.motivo_antes && ` — “${e.motivo_antes}”`}
+        </>
+      )}
+    </p>
+  );
+}

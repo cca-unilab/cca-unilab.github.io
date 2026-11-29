@@ -222,6 +222,9 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
 - **Só com empenho**: 1 → 2 → 6 (publicação) → 7 → 8 (ex.: capacitação, entrega imediata sem obrigações futuras — Lei 14.133, art. 95): sem minuta de
   contrato; **conclui só com o extrato publicado** pela DCCA (decidido em 28/11/2026). A DCCA não acompanha depois.
 - O CheckList ("Haverá contrato?") pode indicar o caminho desde o planejamento.
+- **Caminho "A definir"** (decidido em 29/11/2026): até o Planejamento não se escolhe caminho. Depois do ETP, a **CCA, a DAPC
+  ou a Coordenação** define a **modalidade** (item do Planejamento, obrigatório) e o caminho vem junto; em dispensa (demais)
+  e inexigibilidade escolhe-se com contrato ou só com empenho. Da Preparação em diante, o caminho é obrigatório.
 - O sistema **sugere** o caminho pela modalidade; a Coordenação confirma e pode trocá-lo no meio (caso 40/2026), com motivo.
 
 ### 5.3 Etapas e Status
@@ -291,6 +294,24 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
   `app/src/ui/paineis/PainelLinha.tsx`, `app/src/ui/componentes/CartaoMinhaMesa.tsx`, `app/src/estilos/linha.css`.
   Testes: `app/src/sync/linha.test.ts`.
 
+#### Preenchimento pelo SEI e histórico editável — decidido e construído em 29/11/2026 (modo de teste)
+- **Ao conferir no SEI** (e ao registrar a etapa), o servidor **preenche sozinho** os itens cujo documento não deixa dúvida, na
+  etapa a que pertencem (também as já passadas e as futuras), com número e **Data de Inclusão da 1ª versão**: ETP, mapa de
+  riscos, pesquisa, dotação, TR, lista, autorização do ETP/TR, minutas, parecer/atestado, manifestação da CCA, minutas revistas
+  e nota de empenho. Com dúvida (só sugestão, "É este"): portaria, autorização da contratação, TR final, publicação, sessão,
+  homologação e contrato/ata/extrato. **Nunca conclui etapa nem muda o Status.**
+- A **modalidade** também é preenchida (com ETP marcado): pela ficha ou, sem ela, pelo tipo do processo confirmado pela minuta.
+- Não remarca o que uma pessoa desmarcou; depois de uma volta de etapa, só vale documento incluído depois dela; suspensas e
+  canceladas não são preenchidas. Cada etapa do painel mostra os seus itens; os das passadas podem ser marcados pela área.
+- A **abertura do processo** entra no histórico (uma vez por processo), mesmo em demanda sem etapa.
+- **Histórico**: ordenado pela data do fato. A **Coordenação** (e Administrador e substituto) **edita** data e texto, **retira** com
+  motivo e **inclui anotação** com data. A versão anterior fica guardada (aba **Linha_Edicoes**) e pode ser vista. Editar não
+  muda a etapa; corrigir a data da última passagem corrige "Nesta etapa desde", e a de um item corrige a data do artefato.
+- "Está nesta etapa desde" vem com a data de hoje.
+- Arquivos: `backend/linha_nucleo.js` (`preencherPeloSei`, `aplicarLeituraSei`, `regraDoItemSei`, `caminhosDaModalidade`,
+  `definirModalidade`, `hist_editar`, `hist_retirar`, `hist_anotar`), `backend/linha.js` (`contextoLinha`),
+  `app/src/ui/paineis/HistoricoLinha.tsx`, `usePedido.ts`, `PainelLinha.tsx` (`FormModalidade`, `ListaDeItens`).
+
 ### 5.5 Prazos (Portaria 811)
 Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 
@@ -358,7 +379,7 @@ Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 ### 5.6 Como o sistema sabe a etapa
 1. **Agora**: **registro manual** pela área responsável ou pela Coordenação (5.4).
 2. **Com o SEI integrado** (seção 7): o sistema **sugere** a etapa; alguém da área **confirma com um toque**. A sugestão
-   **nunca muda a etapa sozinha**.
+   **nunca muda a etapa sozinha**. Os itens da lista sem dúvida são preenchidos ao conferir (29/11/2026, ver 5.4).
    - Pistas: Ofício e DFD (abertura); Portaria da equipe; ETP, Pesquisa de Preço, TR, Lista de Verificação
      (planejamento); Minuta de Edital/Contrato/Ata (preparação); Parecer/Despacho AGU, Atestado de Conformidade
      (análise jurídica); Análise ou Manifestação Técnica da CCA **após o parecer** (ajustes finais); Edital ou Aviso,
@@ -718,7 +739,7 @@ uma camada adicional de proteção).
   quando ficam à parte. Marcado à mão, sem documento, vale o dia da marcação.
 - **Data de abertura do processo** (28/11/2026): lida do cabeçalho ("Data de Geração") e mostrada no painel; é a data sugerida ao
   registrar a Abertura. Não muda etapas já registradas.
-- **Só sugere**: nunca marca item, muda etapa ou Status sozinho. Na entrada na linha, sugere também o caminho (tipo do processo).
+- **Nunca muda etapa ou Status sozinho.** Desde 29/11/2026 preenche os itens sem dúvida (ver 5.4). Na entrada na linha, sugere também o caminho (tipo do processo).
 - Regras (5.6): antes/depois do primeiro parecer ou atestado separa a 1ª versão dos Ajustes finais; a etapa sugerida é a
   mais adiantada com documento, ou a seguinte se todos os itens dela com pista têm documento; **nunca sugere a conclusão**. Portaria, Aprovação
   Motivada, TR final, publicação, sessão, homologação e contrato/ata/extrato trazem o aviso "Confira antes". Não são

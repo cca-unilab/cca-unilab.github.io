@@ -18,54 +18,60 @@ export const ROTULO_PISTA: Record<string, string> = {
   contrato: 'Contrato', ata: 'Ata', extrato: 'Extrato ou publicação (DCCA)',
 };
 
-interface Regra {
+export interface RegraItem {
   pistas: string[];
   /** Só documentos antes/depois do parecer (nos caminhos sem análise jurídica, não importa). */
-  quando?: 'antes' | 'depois';
-  confira?: string;
+  quando: '' | 'antes' | 'depois';
+  /** Só sugere; os demais o servidor preenche sozinho ao conferir (decidido em 29/11/2026). */
+  duvida: boolean;
 }
 
-/** Item da lista do obrigatório → pistas. "Valor homologado" não tem pista. */
-function regraDoItem(chave: string, caminho: Caminho): Regra | null {
+/** O cuidado a tomar nos itens com dúvida. */
+const CONFIRA: Record<string, string> = {
+  portaria: 'há portarias de outros assuntos (gestores, pregoeiro).',
+  autoriza_contratacao: 'só o texto diz se autoriza esta contratação.',
+  tr_final: 'precisa ser o TR final, sem marcações.',
+  publicado: 'veja se é a publicação deste edital ou aviso.',
+  sessao: 'veja se é da sessão deste certame.',
+  homologacao: 'o termo não prova que houve vencedor.',
+  publicacao: 'veja se é a autorização publicada no PNCP.',
+  fecho: 'veja se está assinado e se é desta contratação.',
+};
+
+/** Item da lista do obrigatório → pistas (igual a regraDoItemSei, no servidor; um teste garante). */
+export function regraDoItem(chave: string, caminho: Caminho): RegraItem | null {
+  const regra = (pistas: string[], quando: RegraItem['quando'] = ''): RegraItem => ({ pistas, quando, duvida: chave in CONFIRA });
   switch (chave) {
-    case 'portaria':
-      return { pistas: ['portaria'], confira: 'há portarias de outros assuntos (gestores, pregoeiro).' };
-    case 'autoriza_contratacao':
-      return { pistas: ['autoriza_contratacao'], quando: 'antes', confira: 'só o texto diz se autoriza esta contratação.' };
-    case 'tr':
-      return { pistas: ['tr'], quando: 'antes' };
-    case 'minuta_contrato':
-      return { pistas: caminho === 'srp' ? ['minuta_ata'] : ['minuta_contrato'], quando: 'antes' };
-    case 'minuta_edital':
-      return { pistas: ['minuta_edital'], quando: 'antes' };
-    case 'manifestacao':
-      return { pistas: ['manifestacao'], quando: 'depois' };
-    case 'tr_final':
-      return { pistas: ['tr'], quando: 'depois', confira: 'precisa ser o TR final, sem marcações.' };
-    case 'minutas_revistas':
-      return { pistas: ['minuta_contrato', 'minuta_ata'], quando: 'depois' };
-    case 'publicado':
-      return { pistas: ['publicado'], confira: 'veja se é a publicação deste edital ou aviso.' };
-    case 'sessao':
-      return { pistas: ['sessao'], confira: 'veja se é da sessão deste certame.' };
-    case 'homologacao':
-      return { pistas: ['homologacao'], confira: 'o termo não prova que houve vencedor.' };
-    case 'publicacao':
-      return { pistas: ['publicacao'], confira: 'veja se é a autorização publicada no PNCP.' };
-    case 'fecho':
-      if (caminho === 'srp') return { pistas: ['ata'], confira: 'veja se a ata está assinada.' };
-      if (caminho === 'empenho') return { pistas: ['extrato'], confira: 'veja se é o extrato deste empenho.' };
-      return { pistas: caminho === 'dispensa_eletronica' ? ['contrato', 'extrato'] : ['contrato'], confira: 'veja se está assinado e se é desta contratação.' };
     case 'etp':
     case 'mapa':
     case 'pesquisa':
     case 'dotacao':
     case 'lista':
     case 'autoriza_etp_tr':
-      return { pistas: [chave], quando: 'antes' };
+    case 'tr':
+    case 'minuta_edital':
+    case 'autoriza_contratacao':
+      return regra([chave], 'antes');
+    case 'minuta_contrato':
+      return regra([caminho === 'srp' ? 'minuta_ata' : 'minuta_contrato'], 'antes');
+    case 'manifestacao':
+      return regra([chave], 'depois');
+    case 'minutas_revistas':
+      return regra(['minuta_contrato', 'minuta_ata'], 'depois');
+    case 'tr_final':
+      return regra(['tr'], 'depois');
     case 'parecer':
     case 'nota':
-      return { pistas: [chave] };
+    case 'portaria':
+    case 'publicado':
+    case 'sessao':
+    case 'homologacao':
+    case 'publicacao':
+      return regra([chave]);
+    case 'fecho':
+      if (caminho === 'srp') return regra(['ata']);
+      if (caminho === 'empenho') return regra(['extrato']);
+      return regra(caminho === 'dispensa_eletronica' ? ['contrato', 'extrato'] : ['contrato']);
     default:
       return null;
   }
@@ -75,9 +81,9 @@ function regraDoItem(chave: string, caminho: Caminho): Regra | null {
 export function docsDoItem(leitura: LeituraSei, chave: string, caminho: Caminho): { docs: DocumentoSei[]; confira: string } {
   const r = regraDoItem(chave, caminho);
   if (!r) return { docs: [], confira: '' };
-  const temJuridica = CAMINHOS[caminho].etapas.includes(4);
+  const temJuridica = caminho === 'a_definir' || CAMINHOS[caminho].etapas.includes(4);
   const docs = leitura.docs.filter((d) => r.pistas.includes(d.pista) && (!r.quando || !temJuridica || d.depois === (r.quando === 'depois')));
-  return { docs: docs.slice(0, 3), confira: docs.length ? (r.confira ?? '') : '' };
+  return { docs: docs.slice(0, 3), confira: docs.length ? (CONFIRA[chave] ?? '') : '' };
 }
 
 /**
@@ -90,7 +96,7 @@ export function etapaSugerida(leitura: LeituraSei, caminho: Caminho): { etapa: N
     const achados = itens.flatMap((x) => x.docs);
     if (!achados.length) continue;
     const doc = achados.reduce((a, b) => ((b.inclusao ?? b.data) > (a.inclusao ?? a.data) ? b : a));
-    const completa = itens.every((x) => x.docs.length);
+    const completa = itens.every((x) => x.docs.length || x.i.chave === 'modalidade');
     return { etapa: (completa && e < 8 ? proximaEtapa(caminho, e) : e) as NumeroEtapa, doc };
   }
   const inicio = leitura.docs.find((d) => d.pista === 'oficio' || d.pista === 'dfd');

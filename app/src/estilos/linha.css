@@ -74,3 +74,17 @@
 .sugestao-sei .botao { flex: none; min-height: 40px; padding: 0 12px; font-size: 14.5px; background: var(--superficie); border: 1px solid var(--borda); }
 .link-documento { display: flex; flex-direction: column; min-width: 0; color: var(--primaria); font-size: 15px; }
 .link-documento small { color: var(--texto-2); font-size: 13.5px; }
+
+/* Outras etapas e histórico */
+.outra-etapa { border: 1px solid var(--borda); border-radius: var(--raio); padding: 0 14px; }
+.outra-etapa summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--toque); cursor: pointer; font-weight: 600; }
+.outra-etapa summary::before { content: '▸'; }
+.outra-etapa[open] summary::before { content: '▾'; }
+.outra-etapa summary small { margin-left: auto; color: var(--texto-2); font-weight: 500; }
+a.link { text-decoration: none; }
+.historico-linha { margin-top: 12px !important; }
+.historico-linha em { color: var(--texto-2); font-size: 14px; }
+.historico-linha .dia { font-variant-numeric: tabular-nums; }
+.historico-linha li[data-retirado='true'] > span:first-child, .historico-linha li[data-retirado='true'] > em { text-decoration: line-through; color: var(--texto-2); }
+.acoes-historico { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.acoes-historico .link-inline { min-height: 36px; font-size: 14px; }

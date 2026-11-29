@@ -23,6 +23,7 @@ const ETAPAS_LINHA = {
 
 /** Caminhos de 5.2: as etapas por onde o processo passa. */
 const CAMINHOS_LINHA = {
+  a_definir: { rotulo: 'A definir', etapas: [1, 2], disputa: false },
   licitacao: { rotulo: 'Licitação com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: true },
   srp: { rotulo: 'Registro de preços', etapas: [1, 2, 3, 4, 5, 6, 8], disputa: true },
   dispensa_eletronica: { rotulo: 'Dispensa eletrônica por valor', etapas: [1, 2, 3, 6, 7, 8], disputa: true },
@@ -31,6 +32,7 @@ const CAMINHOS_LINHA = {
 };
 
 const FECHO_LINHA = {
+  a_definir: '',
   licitacao: 'Contrato assinado',
   direta: 'Contrato assinado',
   srp: 'Ata assinada',
@@ -54,6 +56,7 @@ function itensDaEtapa(caminho, etapa) {
     case 2:
       return [
         item('etp', 'ETP', ['DAPC']),
+        item('modalidade', 'Modalidade definida', ['CCA', 'DAPC'], true),
         item('mapa', 'Mapa de riscos', ['DAPC']),
         item('pesquisa', 'Pesquisa de preços', ['DAPC']),
         item('dotacao', 'Dotação orçamentária', ['DAPC']),
@@ -89,6 +92,62 @@ function itensDaEtapa(caminho, etapa) {
       return [item('fecho', FECHO_LINHA[caminho], ['DCCA'], true)];
     default:
       return [];
+  }
+}
+
+/**
+ * Modalidade (texto da lista) → caminhos possíveis. Com um só, o caminho vem junto; com mais de um, a pessoa escolhe.
+ * Modalidade desconhecida: qualquer um.
+ */
+function caminhosDaModalidade(modalidade) {
+  const m = String(modalidade || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/srp|registro de preco/.test(m)) return ['srp'];
+  if (/pregao|concorrencia|^pe\b/.test(m)) return ['licitacao'];
+  if (/dispensa/.test(m) && /valor/.test(m)) return ['dispensa_eletronica'];
+  if (/dispensa|inexigibilidade/.test(m)) return ['direta', 'empenho'];
+  return ['licitacao', 'srp', 'dispensa_eletronica', 'direta', 'empenho'];
+}
+
+/**
+ * Item da lista → pistas do SEI (ver sei_nucleo.js). quando: só documentos antes/depois do parecer (nos caminhos sem
+ * análise jurídica, não importa). duvida: só sugere; os demais são preenchidos sozinhos ao conferir (decidido 29/11/2026).
+ */
+function regraDoItemSei(chave, caminho) {
+  switch (chave) {
+    case 'etp':
+    case 'mapa':
+    case 'pesquisa':
+    case 'dotacao':
+    case 'lista':
+    case 'autoriza_etp_tr':
+    case 'tr':
+    case 'minuta_edital':
+      return { pistas: [chave], quando: 'antes', duvida: false };
+    case 'minuta_contrato':
+      return { pistas: [caminho === 'srp' ? 'minuta_ata' : 'minuta_contrato'], quando: 'antes', duvida: false };
+    case 'parecer':
+    case 'nota':
+      return { pistas: [chave], quando: '', duvida: false };
+    case 'manifestacao':
+      return { pistas: ['manifestacao'], quando: 'depois', duvida: false };
+    case 'minutas_revistas':
+      return { pistas: ['minuta_contrato', 'minuta_ata'], quando: 'depois', duvida: false };
+    case 'tr_final':
+      return { pistas: ['tr'], quando: 'depois', duvida: true };
+    case 'autoriza_contratacao':
+      return { pistas: ['autoriza_contratacao'], quando: 'antes', duvida: true };
+    case 'portaria':
+    case 'publicado':
+    case 'sessao':
+    case 'homologacao':
+    case 'publicacao':
+      return { pistas: [chave], quando: '', duvida: true };
+    case 'fecho':
+      if (caminho === 'srp') return { pistas: ['ata'], quando: '', duvida: true };
+      if (caminho === 'empenho') return { pistas: ['extrato'], quando: '', duvida: true };
+      return { pistas: caminho === 'dispensa_eletronica' ? ['contrato', 'extrato'] : ['contrato'], quando: '', duvida: true };
+    default:
+      return null;
   }
 }
 
@@ -156,6 +215,13 @@ function atuaNaLinha(ctx, areas) {
   return ctx.coordena || areas.some(function (a) { return ctx.areas.indexOf(a) !== -1; });
 }
 
+/** Marcação de um item. Com o caminho já definido, "Modalidade definida" vale como feito. */
+function marcaDoItem(l, item) {
+  const m = (l.itens || {})[item.chave];
+  if (m) return m;
+  return item.chave === 'modalidade' && l.caminho !== 'a_definir' ? { situacao: 'feito', em: '', por: '', motivo: '' } : null;
+}
+
 /** Etapa seguinte no caminho (a Concluída, depois da última). */
 function proximaEtapaLinha(caminho, etapa) {
   const depois = CAMINHOS_LINHA[caminho].etapas.filter(function (e) { return e > etapa; });
@@ -210,6 +276,7 @@ function mudarEtapaLinha(ctx, l, para, tipo, dia, mudancas, historico) {
 
 /* ---------------- Ações ---------------- */
 
+const DO_HISTORICO_LINHA = ['hist_editar', 'hist_retirar', 'hist_anotar'];
 const SO_COORDENACAO_LINHA = ['pular', 'caminho', 'corrigir_data', 'acertar_status'];
 
 /**
@@ -220,6 +287,9 @@ function executarLinha(ctx, req) {
   if (!Object.prototype.hasOwnProperty.call(OPERACOES_LINHA, String(req.op))) return erroLinha('Operação desconhecida.');
   if (!ctx.coordena && !ctx.areas.length) return erroLinha('Você não tem permissão para isso.', 403);
   if (req.op === 'registrar') return OPERACOES_LINHA.registrar(ctx, req);
+  if (DO_HISTORICO_LINHA.indexOf(req.op) !== -1) {
+    return ctx.coordena ? OPERACOES_LINHA[req.op](ctx, req) : erroLinha('Só a Coordenação altera o histórico.', 403);
+  }
   if (SO_COORDENACAO_LINHA.indexOf(req.op) !== -1 && !ctx.coordena) return erroLinha('Só a Coordenação pode fazer isso.', 403);
   const l = acharLinhaPor(ctx, 'linhas', req.id);
   if (!l) return erroLinha('Processo não encontrado na linha de produção.');
@@ -233,7 +303,194 @@ function executarLinha(ctx, req) {
   return OPERACOES_LINHA[req.op](ctx, req, l, ficha);
 }
 
+/* ---------------- Modalidade e preenchimento pelo SEI ---------------- */
+
+function definirModalidade(ctx, l, caminho, modalidade, automatico) {
+  const itens = copiaComLinha(l.itens || {}, {
+    modalidade: { situacao: 'feito', em: ctx.hoje, por: ctx.usuario, motivo: modalidade, documento: '', incluido_em: '', automatico: automatico },
+  });
+  const novo = copiaDaLinha(ctx, l, { caminho: caminho, itens: itens });
+  ctx.banco.gravar('linhas', novo);
+  registrarHistoricoLinha(ctx, l, 'caminho', { etapa_de: l.etapa, etapa_para: l.etapa, dia: ctx.hoje, de: l.caminho, para: caminho, motivo: modalidade });
+  return novo;
+}
+
+/** Desmarcar "Modalidade definida" volta o caminho para "A definir" (só enquanto está no Planejamento). */
+function desmarcarModalidade(ctx, req, l) {
+  if (req.situacao !== '') return erroLinha('Escolha a modalidade.');
+  if (l.etapa !== 2 || l.caminho === 'a_definir') return erroLinha('Para mudar o caminho, a Coordenação usa Trocar caminho.');
+  const itens = copiaComLinha(l.itens || {}, {});
+  delete itens.modalidade;
+  const novo = copiaDaLinha(ctx, l, { caminho: 'a_definir', itens: itens });
+  ctx.banco.gravar('linhas', novo);
+  registrarHistoricoLinha(ctx, l, 'caminho', { etapa_de: 2, etapa_para: 2, dia: ctx.hoje, de: l.caminho, para: 'a_definir' });
+  return { ok: true, linha: novo };
+}
+
+/** Caminho sem dúvida: pela modalidade da ficha ou pelo tipo do processo com a minuta que o confirma; '' se houver dúvida. */
+function caminhoSemDuvida(modalidade, leitura) {
+  const tem = function (p) { return leitura.docs.some(function (d) { return d.pista === p; }); };
+  const texto = textoLinha(modalidade) || leitura.tipo_processo;
+  const possiveis = texto ? caminhosDaModalidade(texto) : [];
+  if (possiveis.length === 2) return tem('minuta_contrato') ? 'direta' : '';
+  if (possiveis.length !== 1) return '';
+  if (textoLinha(modalidade)) return possiveis[0];
+  // Só pelo tipo do processo: o pregão pode ser registro de preços; a minuta diz
+  if (possiveis[0] === 'licitacao') return tem('minuta_ata') ? 'srp' : tem('minuta_contrato') ? 'licitacao' : '';
+  return tem('minuta_edital') ? possiveis[0] : '';
+}
+
+/**
+ * Preenche os itens que o SEI mostra sem dúvida, na etapa a que cada documento se refere, e a modalidade. Não conclui
+ * etapas nem muda o Status. Vale a 1ª versão de cada documento. Não remarca o que uma pessoa desmarcou, nem usa
+ * documento anterior à última volta de etapa. Devolve quantos itens preencheu.
+ */
+function preencherPeloSei(ctx, contratacao) {
+  const n = numeroStatusLinha(acharLinhaPor(ctx, 'fichas', contratacao));
+  const sei = acharLinhaPor(ctx, 'sei', contratacao);
+  const leitura = acharLinhaPor(ctx, 'sei_leituras', contratacao);
+  let l = acharLinhaPor(ctx, 'linhas', contratacao + '#1');
+  if (!l || n < 1 || n > 4 || !sei || !leitura || leitura.link !== sei.link) return 0;
+  const historico = ctx.banco.listar('linha_historico').filter(function (h) { return h.contratacao === contratacao && h.linha === 1; });
+  let total = 0;
+
+  const preencher = function () {
+    const itens = copiaComLinha(l.itens || {}, {});
+    const novos = [];
+    CAMINHOS_LINHA[l.caminho].etapas.forEach(function (e) {
+      const voltas = historico.filter(function (h) { return h.tipo === 'volta' && h.etapa_para <= e; });
+      const depoisDe = voltas.length ? voltas[voltas.length - 1].data.slice(0, 10) : '';
+      itensDaEtapa(l.caminho, e).forEach(function (i) {
+        const regra = regraDoItemSei(i.chave, l.caminho);
+        if (!regra || regra.duvida || itens[i.chave]) return;
+        const eventos = historico.filter(function (h) { return h.tipo === 'item' && h.item === i.chave; });
+        if (eventos.length && eventos[eventos.length - 1].para === '') return;
+        const docs = docsDaRegraSei(leitura, regra, l.caminho).filter(function (d) { return d.inclusao && d.inclusao > depoisDe; });
+        if (!docs.length) return;
+        const doc = docs.reduce(function (a, b) { return b.inclusao < a.inclusao ? b : a; });
+        itens[i.chave] = { situacao: 'feito', em: ctx.hoje, por: ctx.usuario, motivo: '', documento: doc.numero, incluido_em: doc.inclusao, automatico: true };
+        novos.push({ etapa: e, item: i.chave, doc: doc });
+      });
+    });
+    if (!novos.length) return;
+    l = copiaDaLinha(ctx, l, { itens: itens });
+    ctx.banco.gravar('linhas', l);
+    novos.forEach(function (x) {
+      registrarHistoricoLinha(ctx, l, 'item', { etapa_de: x.etapa, etapa_para: x.etapa, dia: x.doc.inclusao, item: x.item, para: 'feito', motivo: 'SEI nº ' + x.doc.numero + ' (preenchido ao conferir no SEI)' });
+    });
+    total += novos.length;
+  };
+
+  preencher();
+  if (l.caminho === 'a_definir' && l.itens.etp) {
+    const desfeita = historico.filter(function (h) { return h.tipo === 'caminho'; }).pop();
+    const modalidade = acharLinhaPor(ctx, 'fichas', contratacao).modalidade;
+    const caminho = desfeita && desfeita.para === 'a_definir' ? '' : caminhoSemDuvida(modalidade, leitura);
+    if (caminho) {
+      l = definirModalidade(ctx, l, caminho, textoLinha(modalidade) || leitura.tipo_processo, true);
+      total++;
+      preencher();
+    }
+  }
+  return total;
+}
+
+/** Documentos da leitura que servem ao item. */
+function docsDaRegraSei(leitura, regra, caminho) {
+  const temJuridica = caminho === 'a_definir' || CAMINHOS_LINHA[caminho].etapas.indexOf(4) !== -1;
+  return leitura.docs.filter(function (d) {
+    return regra.pistas.indexOf(d.pista) !== -1 && (!regra.quando || !temJuridica || d.depois === (regra.quando === 'depois'));
+  });
+}
+
+/** Ao conferir no SEI: a abertura do processo entra no histórico (uma vez por processo) e os itens são preenchidos. */
+function aplicarLeituraSei(ctx, contratacao, processo) {
+  const leitura = acharLinhaPor(ctx, 'sei_leituras', contratacao);
+  const geracao = leitura.docs.filter(function (d) { return d.pista === 'geracao' && d.data; })[0];
+  const ja = ctx.banco.listar('linha_historico').some(function (h) { return h.contratacao === contratacao && h.tipo === 'abertura' && h.para === (processo || ''); });
+  if (geracao && !ja) registrarHistoricoLinha(ctx, { contratacao: contratacao, linha: 1 }, 'abertura', { dia: geracao.data, para: processo });
+  return preencherPeloSei(ctx, contratacao);
+}
+
+/* ---------------- Histórico: edição pela Coordenação (a versão anterior fica guardada) ---------------- */
+
+const PASSAGENS_LINHA = ['inicio', 'reinicio', 'conclusao', 'volta', 'pulo'];
+
+function registroEditavel(ctx, id) {
+  const h = acharLinhaPor(ctx, 'linha_historico', id);
+  const retirado = ctx.banco.listar('linha_edicoes').some(function (e) { return e.historico === id && e.acao === 'retirada'; });
+  return h && !retirado ? h : null;
+}
+
+function guardarEdicaoLinha(ctx, h, acao, dados) {
+  ctx.banco.gravar('linha_edicoes', {
+    id: ctx.novoId(), contratacao: h.contratacao, historico: h.id, acao: acao, data: ctx.agora, usuario: ctx.usuario, dia_antes: h.dia, motivo_antes: h.motivo,
+    dia: dados.dia === undefined ? h.dia : dados.dia, motivo: dados.motivo === undefined ? h.motivo : dados.motivo, justificativa: dados.justificativa || '',
+    criado_em: ctx.agora, atualizado_em: ctx.agora,
+  });
+}
+
+/** Corrigir a data da última passagem (ou do item) corrige também a data na linha. A etapa não muda. */
+function refletirEdicaoLinha(ctx, h, dia) {
+  const l = acharLinhaPor(ctx, 'linhas', h.contratacao + '#' + h.linha);
+  if (!l) return;
+  const daLinha = ctx.banco.listar('linha_historico').filter(function (x) { return x.contratacao === h.contratacao && x.linha === h.linha; });
+  if (h.tipo === 'item') {
+    const ultimo = daLinha.filter(function (x) { return x.tipo === 'item' && x.item === h.item; }).pop();
+    const marca = (l.itens || {})[h.item];
+    if (!ultimo || ultimo.id !== h.id || !marca || h.para !== 'feito') return;
+    const itens = copiaComLinha(l.itens, {});
+    itens[h.item] = copiaComLinha(marca, { incluido_em: dia });
+    ctx.banco.gravar('linhas', copiaDaLinha(ctx, l, { itens: itens }));
+    return;
+  }
+  const ultima = daLinha.filter(function (x) { return PASSAGENS_LINHA.indexOf(x.tipo) !== -1 || (x.tipo === 'caminho' && x.etapa_de !== x.etapa_para); }).pop();
+  if (ultima && ultima.id === h.id && l.etapa === h.etapa_para) ctx.banco.gravar('linhas', copiaDaLinha(ctx, l, { desde: dia }));
+}
+
 const OPERACOES_LINHA = {
+  /** Corrige a data do fato e o texto de um registro. */
+  hist_editar: function (ctx, req) {
+    const h = registroEditavel(ctx, req.historico);
+    if (!h) return erroLinha('Registro não encontrado no histórico.');
+    const dia = textoLinha(req.dia);
+    const motivo = textoLinha(req.motivo);
+    if (dia || h.dia) {
+      const problema = problemaDataLinha(ctx, dia, '');
+      if (problema) return erroLinha(problema);
+    }
+    if (motivo.length > MAX_MOTIVO_LINHA) return erroLinha('Texto longo demais (até ' + MAX_MOTIVO_LINHA + ' letras).');
+    if (h.tipo === 'anotacao' && motivo.length < 3) return erroLinha('Escreva a anotação.');
+    if (dia === h.dia && motivo === h.motivo) return { ok: true };
+    guardarEdicaoLinha(ctx, h, 'edicao', { dia: dia, motivo: motivo });
+    ctx.banco.gravar('linha_historico', copiaDaLinha(ctx, h, { dia: dia, motivo: motivo }));
+    if (dia !== h.dia) refletirEdicaoLinha(ctx, h, dia);
+    return { ok: true };
+  },
+
+  /** Retira um registro lançado por engano: sai da lista, mas continua guardado. A etapa e os itens não mudam. */
+  hist_retirar: function (ctx, req) {
+    const h = registroEditavel(ctx, req.historico);
+    if (!h) return erroLinha('Registro não encontrado no histórico.');
+    const motivo = textoLinha(req.motivo);
+    const problema = problemaMotivoLinha(motivo);
+    if (problema) return erroLinha(problema);
+    guardarEdicaoLinha(ctx, h, 'retirada', { justificativa: motivo });
+    return { ok: true };
+  },
+
+  /** Anotação com data (ex.: fato passado de um processo antigo). Não precisa estar na linha. */
+  hist_anotar: function (ctx, req) {
+    const c = acharLinhaPor(ctx, 'contratacoes', req.contratacao);
+    if (!c) return erroLinha('Demanda não encontrada.');
+    const problema = problemaDataLinha(ctx, req.dia, '');
+    if (problema) return erroLinha(problema);
+    const texto = textoLinha(req.motivo);
+    if (texto.length < 3 || texto.length > MAX_MOTIVO_LINHA) return erroLinha('Escreva a anotação (até ' + MAX_MOTIVO_LINHA + ' letras).');
+    registrarHistoricoLinha(ctx, { contratacao: c.id, linha: 1 }, 'anotacao', { dia: req.dia, motivo: texto });
+    return { ok: true };
+  },
+
   /** Coloca a demanda na linha (Iniciar Abertura, ou a etapa em que um processo em andamento está). Só a Coordenação. */
   registrar: function (ctx, req) {
     if (!ctx.coordena) return erroLinha('Só a Coordenação coloca a demanda na linha de produção.', 403);
@@ -261,13 +518,37 @@ const OPERACOES_LINHA = {
       etapa_de: antes ? antes.etapa : 0, etapa_para: etapa, dia: req.desde, de: antes ? antes.caminho : '', para: req.caminho,
     });
     aplicarStatusDaLinha(ctx, novo);
-    return { ok: true, linha: novo };
+    if (linha === 1) preencherPeloSei(ctx, c.id);
+    return { ok: true, linha: acharLinhaPor(ctx, 'linhas', id) };
   },
 
-  /** Marca um item da etapa atual: 'feito', 'na' (não se aplica, com motivo) ou '' (desmarca). */
+  /** Define a modalidade (e, com ela, o caminho), depois do ETP. CCA, DAPC ou Coordenação. Grava também na ficha. */
+  modalidade: function (ctx, req, l, ficha) {
+    if (!atuaNaLinha(ctx, ['CCA', 'DAPC'])) return erroLinha('A modalidade é definida pela CCA ou pela DAPC.', 403);
+    if (l.caminho !== 'a_definir') return erroLinha('A modalidade já foi definida. Para mudar, a Coordenação usa Trocar caminho.');
+    if (!(l.itens || {}).etp) return erroLinha('A modalidade é definida depois do ETP. Marque o ETP antes.');
+    const modalidade = textoLinha(req.modalidade);
+    if (modalidade.length < 3 || modalidade.length > 80) return erroLinha('Escolha a modalidade.');
+    if (caminhosDaModalidade(modalidade).indexOf(String(req.caminho)) === -1) return erroLinha('Escolha o caminho desta modalidade.');
+    const novo = definirModalidade(ctx, l, req.caminho, modalidade, false);
+    if (l.linha === 1 && ficha.modalidade !== modalidade) {
+      ctx.banco.gravar('fichas', copiaComLinha(ficha, { modalidade: modalidade, atualizado_em: ctx.agora }));
+    }
+    if (l.linha === 1) preencherPeloSei(ctx, l.contratacao);
+    return { ok: true, linha: acharLinhaPor(ctx, 'linhas', novo.id) };
+  },
+
+  /** Marca um item da etapa atual ou de uma já passada: 'feito', 'na' (não se aplica, com motivo) ou '' (desmarca). */
   marcar: function (ctx, req, l, ficha) {
-    const item = itensDaEtapa(l.caminho, l.etapa).filter(function (i) { return i.chave === req.item; })[0];
-    if (!item) return erroLinha('Este item não é da etapa atual.');
+    let item = null;
+    let etapaDoItem = 0;
+    CAMINHOS_LINHA[l.caminho].etapas.forEach(function (e) {
+      if (e > l.etapa) return;
+      const achado = itensDaEtapa(l.caminho, e).filter(function (i) { return i.chave === req.item; })[0];
+      if (achado) { item = achado; etapaDoItem = e; }
+    });
+    if (!item) return erroLinha('Este item não é da etapa atual nem de uma anterior.');
+    if (item.chave === 'modalidade') return desmarcarModalidade(ctx, req, l);
     if (!atuaNaLinha(ctx, item.areas)) return erroLinha('Este item é de ' + item.areas.join('/') + '.', 403);
     if (['feito', 'na', ''].indexOf(req.situacao) === -1) return erroLinha('Marcação desconhecida.');
     const motivo = req.situacao === 'na' ? textoLinha(req.motivo) : '';
@@ -290,7 +571,7 @@ const OPERACOES_LINHA = {
     else delete itens[item.chave];
     const novo = copiaDaLinha(ctx, l, { itens: itens });
     ctx.banco.gravar('linhas', novo);
-    registrarHistoricoLinha(ctx, l, 'item', { etapa_de: l.etapa, etapa_para: l.etapa, item: item.chave, de: antes, para: req.situacao, motivo: motivo || (lido ? 'SEI nº ' + documento + (lido.inclusao ? ', incluído em ' + lido.inclusao.split('-').reverse().join('/') : '') : '') });
+    registrarHistoricoLinha(ctx, l, 'item', { etapa_de: etapaDoItem, etapa_para: etapaDoItem, dia: lido && lido.inclusao ? lido.inclusao : ctx.hoje, item: item.chave, de: antes, para: req.situacao, motivo: motivo || (lido ? 'SEI nº ' + documento : '') });
     return { ok: true, linha: novo };
   },
 
@@ -300,7 +581,8 @@ const OPERACOES_LINHA = {
     const def = ETAPAS_LINHA[l.etapa];
     if (!atuaNaLinha(ctx, def.areas)) return erroLinha('Quem conclui esta etapa é ' + def.areas.join('/') + ' ou a Coordenação.', 403);
     const lista = itensDaEtapa(l.caminho, l.etapa);
-    const situacao = function (i) { return (l.itens || {})[i.chave] ? l.itens[i.chave].situacao : ''; };
+    if (l.caminho === 'a_definir' && l.etapa >= 2) return erroLinha('Defina a modalidade antes de concluir o Planejamento.');
+    const situacao = function (i) { const m = marcaDoItem(l, i); return m ? m.situacao : ''; };
     const faltam = lista.filter(function (i) { return !situacao(i); });
     if (faltam.length) return erroLinha('Falta marcar: ' + faltam.map(function (i) { return i.rotulo; }).join('; ') + '.');
     const feitos = lista.filter(function (i) { return situacao(i) === 'feito'; });
@@ -331,6 +613,7 @@ const OPERACOES_LINHA = {
 
   /** Passa adiante sem a lista completa (só a Coordenação). A Formalização não se pula: só conclui com contrato, ata ou extrato. */
   pular: function (ctx, req, l) {
+    if (l.caminho === 'a_definir' && l.etapa >= 2) return erroLinha('Defina a modalidade antes de pular o Planejamento.');
     if (l.etapa >= 8) return erroLinha('A Formalização não pode ser pulada: a conclusão exige contrato, ata ou extrato publicado.');
     const motivo = textoLinha(req.motivo);
     const problema = problemaMotivoLinha(motivo);
@@ -342,6 +625,7 @@ const OPERACOES_LINHA = {
   caminho: function (ctx, req, l) {
     if (l.etapa === ETAPA_CONCLUIDA) return erroLinha('O processo já está concluído.');
     if (!Object.prototype.hasOwnProperty.call(CAMINHOS_LINHA, String(req.caminho))) return erroLinha('Escolha o caminho.');
+    if (req.caminho === 'a_definir') return erroLinha('Escolha o caminho.');
     if (req.caminho === l.caminho) return erroLinha('O processo já está neste caminho.');
     const motivo = textoLinha(req.motivo);
     const problema = problemaMotivoLinha(motivo);
@@ -392,6 +676,9 @@ if (typeof module !== 'undefined') {
     CAMINHOS_LINHA: CAMINHOS_LINHA,
     itensDaEtapa: itensDaEtapa,
     ajustarStatusDaFicha: ajustarStatusDaFicha,
+    caminhosDaModalidade: caminhosDaModalidade,
+    regraDoItemSei: regraDoItemSei,
+    aplicarLeituraSei: aplicarLeituraSei,
     executarLinha: executarLinha,
   };
 }

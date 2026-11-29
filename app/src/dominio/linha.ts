@@ -38,13 +38,15 @@ export interface DefinicaoCaminho {
 }
 
 export const CAMINHOS: Record<Caminho, DefinicaoCaminho> = {
+  a_definir: { rotulo: 'A definir', etapas: [1, 2], disputa: false },
   licitacao: { rotulo: 'Licitação com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: true },
   srp: { rotulo: 'Registro de preços', etapas: [1, 2, 3, 4, 5, 6, 8], disputa: true },
   dispensa_eletronica: { rotulo: 'Dispensa eletrônica por valor', etapas: [1, 2, 3, 6, 7, 8], disputa: true },
   direta: { rotulo: 'Contratação direta sem disputa, com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: false },
   empenho: { rotulo: 'Só com empenho', etapas: [1, 2, 6, 7, 8], disputa: false },
 };
-export const LISTA_CAMINHOS = Object.keys(CAMINHOS) as Caminho[];
+/** Os caminhos que se escolhem (sem o "A definir"). */
+export const LISTA_CAMINHOS: Caminho[] = (Object.keys(CAMINHOS) as Caminho[]).filter((c) => c !== 'a_definir');
 
 export interface ItemEtapa {
   chave: string;
@@ -55,6 +57,7 @@ export interface ItemEtapa {
 }
 
 const FECHO: Record<Caminho, string> = {
+  a_definir: '',
   licitacao: 'Contrato assinado',
   direta: 'Contrato assinado',
   srp: 'Ata assinada',
@@ -73,6 +76,7 @@ export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
     case 2:
       return [
         item('etp', 'ETP', ['DAPC']),
+        item('modalidade', 'Modalidade definida', ['CCA', 'DAPC'], true),
         item('mapa', 'Mapa de riscos', ['DAPC']),
         item('pesquisa', 'Pesquisa de preços', ['DAPC']),
         item('dotacao', 'Dotação orçamentária', ['DAPC']),
@@ -138,20 +142,35 @@ export const etapaNoCaminho = (caminho: Caminho, etapa: NumeroEtapa): NumeroEtap
 
 /* ---------------- Situação de um processo ---------------- */
 
+/** Marcação de um item. Com o caminho já definido, "Modalidade definida" vale como feito. */
+export function marcaDoItem(l: LinhaProducao, chave: string): MarcacaoItem | null {
+  return l.itens[chave] ?? (chave === 'modalidade' && l.caminho !== 'a_definir' ? { situacao: 'feito', em: '', por: '', motivo: '' } : null);
+}
+
+/** Caminhos possíveis de uma modalidade (igual ao servidor); com um só, vem junto. */
+export function caminhosDaModalidade(modalidade: string): Caminho[] {
+  const c = caminhoSugerido(modalidade);
+  if (!c) return LISTA_CAMINHOS;
+  return c === 'direta' ? ['direta', 'empenho'] : [c];
+}
+
 export interface ItemMarcado extends ItemEtapa {
   marca: MarcacaoItem | null;
 }
 
 export const itensDaLinha = (l: LinhaProducao, etapa: number = l.etapa): ItemMarcado[] =>
-  itensDaEtapa(l.caminho, etapa).map((i) => ({ ...i, marca: l.itens[i.chave] ?? null }));
+  itensDaEtapa(l.caminho, etapa).map((i) => ({ ...i, marca: marcaDoItem(l, i.chave) }));
 
-/** Áreas que ainda têm item a marcar na etapa atual. */
+/** Áreas que ainda têm item a marcar na etapa atual (a modalidade só conta depois do ETP, ou se for o que resta). */
 export function areasQueFaltam(l: LinhaProducao): Area[] {
-  return [...new Set(itensDaLinha(l).filter((i) => !i.marca).flatMap((i) => i.areas))];
+  const faltam = itensDaLinha(l).filter((i) => !i.marca);
+  const agora = faltam.filter((i) => i.chave !== 'modalidade' || l.itens.etp);
+  return [...new Set((agora.length ? agora : faltam).flatMap((i) => i.areas))];
 }
 
 export const prontaParaConcluir = (l: LinhaProducao) =>
   l.etapa !== CONCLUIDA &&
+  !(l.caminho === 'a_definir' && l.etapa >= 2) &&
   itensDaLinha(l).every((i) => i.marca && (!i.essencial || i.marca.situacao === 'feito')) &&
   itensDaLinha(l).some((i) => i.marca?.situacao === 'feito');
 
@@ -283,16 +302,26 @@ export function minhaMesa(contratacoes: Contratacao[], fichas: Ficha[], linhas: 
 /* ---------------- Histórico ---------------- */
 
 const nomeEtapa = (n: number) => ETAPAS[n as NumeroEtapa]?.rotulo ?? '—';
+/** Data do fato: a informada ou, nos registros sem ela, o dia em que foi registrado. */
+export const dataDoFato = (h: HistoricoLinha) => h.dia || h.data.slice(0, 10);
+
+/** Do fato mais recente para o mais antigo; no mesmo dia, o último registrado primeiro. */
+export const ordenarHistorico = (lista: HistoricoLinha[]) => [...lista].sort((a, b) => dataDoFato(b).localeCompare(dataDoFato(a)) || b.data.localeCompare(a.data));
+
 const nomeCaminho = (c: string) => CAMINHOS[c as Caminho]?.rotulo ?? c;
 
 export function descreverHistoricoLinha(h: HistoricoLinha, caminho: Caminho): string {
   switch (h.tipo) {
+    case 'abertura':
+      return `Processo ${h.para ? `${h.para} ` : ''}aberto no SEI`;
+    case 'anotacao':
+      return 'Anotação';
     case 'inicio':
-      return `Entrou na linha em ${nomeEtapa(h.etapa_para)}, desde ${dataBR(h.dia)} (${nomeCaminho(h.para)})`;
+      return `Entrou na linha em ${nomeEtapa(h.etapa_para)} (caminho: ${nomeCaminho(h.para)})`;
     case 'reinicio':
-      return `Recomeçou em ${nomeEtapa(h.etapa_para)}, desde ${dataBR(h.dia)} (estava em ${nomeEtapa(h.etapa_de)})`;
+      return `Recomeçou em ${nomeEtapa(h.etapa_para)} (estava em ${nomeEtapa(h.etapa_de)})`;
     case 'conclusao':
-      return `${nomeEtapa(h.etapa_de)} concluída em ${dataBR(h.dia)} → ${nomeEtapa(h.etapa_para)}`;
+      return `${nomeEtapa(h.etapa_de)} concluída → ${nomeEtapa(h.etapa_para)}`;
     case 'volta':
       return `Voltou de ${nomeEtapa(h.etapa_de)} para ${nomeEtapa(h.etapa_para)}`;
     case 'pulo':

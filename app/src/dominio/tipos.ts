@@ -212,7 +212,7 @@ export interface Feriado extends Registro {
 
 /** 1 Abertura · 2 Planejamento · 3 Preparação · 4 Análise Jurídica · 5 Ajustes finais · 6 Seleção · 7 Empenho · 8 Formalização · 9 Concluída. */
 export type NumeroEtapa = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-export type Caminho = 'licitacao' | 'srp' | 'dispensa_eletronica' | 'direta' | 'empenho';
+export type Caminho = 'a_definir' | 'licitacao' | 'srp' | 'dispensa_eletronica' | 'direta' | 'empenho';
 
 export interface MarcacaoItem {
   situacao: 'feito' | 'na';
@@ -223,6 +223,8 @@ export interface MarcacaoItem {
   documento?: string;
   /** Data de Inclusão desse documento no SEI (AAAA-MM-DD); `em` é o dia em que o item foi marcado aqui. */
   incluido_em?: string;
+  /** Preenchido ao conferir no SEI. */
+  automatico?: boolean;
 }
 
 export interface LinhaProducao extends Registro {
@@ -240,7 +242,7 @@ export interface LinhaProducao extends Registro {
   aguardando_limite: boolean;
 }
 
-export type TipoHistoricoLinha = 'inicio' | 'reinicio' | 'item' | 'conclusao' | 'volta' | 'pulo' | 'caminho' | 'limite' | 'correcao_data' | 'status';
+export type TipoHistoricoLinha = 'abertura' | 'anotacao' | 'inicio' | 'reinicio' | 'item' | 'conclusao' | 'volta' | 'pulo' | 'caminho' | 'limite' | 'correcao_data' | 'status';
 
 export interface HistoricoLinha extends Registro {
   contratacao: string;
@@ -258,8 +260,22 @@ export interface HistoricoLinha extends Registro {
   motivo: string;
 }
 
+/** Versão anterior de um registro do histórico da linha (editado ou retirado pela Coordenação). */
+export interface EdicaoLinha extends Registro {
+  contratacao: string;
+  historico: string;
+  acao: 'edicao' | 'retirada';
+  data: string; // ISO
+  usuario: string;
+  dia_antes: string;
+  motivo_antes: string;
+  dia: string;
+  motivo: string;
+  justificativa: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */

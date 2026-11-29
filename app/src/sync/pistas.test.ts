@@ -1,8 +1,9 @@
 // Testes do "Conferir no SEI": leitura da lista (backend/sei_nucleo.js), sugestões (dominio/pistas.ts) e confirmação no servidor.
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../dominio/pistas';
-import type { Caminho, LeituraSei } from '../dominio/tipos';
+import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, regraDoItem, ROTULO_PISTA } from '../dominio/pistas';
+import { CAMINHOS, COLUNAS, itensDaEtapa } from '../dominio/linha';
+import type { Caminho, HistoricoLinha, LeituraSei, LinhaProducao } from '../dominio/tipos';
 
 const require = createRequire(import.meta.url);
 const sei = require('../../../backend/sei_nucleo.js');
@@ -67,10 +68,10 @@ describe('leitura da lista', () => {
     expect(sei.lerDocumentosSei(pagina([['ETP', 'DAPC']], 'x', 5))).toMatchObject({ total: 5, lidos: 1 });
   });
 
-  it('só os 3 mais recentes de cada pista, e cabe numa célula da planilha', () => {
+  it('de cada pista, os 2 mais recentes e o primeiro; e cabe numa célula da planilha', () => {
     const l = ler(Array.from({ length: 300 }, (_, i): Doc => [i % 2 ? 'Termo de Referência' : 'Minuta - Contrato', 'DCCA']));
     expect(l.lidos).toBe(300);
-    expect(l.docs.filter((d) => d.pista === 'tr').map((d) => d.numero)).toEqual(['1400299', '1400297', '1400295']);
+    expect(l.docs.filter((d) => d.pista === 'tr').map((d) => d.numero)).toEqual(['1400299', '1400297', '1400001']);
     expect(JSON.stringify(l.docs).length).toBeLessThan(45000);
   });
 
@@ -183,7 +184,8 @@ describe('confirmar um documento (servidor)', () => {
     expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: '9999999' }).erro).toMatch(/leitura/);
     expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: a.numero }).ok).toBe(true);
     expect(a.banco.listar('linhas')[0].itens.etp).toMatchObject({ situacao: 'feito', documento: a.numero, em: '2026-11-28', incluido_em: '2026-07-09' });
-    expect(a.banco.listar('linha_historico').at(-1).motivo).toBe(`SEI nº ${a.numero}, incluído em 09/07/2026`);
+    expect(a.banco.listar('linha_historico').at(-1).motivo).toBe(`SEI nº ${a.numero}`);
+    expect(a.banco.listar('linha_historico').at(-1).dia).toBe('2026-07-09');
     expect(a.banco.listar('linhas')[0].etapa).toBe(2);
   });
 
@@ -214,5 +216,124 @@ describe('confirmar um documento (servidor)', () => {
     const r = nucleo.aplicarOperacoes(a.tabelas, [{ id: 'o', entidade: 'sei_leituras', registro_id: 'x', operacao: 'criar', payload: { id: 'x', atualizado_em: 'T' } }], 'T',
       acesso.filtroDePermissao({ nivel: 'coordenacao', areas: [] }, null, null));
     expect(r.resultados[0].ok).toBe(false);
+  });
+});
+
+/* ---------------- Preenchimento automático ao conferir (29/11/2026) ---------------- */
+
+describe('preencher ao conferir no SEI', () => {
+  function ambiente(docs: Doc[], opcoes: { caminho?: string; etapa?: number; modalidade?: string; registrar?: boolean; tipo?: string } = {}) {
+    const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
+    const banco = nucleo.bancoDeTabelas(tabelas, 'R');
+    banco.gravar('contratacoes', { id: 'c1', pgc: '1/2026', ano: 2026, situacao_pncp: 'no_plano' });
+    banco.gravar('fichas', { ...fichas.fichaVazia('c1', 2026), status: '1 - Em planejamento', modalidade: opcoes.modalidade ?? '' });
+    const registro = { ...sei.seiVazio('c1', 2026), link: 'L1' };
+    banco.gravar('sei', registro);
+    let n = 0;
+    const ctx = { banco, coordena: true, areas: [], usuario: 'Fulano', agora: '2026-11-28T12:00:00.000Z', hoje: '2026-11-28', novoId: () => `h${++n}`, reposicionar: fichas.reposicionarFichas };
+    const l = (): LinhaProducao => banco.listar('linhas')[0];
+    const historico = (): HistoricoLinha[] => banco.listar('linha_historico');
+    const conferir = (d: Doc[] = docs): number => {
+      banco.gravar('sei_leituras', sei.leituraSei(registro, ler(d, opcoes.tipo), 'Fulano', 'T', null));
+      return servidor.aplicarLeituraSei(ctx, 'c1', '23282.007674/2026-69');
+    };
+    const pedir = (op: string, d: object = {}) => servidor.executarLinha(ctx, { op, id: 'c1#1', etapa: l()?.etapa, ...d });
+    const registrar = () => pedir('registrar', { contratacao: 'c1', caminho: opcoes.caminho ?? 'licitacao', etapa: opcoes.etapa ?? 2, desde: '2026-11-01' });
+    if (opcoes.registrar !== false) registrar();
+    const marcados = () => Object.keys(l().itens).sort();
+    return { banco, l, historico, conferir, pedir, registrar, marcados };
+  }
+
+  it('processo real: preenche o que não tem dúvida, na etapa certa, com a data de inclusão da 1ª versão', () => {
+    const a = ambiente(REAL);
+    const n = a.conferir();
+    expect(a.marcados()).toEqual(['autoriza_etp_tr', 'dotacao', 'etp', 'lista', 'manifestacao', 'mapa', 'minuta_contrato', 'minuta_edital', 'minutas_revistas', 'parecer', 'pesquisa', 'tr']);
+    expect(n).toBe(12);
+    expect(a.l().itens.tr).toMatchObject({ situacao: 'feito', incluido_em: '2026-08-25', automatico: true, por: 'Fulano' });
+    expect(a.l().itens.minutas_revistas!.incluido_em).toBe('2026-11-09');
+    // A etapa e o Status não mudam
+    expect(a.l()).toMatchObject({ etapa: 2, desde: '2026-11-01' });
+    expect(a.banco.listar('fichas')[0].status).toBe('1 - Em planejamento');
+    expect(a.historico().find((h) => h.item === 'etp')).toMatchObject({ dia: '2026-07-09', etapa_para: 2 });
+  });
+
+  it('não preenche o que tem dúvida: portaria, aprovação motivada, publicação, contrato', () => {
+    const a = ambiente([...REAL, ['Contrato', 'DCCA'], ['Termo de Homologação', 'PROADI']]);
+    a.conferir();
+    for (const chave of ['portaria', 'autoriza_contratacao', 'publicado', 'sessao', 'homologacao', 'fecho', 'valor', 'tr_final']) expect(a.l().itens[chave], chave).toBeUndefined();
+  });
+
+  it('a abertura entra no histórico uma vez, mesmo sem etapa', () => {
+    const a = ambiente(REAL, { registrar: false });
+    expect(a.conferir()).toBe(0);
+    a.conferir();
+    expect(a.historico()).toMatchObject([{ tipo: 'abertura', dia: '2026-05-27', para: '23282.007674/2026-69', usuario: 'Fulano' }]);
+    // Ao registrar a etapa, os itens já vêm da leitura
+    a.registrar();
+    expect(a.l().itens.etp).toBeTruthy();
+  });
+
+  it('conferir de novo não repete nem troca o que já está marcado', () => {
+    const a = ambiente(REAL);
+    a.conferir();
+    const antes = a.historico().length;
+    expect(a.conferir()).toBe(0);
+    expect(a.historico()).toHaveLength(antes);
+  });
+
+  it('não remarca o que uma pessoa desmarcou nem troca um "não se aplica"', () => {
+    const a = ambiente(REAL);
+    a.pedir('marcar', { item: 'mapa', situacao: 'na', motivo: 'dispensado neste caso' });
+    a.conferir();
+    a.pedir('marcar', { item: 'etp', situacao: '' });
+    expect(a.conferir()).toBe(0);
+    expect(a.l().itens.etp).toBeUndefined();
+    expect(a.l().itens.mapa!.situacao).toBe('na');
+  });
+
+  it('depois de voltar a etapa, só vale documento incluído depois da volta', () => {
+    const a = ambiente(REAL, { etapa: 5 });
+    a.conferir();
+    a.pedir('voltar', { para: 3, motivo: 'minuta refeita por completo' });
+    expect(a.conferir()).toBe(0);
+    expect(a.l().itens.minuta_contrato).toBeUndefined();
+    expect(a.l().itens.etp).toBeTruthy();
+  });
+
+  it('suspensa ou cancelada: não preenche', () => {
+    const a = ambiente(REAL);
+    a.banco.gravar('fichas', { ...a.banco.listar('fichas')[0], status: '5 - Suspenso' });
+    expect(a.conferir()).toBe(0);
+    expect(a.l().itens).toEqual({});
+  });
+
+  it('caminho a definir: vem da modalidade da ficha ou do tipo do processo com a minuta; com dúvida, fica a definir', () => {
+    const caminho = (docs: Doc[], o: object) => {
+      const a = ambiente(docs, { caminho: 'a_definir', ...o });
+      a.conferir();
+      return a.l().caminho;
+    };
+    const etp: Doc = ['Estudo Técnico Preliminar', 'DAPC'];
+    expect(caminho([etp], { modalidade: 'Pregão (SRP)' })).toBe('srp');
+    expect(caminho([['Ofício 1', 'CCA']], { modalidade: 'Pregão (SRP)' })).toBe('a_definir'); // sem ETP
+    expect(caminho([etp], {})).toBe('a_definir'); // pregão pode ser SRP
+    expect(caminho(REAL, {})).toBe('licitacao');
+    expect(caminho([etp, ['Minuta - Ata de Registro de Preços', 'DCCA']], {})).toBe('srp');
+    expect(caminho([etp], { modalidade: 'Inexigibilidade' })).toBe('a_definir');
+    expect(caminho([etp, ['Minuta - Contrato', 'DCCA']], { modalidade: 'Inexigibilidade' })).toBe('direta');
+  });
+
+  it('modalidade desfeita por uma pessoa não volta sozinha', () => {
+    const a = ambiente(REAL, { caminho: 'a_definir' });
+    a.conferir();
+    a.pedir('marcar', { item: 'modalidade', situacao: '' });
+    a.conferir();
+    expect(a.l().caminho).toBe('a_definir');
+  });
+
+  it('as regras dos itens são iguais no servidor e na tela', () => {
+    for (const c of Object.keys(CAMINHOS) as Caminho[]) {
+      for (const e of COLUNAS) for (const i of itensDaEtapa(c, e)) expect(servidor.regraDoItemSei(i.chave, c), `${c} ${i.chave}`).toEqual(regraDoItem(i.chave, c));
+    }
   });
 });

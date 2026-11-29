@@ -1,11 +1,11 @@
 // "Conferir no SEI" no painel da Linha de produção: lê a lista de documentos do processo e mostra a etapa sugerida.
-// Só sugere (ESPECIFICACAO.md, 5.6); os itens são confirmados um a um na lista (PainelLinha.tsx).
+// A etapa é só sugerida; os itens sem dúvida o servidor preenche, e os demais se confirmam na lista (PainelLinha.tsx).
 import { useState } from 'preact/hooks';
 import type { DocumentoSei, LeituraSei, LinhaProducao } from '../../dominio/tipos';
 import { podeEditar } from '../../dominio/acesso';
 import { dataBR } from '../../dominio/contratacoes';
 import { ETAPAS } from '../../dominio/linha';
-import { aberturaDoProcesso, etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../../dominio/pistas';
+import { aberturaDoProcesso, caminhoDaLeitura, etapaSugerida, linkDocumentoSei, ROTULO_PISTA } from '../../dominio/pistas';
 import { useUsuario } from '../sessao';
 import { useEstado } from '../estado';
 import { conferirSei } from '../acoes/sei';
@@ -35,8 +35,8 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
     setOcupado(true);
     setErro('');
     try {
-      await conferirSei(id);
-      avisar({ texto: 'Lista do SEI conferida' });
+      const n = await conferirSei(id);
+      avisar({ texto: n ? `SEI conferido: ${n} ${n === 1 ? 'item preenchido' : 'itens preenchidos'}` : 'SEI conferido: nada novo a preencher' });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -55,7 +55,7 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
     );
   }
 
-  const sugerida = leitura && linha ? etapaSugerida(leitura, linha.caminho) : null;
+  const sugerida = leitura && linha ? etapaSugerida(leitura, linha.caminho === 'a_definir' ? caminhoDaLeitura(leitura) || 'licitacao' : linha.caminho) : null;
   return (
     <div class="bloco-conferir">
       {leitura && (
@@ -94,7 +94,8 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
           {ocupado ? 'Lendo o SEI…' : leitura ? 'Conferir de novo no SEI' : 'Conferir no SEI'}
         </button>
       )}
-      <p class="dica">Só aparecem documentos públicos; a lista pode estar incompleta. Abra o documento antes de confirmar.</p>
+      <p class="dica">Só aparecem documentos públicos; a lista pode estar incompleta. Os documentos sem dúvida são preenchidos sozinhos; confira os
+        demais antes de confirmar.</p>
     </div>
   );
 }

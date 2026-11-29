@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
-  acabouDeChegar, areasQueFaltam, CAMINHOS, caminhoSugerido, COLUNAS, descreverHistoricoLinha, diasNaEtapa, ETAPAS, itensDaEtapa, LISTA_CAMINHOS, minhaMesa,
+  acabouDeChegar, areasQueFaltam, CAMINHOS, caminhoSugerido, caminhosDaModalidade, COLUNAS, descreverHistoricoLinha, diasNaEtapa, ETAPAS, itensDaEtapa, LISTA_CAMINHOS, minhaMesa,
   montarQuadro, prazoMaisUrgente, prontaParaConcluir, rotuloAreas, statusDiverge, statusEscolhiveis,
 } from '../dominio/linha';
 import { STATUS_PCA } from '../dominio/contratacoes';
@@ -57,7 +57,7 @@ describe('definições iguais no servidor e na tela', () => {
   it('etapas, caminhos e listas', () => {
     expect(servidor.ETAPAS_LINHA).toEqual(ETAPAS);
     expect(servidor.CAMINHOS_LINHA).toEqual(CAMINHOS);
-    for (const c of LISTA_CAMINHOS) for (const e of [...COLUNAS, 9]) expect(servidor.itensDaEtapa(c, e), `${c} ${e}`).toEqual(itensDaEtapa(c, e));
+    for (const c of [...LISTA_CAMINHOS, 'a_definir' as Caminho]) for (const e of [...COLUNAS, 9]) expect(servidor.itensDaEtapa(c, e), `${c} ${e}`).toEqual(itensDaEtapa(c, e));
   });
 
   it('toda etapa de um caminho tem lista, e as áreas dos itens são da etapa', () => {
@@ -65,7 +65,7 @@ describe('definições iguais no servidor e na tela', () => {
       for (const e of CAMINHOS[c].etapas) {
         const itens = itensDaEtapa(c, e);
         expect(itens.length, `${c} ${e}`).toBeGreaterThan(0);
-        itens.forEach((i) => i.areas.forEach((a) => expect(ETAPAS[e as 1].areas).toContain(a)));
+        itens.filter((i) => i.chave !== 'modalidade').forEach((i) => i.areas.forEach((a) => expect(ETAPAS[e as 1].areas).toContain(a)));
       }
     }
   });
@@ -540,9 +540,160 @@ describe('minha mesa (Início)', () => {
 describe('histórico', () => {
   it('textos', () => {
     const h = (x: Partial<HistoricoLinha>) => descreverHistoricoLinha({ id: 'h', contratacao: 'c', linha: 1, data: '', usuario: '', tipo: 'conclusao', etapa_de: 3, etapa_para: 4, dia: '2026-11-20', item: '', de: '', para: '', motivo: '', criado_em: '', atualizado_em: '', ...x }, 'srp');
-    expect(h({})).toBe('Preparação concluída em 20/11/2026 → Análise Jurídica');
+    expect(h({})).toBe('Preparação concluída → Análise Jurídica');
     expect(h({ tipo: 'item', item: 'fecho', para: 'feito' })).toBe('Ata assinada: feito');
     expect(h({ tipo: 'item', item: 'minuta_edital', para: 'na' })).toBe('Minuta do edital ou aviso: não se aplica');
     expect(h({ tipo: 'caminho', de: 'licitacao', para: 'direta', etapa_para: 3 })).toBe('Caminho: de Licitação com contrato para Contratação direta sem disputa, com contrato');
+  });
+});
+
+/* ---------------- Caminho a definir e modalidade (29/11/2026) ---------------- */
+
+describe('caminho a definir', () => {
+  function noPlanejamento() {
+    const a = ambiente();
+    a.registrar('a_definir', 2);
+    return a;
+  }
+  const definir = (a: ReturnType<typeof ambiente>, quem: Quem, modalidade: string, caminho: string) => a.pedir(quem, 'modalidade', { modalidade, caminho });
+
+  it('vale só até o Planejamento', () => {
+    expect(ambiente().registrar('a_definir', 1).ok).toBe(true);
+    expect(ambiente().registrar('a_definir', 3).ok).toBe(false);
+    expect(LISTA_CAMINHOS).not.toContain('a_definir');
+  });
+
+  it('modalidade: depois do ETP, por CCA, DAPC ou Coordenação; o caminho vem junto e a ficha recebe', () => {
+    const a = noPlanejamento();
+    expect(definir(a, ['DAPC'], 'PE - Pregão Eletrônico', 'licitacao').erro).toMatch(/depois do ETP/);
+    a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito' });
+    expect(definir(a, ['DILIC'], 'PE - Pregão Eletrônico', 'licitacao').codigo).toBe(403);
+    expect(definir(a, ['CCA'], 'PE - Pregão Eletrônico', 'srp').ok).toBe(false);
+    expect(definir(a, ['CCA'], '', 'licitacao').ok).toBe(false);
+    expect(definir(a, ['CCA'], 'PE - Pregão Eletrônico', 'a_definir').ok).toBe(false);
+    expect(definir(a, ['CCA'], 'PE - Pregão Eletrônico', 'licitacao').ok).toBe(true);
+    expect(a.l()).toMatchObject({ caminho: 'licitacao', etapa: 2 });
+    expect(a.f().modalidade).toBe('PE - Pregão Eletrônico');
+    expect(a.historico().at(-1)).toMatchObject({ tipo: 'caminho', de: 'a_definir', para: 'licitacao', motivo: 'PE - Pregão Eletrônico' });
+    expect(definir(a, 'coordenacao', 'Pregão (SRP)', 'srp').erro).toMatch(/Trocar caminho/);
+  });
+
+  it('DAPC também define; inexigibilidade aceita com contrato ou só com empenho', () => {
+    const a = noPlanejamento();
+    a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito' });
+    expect(definir(a, ['DAPC'], 'Inexigibilidade', 'licitacao').ok).toBe(false);
+    expect(definir(a, ['DAPC'], 'Inexigibilidade', 'empenho').ok).toBe(true);
+  });
+
+  it('sem modalidade não conclui nem pula o Planejamento; não vira "concluída"', () => {
+    const a = noPlanejamento();
+    a.marcarTudo();
+    expect(prontaParaConcluir(a.l())).toBe(false);
+    expect(a.pedir('coordenacao', 'concluir', { data: HOJE }).ok).toBe(false);
+    expect(a.pedir('coordenacao', 'pular', { motivo: MOTIVO }).erro).toMatch(/modalidade/);
+    expect(a.l().etapa).toBe(2);
+    definir(a, 'coordenacao', 'Pregão (SRP)', 'srp');
+    expect(prontaParaConcluir(a.l())).toBe(true);
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
+    expect(a.l()).toMatchObject({ etapa: 3, caminho: 'srp' });
+  });
+
+  it('desmarcar a modalidade volta para a definir (só no Planejamento); marcar direto é recusado', () => {
+    const a = noPlanejamento();
+    a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito' });
+    expect(a.pedir('coordenacao', 'marcar', { item: 'modalidade', situacao: 'feito' }).ok).toBe(false);
+    definir(a, 'coordenacao', 'Pregão (SRP)', 'srp');
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'modalidade', situacao: '' }).ok).toBe(true);
+    expect(a.l().caminho).toBe('a_definir');
+    const b = ambiente();
+    b.registrar('licitacao', 3);
+    expect(b.pedir('coordenacao', 'marcar', { item: 'modalidade', situacao: '' }).ok).toBe(false);
+  });
+
+  it('a modalidade só aparece como pendência depois do ETP', () => {
+    const a = noPlanejamento();
+    expect(areasQueFaltam(a.l())).toEqual(['DAPC']);
+    a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito' });
+    expect(areasQueFaltam(a.l())).toEqual(['CCA', 'DAPC']);
+  });
+
+  it('caminhos por modalidade iguais no servidor e na tela', () => {
+    for (const m of ['PE - Pregão Eletrônico', 'Pregão (SRP)', 'Concorrência', 'Dispensa (valor)', 'Dispensa (demais)', 'Inexigibilidade', 'Adesão', ''])
+      expect(servidor.caminhosDaModalidade(m), m).toEqual(caminhosDaModalidade(m));
+  });
+
+  it('marca item de etapa já passada, não de etapa futura', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 3);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito' }).ok).toBe(true);
+    expect(a.pedir(['CCA'], 'marcar', { item: 'parecer', situacao: 'feito' }).ok).toBe(false);
+  });
+});
+
+/* ---------------- Histórico editável ---------------- */
+
+describe('edição do histórico', () => {
+  function comPassagem() {
+    const a = ambiente();
+    a.registrar('licitacao', 1, '2026-11-02');
+    a.marcarTudo();
+    a.pedir('coordenacao', 'concluir', { data: '2026-11-10' });
+    const de = (tipo: string) => a.historico().filter((h) => h.tipo === tipo).at(-1)!;
+    const edicoes = () => a.banco.listar('linha_edicoes');
+    return { ...a, de, edicoes };
+  }
+
+  it('só a Coordenação', () => {
+    const a = comPassagem();
+    for (const op of ['hist_editar', 'hist_retirar', 'hist_anotar']) {
+      expect(a.pedirComo(['CCA', 'DAPC'], op, { historico: a.de('conclusao').id, dia: HOJE, motivo: MOTIVO, contratacao: 'c1' }).codigo, op).toBe(403);
+    }
+  });
+
+  it('editar guarda a versão anterior e corrige a entrada na etapa, sem mudar a etapa', () => {
+    const a = comPassagem();
+    const h = a.de('conclusao');
+    expect(a.pedirComo('coordenacao', 'hist_editar', { historico: h.id, dia: '2026-11-12', motivo: 'data do despacho' }).ok).toBe(true);
+    expect(a.de('conclusao')).toMatchObject({ dia: '2026-11-12', motivo: 'data do despacho', usuario: h.usuario, data: h.data });
+    expect(a.edicoes()).toMatchObject([{ historico: h.id, acao: 'edicao', dia_antes: '2026-11-10', motivo_antes: '', dia: '2026-11-12' }]);
+    expect(a.l()).toMatchObject({ etapa: 2, desde: '2026-11-12' });
+    // Um registro que não é a última passagem não mexe na etapa atual
+    a.pedirComo('coordenacao', 'hist_editar', { historico: a.de('inicio').id, dia: '2026-10-01', motivo: '' });
+    expect(a.l().desde).toBe('2026-11-12');
+  });
+
+  it('corrigir a data de um item corrige a data do artefato', () => {
+    const a = comPassagem();
+    a.pedir('coordenacao', 'marcar', { item: 'etp', situacao: 'feito' });
+    a.pedirComo('coordenacao', 'hist_editar', { historico: a.de('item').id, dia: '2025-12-01', motivo: '' });
+    expect(a.l().itens.etp).toMatchObject({ situacao: 'feito', incluido_em: '2025-12-01' });
+  });
+
+  it('datas e textos ruins são recusados', () => {
+    const a = comPassagem();
+    const editar = (d: object) => a.pedirComo('coordenacao', 'hist_editar', { historico: a.de('conclusao').id, dia: '2026-11-10', motivo: '', ...d }).ok;
+    expect(editar({ dia: '2026-11-29' })).toBe(false);
+    expect(editar({ dia: '' })).toBe(false);
+    expect(editar({ motivo: 'x'.repeat(501) })).toBe(false);
+    expect(editar({ historico: 'nao' })).toBe(false);
+    expect(a.edicoes()).toEqual([]);
+  });
+
+  it('retirar exige motivo, guarda o registro e não mexe na etapa; retirado não se edita', () => {
+    const a = comPassagem();
+    const id = a.de('conclusao').id;
+    expect(a.pedirComo('coordenacao', 'hist_retirar', { historico: id, motivo: 'curto' }).ok).toBe(false);
+    expect(a.pedirComo('coordenacao', 'hist_retirar', { historico: id, motivo: MOTIVO }).ok).toBe(true);
+    expect(a.historico().some((h) => h.id === id)).toBe(true);
+    expect(a.l().etapa).toBe(2);
+    expect(a.pedirComo('coordenacao', 'hist_editar', { historico: id, dia: '2026-11-11', motivo: '' }).ok).toBe(false);
+  });
+
+  it('anotação com data, até em demanda fora da linha', () => {
+    const a = ambiente('0 - Sem processo');
+    expect(a.pedirComo('coordenacao', 'hist_anotar', { contratacao: 'c1', dia: '2025-11-04', motivo: 'Processo devolvido' }).ok).toBe(true);
+    expect(a.pedirComo('coordenacao', 'hist_anotar', { contratacao: 'nao', dia: HOJE, motivo: 'texto' }).ok).toBe(false);
+    expect(a.pedirComo('coordenacao', 'hist_anotar', { contratacao: 'c1', dia: '2027-01-01', motivo: 'texto' }).ok).toBe(false);
+    expect(a.historico()).toMatchObject([{ tipo: 'anotacao', dia: '2025-11-04', motivo: 'Processo devolvido' }]);
   });
 });

@@ -180,12 +180,14 @@ function lerDocumentosSei(html) {
     if (pista === 'parecer') depois = true;
   });
   if (!lidos) return { erro: 'Não encontrei a lista de documentos na página. O SEI pode ter mudado o formato.' };
-  // Do fim para o começo: guarda os mais recentes de cada pista (antes e depois do parecer)
+  // De cada pista (antes e depois do parecer): o primeiro documento (1ª versão) e os mais recentes; do fim para o começo
+  const chave = function (d) { return d.pista + (d.depois ? '+' : ''); };
+  const primeiro = {};
+  docs.forEach(function (d) { if (!primeiro[chave(d)]) primeiro[chave(d)] = d; });
   const conta = {};
   const guardados = docs.reverse().filter(function (d) {
-    const k = d.pista + (d.depois ? '+' : '');
-    conta[k] = (conta[k] || 0) + 1;
-    return conta[k] <= MAX_POR_PISTA_SEI;
+    conta[chave(d)] = (conta[chave(d)] || 0) + 1;
+    return conta[chave(d)] < MAX_POR_PISTA_SEI || d === primeiro[chave(d)];
   }).slice(0, MAX_PISTAS_SEI);
   const registros = tabela.match(/Lista de Protocolos \((\d+)/);
   const cabecalhoSei = textoHtmlSei(tabelaSei(texto, 'tblCabecalho'));

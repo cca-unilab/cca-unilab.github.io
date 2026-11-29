@@ -23,3 +23,7 @@ export const trocarCaminho = (l: LinhaProducao, caminho: Caminho, motivo: string
 export const aguardarLimite = (l: LinhaProducao, ligado: boolean) => pedir('limite', { ...daLinha(l), ligado });
 export const corrigirDataEtapa = (l: LinhaProducao, desde: string) => pedir('corrigir_data', { ...daLinha(l), desde });
 export const acertarStatus = (l: LinhaProducao) => pedir('acertar_status', daLinha(l));
+export const definirModalidade = (l: LinhaProducao, modalidade: string, caminho: Caminho) => pedir('modalidade', { ...daLinha(l), modalidade, caminho });
+export const editarHistorico = (historico: string, dia: string, motivo: string) => pedir('hist_editar', { historico, dia, motivo });
+export const retirarHistorico = (historico: string, motivo: string) => pedir('hist_retirar', { historico, motivo });
+export const anotarHistorico = (contratacao: string, dia: string, motivo: string) => pedir('hist_anotar', { contratacao, dia, motivo });

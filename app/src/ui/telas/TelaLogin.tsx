@@ -45,7 +45,6 @@ export function TelaLogin() {
             class="campo"
             value={login}
             onInput={(e) => setLogin(e.currentTarget.value)}
-            placeholder="início do e-mail institucional"
             autoComplete="username"
             autoCapitalize="off"
             autoCorrect="off"
