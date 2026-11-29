@@ -84,7 +84,8 @@ export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
         item('lista', 'Lista de verificação', ['DAPC']),
         item('autoriza_etp_tr', 'Autorização do ETP/TR', ['DAPC']),
         item('autoriza_contratacao', 'Autorização da contratação (PROADI ou Reitoria)', ['DAPC']),
-      ];
+        // Registro de preços não tem dotação orçamentária (29/11/2026)
+      ].filter((i) => i.chave !== 'dotacao' || caminho !== 'srp');
     case 3:
       return [
         ...(disputa ? [item('minuta_edital', 'Minuta do edital ou aviso', DILIC_SAD)] : []),

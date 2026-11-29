@@ -217,6 +217,7 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
 - **Licitação com contrato**: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8.
 - **Registro de preços**: 1 → 2 → 3 → 4 → 5 → 6 → 8 (Ata). **Termina com a Ata assinada**, gere ela contratos ou não
   (Portaria 811, art. 18, II).
+  **Não tem dotação orçamentária** no Planejamento (informado em 29/11/2026).
 - **Dispensa eletrônica por valor**: 1 → 2 → 3 (aviso) → 6 → 7 → 8. Nos 5 casos lidos não aparece parecer da AGU.
 - **Contratação direta sem disputa com contrato**: 1 → 2 → 3 → 4 → 5 → 6 (publicação) → 7 → 8.
 - **Só com empenho**: 1 → 2 → 6 (publicação) → 7 → 8 (ex.: capacitação, entrega imediata sem obrigações futuras — Lei 14.133, art. 95): sem minuta de
@@ -318,6 +319,11 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 - Arquivos: `backend/linha_nucleo.js` (`preencherPeloSei`, `aplicarLeituraSei`, `regraDoItemSei`, `caminhosDaModalidade`,
   `definirModalidade`, `hist_editar`, `hist_retirar`, `hist_anotar`), `backend/linha.js` (`contextoLinha`),
   `app/src/ui/paineis/HistoricoLinha.tsx`, `usePedido.ts`, `PainelLinha.tsx` (`FormModalidade`, `ListaDeItens`).
+
+#### Ligação com as telas da DAPC (informado em 29/11/2026)
+O trabalho da DAPC (registrar documentos, etapas e observações) **é o mesmo que se vê na Linha de produção**. Quando as telas da
+DAPC (Acompanhamento, CheckList, Relatórios, Painel) forem construídas, devem usar **os mesmos registros** (itens, datas de
+inclusão, etapas, anotações do histórico), sem digitação em dobro: o que se registra numa aparece na outra.
 
 ### 5.5 Prazos (Portaria 811)
 Em **dias úteis** (descontando feriados), salvo o de 90 dias:

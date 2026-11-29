@@ -298,6 +298,18 @@ describe('caminhos', () => {
     expect(itensDaEtapa('direta', 6).map((i) => i.chave)).toEqual(['publicacao']);
   });
 
+  it('registro de preços não tem dotação orçamentária; os demais caminhos têm', () => {
+    const tem = (c: Caminho) => itensDaEtapa(c, 2).some((i) => i.chave === 'dotacao');
+    expect(tem('srp')).toBe(false);
+    for (const c of ['a_definir', 'licitacao', 'dispensa_eletronica', 'direta', 'empenho'] as Caminho[]) expect(tem(c), c).toBe(true);
+    // Com a modalidade definida como SRP, a dotação deixa de ser pendência
+    const a = ambiente();
+    a.registrar('a_definir', 2);
+    itensDaEtapa('a_definir', 2).filter((i) => i.chave !== 'dotacao').forEach((i) => a.pedir('coordenacao', 'marcar', { item: i.chave, situacao: 'feito' }));
+    a.pedir('coordenacao', 'modalidade', { modalidade: 'Pregão (SRP)', caminho: 'srp' });
+    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
+  });
+
   it('trocar o caminho no meio (caso 40): fica na etapa, ou vai para a seguinte do novo', () => {
     const a = ambiente();
     a.registrar('licitacao', 4);
