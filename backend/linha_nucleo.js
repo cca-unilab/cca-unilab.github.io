@@ -277,7 +277,7 @@ function mudarEtapaLinha(ctx, l, para, tipo, dia, mudancas, historico) {
 /* ---------------- Ações ---------------- */
 
 const DO_HISTORICO_LINHA = ['hist_editar', 'hist_retirar', 'hist_anotar'];
-const SO_COORDENACAO_LINHA = ['pular', 'caminho', 'corrigir_data', 'acertar_status'];
+const SO_COORDENACAO_LINHA = ['pular', 'caminho', 'corrigir_data', 'corrigir_etapa', 'acertar_status'];
 
 /**
  * Ação "linha" { op, … }.
@@ -403,18 +403,68 @@ function docsDaRegraSei(leitura, regra, caminho) {
   });
 }
 
-/** Ao conferir no SEI: a abertura do processo entra no histórico (uma vez por processo) e os itens são preenchidos. */
+/**
+ * Etapa sugerida pela leitura (igual a etapaSugerida, em app/src/dominio/pistas.ts): a mais adiantada com documento, ou a
+ * seguinte se todos os itens dela já têm documento; nunca a conclusão. { etapa, dia } ou null.
+ */
+function etapaPelaLeitura(leitura, caminho) {
+  const etapas = CAMINHOS_LINHA[caminho].etapas;
+  for (let k = etapas.length - 1; k >= 0; k--) {
+    const porItem = itensDaEtapa(caminho, etapas[k]).map(function (i) {
+      const regra = regraDoItemSei(i.chave, caminho);
+      return { chave: i.chave, docs: regra ? docsDaRegraSei(leitura, regra, caminho) : [] };
+    });
+    const achados = porItem.reduce(function (lista, x) { return lista.concat(x.docs); }, []);
+    if (!achados.length) continue;
+    const completa = porItem.every(function (x) { return x.docs.length || x.chave === 'modalidade'; });
+    const dia = achados.reduce(function (maior, d) { const data = d.inclusao || d.data; return data > maior ? data : maior; }, '');
+    return { etapa: completa && etapas[k] < 8 ? proximaEtapaLinha(caminho, etapas[k]) : etapas[k], dia: dia };
+  }
+  return null;
+}
+
+/**
+ * Demanda em andamento ainda sem etapa: registra na etapa que a leitura mostra, como se a Coordenação o fizesse (decidido
+ * em 29/11/2026). Só quando quem confere é a Coordenação. Devolve a etapa registrada, ou 0 (outra pessoa; fora do Status
+ * 1 a 3; sem abertura; ou etapa que precisa de caminho, e ele tem dúvida).
+ */
+function registrarPeloSei(ctx, contratacao, leitura, abertura) {
+  const ficha = acharLinhaPor(ctx, 'fichas', contratacao);
+  const n = numeroStatusLinha(ficha);
+  if (!ctx.coordena || n < 1 || n > 3 || acharLinhaPor(ctx, 'linhas', contratacao + '#1')) return 0;
+  const caminho = caminhoSemDuvida(ficha.modalidade, leitura);
+  const sugerida = etapaPelaLeitura(leitura, caminho || 'licitacao') || { etapa: 1, dia: '' };
+  // Na Abertura, a data é a da abertura do processo; nas demais, a do documento que levou à etapa
+  const dia = sugerida.etapa === 1 ? abertura : sugerida.dia;
+  if (!abertura || (sugerida.etapa > 2 && !caminho)) return 0;
+  const r = executarLinha(ctx, {
+    op: 'registrar', contratacao: contratacao, caminho: sugerida.etapa > 2 ? caminho : 'a_definir', etapa: sugerida.etapa,
+    desde: problemaDataLinha(ctx, dia, '') ? ctx.hoje : dia,
+  });
+  if (!r.ok) return 0;
+  const inicio = ctx.banco.listar('linha_historico').filter(function (h) { return h.contratacao === contratacao && h.tipo === 'inicio'; }).pop();
+  ctx.banco.gravar('linha_historico', copiaDaLinha(ctx, inicio, { motivo: 'registrado ao conferir no SEI' }));
+  return sugerida.etapa;
+}
+
+/**
+ * Ao conferir no SEI: a abertura do processo entra no histórico (uma vez por processo), a demanda sem etapa é registrada
+ * e os itens são preenchidos. Devolve { registrada: etapa ou 0, preenchidos }.
+ */
 function aplicarLeituraSei(ctx, contratacao, processo) {
   const leitura = acharLinhaPor(ctx, 'sei_leituras', contratacao);
   const geracao = leitura.docs.filter(function (d) { return d.pista === 'geracao' && d.data; })[0];
   const ja = ctx.banco.listar('linha_historico').some(function (h) { return h.contratacao === contratacao && h.tipo === 'abertura' && h.para === (processo || ''); });
   if (geracao && !ja) registrarHistoricoLinha(ctx, { contratacao: contratacao, linha: 1 }, 'abertura', { dia: geracao.data, para: processo });
-  return preencherPeloSei(ctx, contratacao);
+  const registrada = registrarPeloSei(ctx, contratacao, leitura, geracao ? geracao.data : '');
+  const preenchidos = preencherPeloSei(ctx, contratacao);
+  if (!registrada) return { registrada: 0, preenchidos: preenchidos };
+  return { registrada: registrada, preenchidos: Object.keys(acharLinhaPor(ctx, 'linhas', contratacao + '#1').itens).length };
 }
 
 /* ---------------- Histórico: edição pela Coordenação (a versão anterior fica guardada) ---------------- */
 
-const PASSAGENS_LINHA = ['inicio', 'reinicio', 'conclusao', 'volta', 'pulo'];
+const PASSAGENS_LINHA = ['inicio', 'reinicio', 'conclusao', 'volta', 'pulo', 'correcao_etapa'];
 
 function registroEditavel(ctx, id) {
   const h = acharLinhaPor(ctx, 'linha_historico', id);
@@ -648,6 +698,15 @@ const OPERACOES_LINHA = {
     return { ok: true, linha: novo };
   },
 
+  /** Etapa registrada errada (por pessoa ou pelo SEI): corrige etapa e data, mantendo os itens. Não é voltar etapa. */
+  corrigir_etapa: function (ctx, req, l) {
+    const para = Number(req.para);
+    if (CAMINHOS_LINHA[l.caminho].etapas.indexOf(para) === -1 || para === l.etapa) return erroLinha('Escolha outra etapa do caminho.');
+    const problema = problemaDataLinha(ctx, req.desde, '');
+    if (problema) return erroLinha(problema);
+    return mudarEtapaLinha(ctx, l, para, 'correcao_etapa', req.desde, {}, {});
+  },
+
   /** Corrige a data de entrada na etapa atual. */
   corrigir_data: function (ctx, req, l) {
     const problema = problemaDataLinha(ctx, req.desde, '');
@@ -679,6 +738,7 @@ if (typeof module !== 'undefined') {
     caminhosDaModalidade: caminhosDaModalidade,
     regraDoItemSei: regraDoItemSei,
     aplicarLeituraSei: aplicarLeituraSei,
+    etapaPelaLeitura: etapaPelaLeitura,
     executarLinha: executarLinha,
   };
 }

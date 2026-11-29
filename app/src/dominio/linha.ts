@@ -174,6 +174,21 @@ export const prontaParaConcluir = (l: LinhaProducao) =>
   itensDaLinha(l).every((i) => i.marca && (!i.essencial || i.marca.situacao === 'feito')) &&
   itensDaLinha(l).some((i) => i.marca?.situacao === 'feito');
 
+/**
+ * Data sugerida ao concluir a etapa: a do último documento obrigatório (inclusão no SEI ou, sem documento, o dia em que o
+ * item foi marcado). "Não se aplica" e a definição da modalidade não contam. Nunca antes da entrada na etapa nem futura.
+ */
+export function dataDeConclusao(l: LinhaProducao, hoje: string): string {
+  const datas = itensDaLinha(l)
+    .filter((i) => i.marca?.situacao === 'feito' && i.chave !== 'modalidade')
+    .map((i) => i.marca!.incluido_em || i.marca!.em)
+    .filter(Boolean)
+    .sort();
+  const ultima = datas.at(-1) ?? hoje;
+  const naoAntes = ultima < l.desde ? l.desde : ultima;
+  return naoAntes > hoje ? hoje : naoAntes;
+}
+
 /** A pessoa é de uma das áreas, ou coordena (o servidor confere de novo). */
 export const atua = (u: Usuario | null, areas: Area[]) => !!u && (editaTudo(u) || areas.some((a) => u.areas.includes(a)));
 
@@ -330,6 +345,8 @@ export function descreverHistoricoLinha(h: HistoricoLinha, caminho: Caminho): st
       return `Caminho: de ${nomeCaminho(h.de)} para ${nomeCaminho(h.para)}${h.etapa_de !== h.etapa_para ? ` (foi para ${nomeEtapa(h.etapa_para)})` : ''}`;
     case 'limite':
       return h.para === 'sim' ? 'Aguardando limite orçamentário' : 'Deixou de aguardar limite orçamentário';
+    case 'correcao_etapa':
+      return `Etapa corrigida: de ${nomeEtapa(h.etapa_de)} para ${nomeEtapa(h.etapa_para)}`;
     case 'correcao_data':
       return `Entrada em ${nomeEtapa(h.etapa_para)} corrigida de ${dataBR(h.de)} para ${dataBR(h.para)}`;
     case 'status':

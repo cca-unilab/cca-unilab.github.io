@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
-  acabouDeChegar, areasQueFaltam, CAMINHOS, caminhoSugerido, caminhosDaModalidade, COLUNAS, descreverHistoricoLinha, diasNaEtapa, ETAPAS, itensDaEtapa, LISTA_CAMINHOS, minhaMesa,
+  acabouDeChegar, areasQueFaltam, CAMINHOS, caminhoSugerido, caminhosDaModalidade, COLUNAS, dataDeConclusao, descreverHistoricoLinha, diasNaEtapa, ETAPAS, itensDaEtapa, LISTA_CAMINHOS, minhaMesa,
   montarQuadro, prazoMaisUrgente, prontaParaConcluir, rotuloAreas, statusDiverge, statusEscolhiveis,
 } from '../dominio/linha';
 import { STATUS_PCA } from '../dominio/contratacoes';
@@ -483,6 +483,27 @@ describe('quadro', () => {
   it('Status diferente da etapa: fica na coluna da etapa e entra no aviso', () => {
     expect(q.colunas[8].map((c) => c.linha.id)).toEqual(['c8#1']);
     expect(q.divergentes.map((c) => c.linha.id)).toEqual(['c3#1', 'c8#1']);
+  });
+});
+
+describe('data sugerida ao concluir', () => {
+  const doc = (incluido_em: string, em = HOJE) => ({ situacao: 'feito' as const, em, por: 'x', motivo: '', incluido_em });
+  const data = (itens: LinhaProducao['itens'], l: Partial<LinhaProducao> = {}) => dataDeConclusao(linha('c', { etapa: 2, desde: '2025-03-17', itens, ...l }), HOJE);
+
+  it('a do último documento obrigatório da etapa', () => {
+    expect(dataDeConclusao(linha('c', { etapa: 1, desde: '2025-03-17', itens: { portaria: doc('2025-05-08') } }), HOJE)).toBe('2025-05-08');
+    expect(data({ etp: doc('2025-06-01'), tr: doc('2025-09-10'), mapa: doc('2025-06-02'), parecer: doc('2026-01-01') })).toBe('2025-09-10');
+  });
+
+  it('modalidade e "não se aplica" não contam; item marcado à mão conta pelo dia da marcação', () => {
+    expect(data({ etp: doc('2025-06-01'), modalidade: doc('', HOJE), mapa: { situacao: 'na', em: HOJE, por: 'x', motivo: 'm' } })).toBe('2025-06-01');
+    expect(data({ etp: doc('2025-06-01'), tr: doc('', '2026-11-20') })).toBe('2026-11-20');
+  });
+
+  it('nunca antes da entrada na etapa nem futura; sem datas, hoje', () => {
+    expect(data({ etp: doc('2025-01-01') })).toBe('2025-03-17');
+    expect(data({ etp: doc('2027-01-01') })).toBe(HOJE);
+    expect(data({})).toBe(HOJE);
   });
 });
 

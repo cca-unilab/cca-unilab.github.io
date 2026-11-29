@@ -144,7 +144,8 @@ async function conferirSeiFalso(u, id, agora) {
   const leitura = sei.leituraSei(aberto.sei, lida, u.nome, agora, b.listar('sei_leituras').find((x) => x.id === id));
   b.gravar('sei_leituras', leitura);
   const c = contexto();
-  return { ok: true, leitura, preenchidos: linha.aplicarLeituraSei({ ...ctxLinha, banco: b, usuario: u.nome, agora, hoje: c.hoje }, id, aberto.sei.teste_processo) };
+  const coordena = acesso.camposPermitidos(u, 'fichas') === '*';
+  return { ok: true, leitura, ...linha.aplicarLeituraSei({ ...ctxLinha, banco: b, coordena, areas: u.areas || [], usuario: u.nome, agora, hoje: c.hoje }, id, aberto.sei.teste_processo) };
 }
 
 function atender(req) {

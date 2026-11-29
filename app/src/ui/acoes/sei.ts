@@ -31,10 +31,10 @@ async function enviarLinkPendente(id: string): Promise<void> {
 }
 
 /** "Conferir no SEI": o servidor lê a lista de documentos do link gravado e preenche os itens sem
-    dúvida. Não muda a etapa. Devolve quantos itens foram preenchidos. */
-export async function conferirSei(id: string): Promise<number> {
+    dúvida. Se a demanda estava sem etapa e quem confere é a Coordenação, registra a etapa. Nunca muda uma já registrada. */
+export async function conferirSei(id: string): Promise<{ preenchidos: number; registrada: number }> {
   await enviarLinkPendente(id);
-  const r = await chamarComSessao<{ leitura: LeituraSei; preenchidos?: number }>('conferir_sei', { id });
+  const r = await chamarComSessao<{ leitura: LeituraSei; preenchidos?: number; registrada?: number }>('conferir_sei', { id });
   await sincronizar();
-  return r.preenchidos ?? 0;
+  return { preenchidos: r.preenchidos ?? 0, registrada: r.registrada ?? 0 };
 }

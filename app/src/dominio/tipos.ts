@@ -242,7 +242,7 @@ export interface LinhaProducao extends Registro {
   aguardando_limite: boolean;
 }
 
-export type TipoHistoricoLinha = 'abertura' | 'anotacao' | 'inicio' | 'reinicio' | 'item' | 'conclusao' | 'volta' | 'pulo' | 'caminho' | 'limite' | 'correcao_data' | 'status';
+export type TipoHistoricoLinha = 'abertura' | 'anotacao' | 'inicio' | 'reinicio' | 'item' | 'conclusao' | 'volta' | 'pulo' | 'caminho' | 'limite' | 'correcao_data' | 'correcao_etapa' | 'status';
 
 export interface HistoricoLinha extends Registro {
   contratacao: string;

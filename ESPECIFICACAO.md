@@ -304,10 +304,17 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 - Não remarca o que uma pessoa desmarcou; depois de uma volta de etapa, só vale documento incluído depois dela; suspensas e
   canceladas não são preenchidas. Cada etapa do painel mostra os seus itens; os das passadas podem ser marcados pela área.
 - A **abertura do processo** entra no histórico (uma vez por processo), mesmo em demanda sem etapa.
+- **Demanda sem etapa** (Status 1 a 3) conferida pela **Coordenação**: é **registrada sozinha na etapa sugerida** (decidido em
+  29/11/2026), como se fosse à mão. Só com a abertura: em Abertura, com a data de abertura; com documentos mais adiante: na etapa
+  deles, com a data de inclusão do documento. O Status acompanha. Da Preparação em diante, só se o caminho não tiver dúvida
+  (senão a tela já traz a etapa sugerida e a pessoa escolhe o caminho). Status 0, suspensas e canceladas: à mão. Conferida
+  por outra área: não registra. Uma etapa já registrada nunca muda sozinha.
+- **Corrigir etapa ou data** (Coordenação): para etapa registrada errada; mantém os itens e fica no histórico.
 - **Histórico**: ordenado pela data do fato. A **Coordenação** (e Administrador e substituto) **edita** data e texto, **retira** com
   motivo e **inclui anotação** com data. A versão anterior fica guardada (aba **Linha_Edicoes**) e pode ser vista. Editar não
   muda a etapa; corrigir a data da última passagem corrige "Nesta etapa desde", e a de um item corrige a data do artefato.
-- "Está nesta etapa desde" vem com a data de hoje.
+- "Está nesta etapa desde" vem com a data de hoje. Ao **concluir**, a data sugerida é a do **último documento obrigatório** da etapa
+  (inclusão no SEI; à mão, o dia da marcação), nunca antes da entrada na etapa; pode ser mudada (29/11/2026).
 - Arquivos: `backend/linha_nucleo.js` (`preencherPeloSei`, `aplicarLeituraSei`, `regraDoItemSei`, `caminhosDaModalidade`,
   `definirModalidade`, `hist_editar`, `hist_retirar`, `hist_anotar`), `backend/linha.js` (`contextoLinha`),
   `app/src/ui/paineis/HistoricoLinha.tsx`, `usePedido.ts`, `PainelLinha.tsx` (`FormModalidade`, `ListaDeItens`).

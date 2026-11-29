@@ -1,7 +1,7 @@
 // "Conferir no SEI" no painel da Linha de produção: lê a lista de documentos do processo e mostra a etapa sugerida.
 // A etapa é só sugerida; os itens sem dúvida o servidor preenche, e os demais se confirmam na lista (PainelLinha.tsx).
 import { useState } from 'preact/hooks';
-import type { DocumentoSei, LeituraSei, LinhaProducao } from '../../dominio/tipos';
+import type { DocumentoSei, LeituraSei, LinhaProducao, NumeroEtapa } from '../../dominio/tipos';
 import { podeEditar } from '../../dominio/acesso';
 import { dataBR } from '../../dominio/contratacoes';
 import { ETAPAS } from '../../dominio/linha';
@@ -35,8 +35,9 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
     setOcupado(true);
     setErro('');
     try {
-      const n = await conferirSei(id);
-      avisar({ texto: n ? `SEI conferido: ${n} ${n === 1 ? 'item preenchido' : 'itens preenchidos'}` : 'SEI conferido: nada novo a preencher' });
+      const { preenchidos: n, registrada } = await conferirSei(id);
+      const itens = n ? `${n} ${n === 1 ? 'item preenchido' : 'itens preenchidos'}` : 'nenhum item novo';
+      avisar({ texto: registrada ? `Registrada em ${ETAPAS[registrada as NumeroEtapa].rotulo}: ${itens}` : `SEI conferido: ${itens}` });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {

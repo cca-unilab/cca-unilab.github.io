@@ -235,13 +235,13 @@ describe('preencher ao conferir no SEI', () => {
     const historico = (): HistoricoLinha[] => banco.listar('linha_historico');
     const conferir = (d: Doc[] = docs): number => {
       banco.gravar('sei_leituras', sei.leituraSei(registro, ler(d, opcoes.tipo), 'Fulano', 'T', null));
-      return servidor.aplicarLeituraSei(ctx, 'c1', '23282.007674/2026-69');
+      return servidor.aplicarLeituraSei(ctx, 'c1', '23282.007674/2026-69').preenchidos;
     };
     const pedir = (op: string, d: object = {}) => servidor.executarLinha(ctx, { op, id: 'c1#1', etapa: l()?.etapa, ...d });
     const registrar = () => pedir('registrar', { contratacao: 'c1', caminho: opcoes.caminho ?? 'licitacao', etapa: opcoes.etapa ?? 2, desde: '2026-11-01' });
     if (opcoes.registrar !== false) registrar();
     const marcados = () => Object.keys(l().itens).sort();
-    return { banco, l, historico, conferir, pedir, registrar, marcados };
+    return { banco, ctx, l, historico, conferir, pedir, registrar, marcados };
   }
 
   it('processo real: preenche o que não tem dúvida, na etapa certa, com a data de inclusão da 1ª versão', () => {
@@ -263,12 +263,14 @@ describe('preencher ao conferir no SEI', () => {
     for (const chave of ['portaria', 'autoriza_contratacao', 'publicado', 'sessao', 'homologacao', 'fecho', 'valor', 'tr_final']) expect(a.l().itens[chave], chave).toBeUndefined();
   });
 
-  it('a abertura entra no histórico uma vez, mesmo sem etapa', () => {
+  it('a abertura entra no histórico uma vez, mesmo sem etapa (conferido por outra área: não registra a etapa)', () => {
     const a = ambiente(REAL, { registrar: false });
+    a.ctx.coordena = false;
     expect(a.conferir()).toBe(0);
     a.conferir();
     expect(a.historico()).toMatchObject([{ tipo: 'abertura', dia: '2026-05-27', para: '23282.007674/2026-69', usuario: 'Fulano' }]);
     // Ao registrar a etapa, os itens já vêm da leitura
+    a.ctx.coordena = true;
     a.registrar();
     expect(a.l().itens.etp).toBeTruthy();
   });
@@ -334,6 +336,72 @@ describe('preencher ao conferir no SEI', () => {
   it('as regras dos itens são iguais no servidor e na tela', () => {
     for (const c of Object.keys(CAMINHOS) as Caminho[]) {
       for (const e of COLUNAS) for (const i of itensDaEtapa(c, e)) expect(servidor.regraDoItemSei(i.chave, c), `${c} ${i.chave}`).toEqual(regraDoItem(i.chave, c));
+    }
+  });
+
+  it('sem etapa: a Coordenação confere e a demanda é registrada na etapa sugerida', () => {
+    const casos: [Doc[], string, number, string, string][] = [
+      // documentos, modalidade, etapa, desde, caminho
+      [[['Despacho Comum', 'CCA']], '', 1, '2026-05-27', 'a_definir'], // só a abertura
+      [[['Ofício 13', 'CCA', '01/06/2026']], '', 1, '2026-05-27', 'a_definir'],
+      [ate('Estudo'), '', 2, '2026-07-09', 'a_definir'],
+      [REAL, '', 6, '2026-11-18', 'licitacao'],
+      [ate('Estudo'), 'Pregão (SRP)', 2, '2026-07-09', 'srp'], // a modalidade da ficha define o caminho
+    ];
+    for (const [docs, modalidade, etapa, desde, caminho] of casos) {
+      const a = ambiente(docs, { registrar: false, modalidade });
+      a.conferir();
+      expect(a.l(), `${docs.length} ${modalidade}`).toMatchObject({ etapa, desde, caminho });
+      expect(a.historico().find((h) => h.tipo === 'inicio')).toMatchObject({ motivo: 'registrado ao conferir no SEI', dia: desde });
+      expect(a.historico().find((h) => h.tipo === 'abertura')!.dia).toBe('2026-05-27');
+    }
+    const a = ambiente(REAL, { registrar: false });
+    a.conferir();
+    expect(a.banco.listar('fichas')[0].status).toBe('3 - Seleção de fornecedor');
+    expect(a.l().itens.etp).toMatchObject({ automatico: true });
+  });
+
+  it('não registra: caminho com dúvida em etapa adiantada, Status 0, suspensa, ou já com etapa', () => {
+    const duvida = ambiente([['Estudo Técnico Preliminar', 'DAPC'], ['Ato', 'CCA']], { registrar: false, modalidade: 'Inexigibilidade' });
+    duvida.conferir();
+    expect(duvida.l()).toMatchObject({ etapa: 2, caminho: 'a_definir' }); // o Ato só conta no caminho sem disputa
+    const semCaminho = ambiente([['Edital', 'SAD']], { registrar: false });
+    expect(semCaminho.conferir()).toBe(0);
+    expect(semCaminho.l()).toBeUndefined();
+    for (const status of ['0 - Sem processo', '4 - Concluído', '5 - Suspenso']) {
+      const a = ambiente(REAL, { registrar: false });
+      a.banco.gravar('fichas', { ...a.banco.listar('fichas')[0], status });
+      a.conferir();
+      expect(a.l(), status).toBeUndefined();
+    }
+    const ja = ambiente(REAL);
+    ja.conferir();
+    expect(ja.l().etapa).toBe(2);
+  });
+
+  it('corrigir a etapa registrada errada mantém os itens e acerta o Status', () => {
+    const a = ambiente(REAL, { registrar: false });
+    a.conferir();
+    const itens = Object.keys(a.l().itens).length;
+    expect(a.pedir('corrigir_etapa', { para: 6, desde: '2026-11-01' }).ok).toBe(false);
+    expect(a.pedir('corrigir_etapa', { para: 5, desde: '2026-12-31' }).ok).toBe(false);
+    expect(a.pedir('corrigir_etapa', { para: 5, desde: '2026-10-26' }).ok).toBe(true);
+    expect(a.l()).toMatchObject({ etapa: 5, desde: '2026-10-26' });
+    expect(Object.keys(a.l().itens)).toHaveLength(itens);
+    expect(a.banco.listar('fichas')[0].status).toBe('2 - Preparação');
+    a.ctx.coordena = false;
+    expect(a.pedir('corrigir_etapa', { para: 4, desde: '2026-10-26' }).ok).toBe(false);
+  });
+
+  it('a etapa sugerida é igual no servidor e na tela', () => {
+    for (const c of Object.keys(CAMINHOS).filter((x) => x !== 'a_definir') as Caminho[]) {
+      for (let n = 1; n <= REAL.length; n++) {
+        const l = ler(REAL.slice(0, n));
+        const doServidor = servidor.etapaPelaLeitura(l, c);
+        const daTela = etapaSugerida(l, c);
+        // A tela sugere a Abertura pelo ofício/DFD; o servidor, pela própria abertura do processo
+        expect(doServidor?.etapa ?? 1, `${c} ${n}`).toBe(daTela?.etapa ?? 1);
+      }
     }
   });
 });

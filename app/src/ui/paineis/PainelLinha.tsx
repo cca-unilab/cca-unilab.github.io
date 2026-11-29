@@ -7,7 +7,7 @@ import { dataBR } from '../../dominio/contratacoes';
 import { fichaPadrao } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
 import {
-  atua, CAMINHOS, caminhosDaModalidade, caminhoSugerido, COLUNAS, CONCLUIDA, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
+  atua, CAMINHOS, caminhosDaModalidade, caminhoSugerido, COLUNAS, CONCLUIDA, dataDeConclusao, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
   prontaParaConcluir, proximaEtapa, rotuloAreas, statusDiverge, type ItemMarcado,
 } from '../../dominio/linha';
 import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei } from '../../dominio/pistas';
@@ -18,7 +18,7 @@ import { useAgora, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { MODALIDADES_PADRAO } from './PainelDemanda';
 import { useUsuario } from '../sessao';
-import { acertarStatus, aguardarLimite, concluirEtapa, corrigirDataEtapa, definirModalidade, marcarItem, pularEtapa, registrarNaLinha, trocarCaminho, voltarEtapa } from '../acoes/linha';
+import { acertarStatus, aguardarLimite, concluirEtapa, corrigirDataEtapa, corrigirEtapa, definirModalidade, marcarItem, pularEtapa, registrarNaLinha, trocarCaminho, voltarEtapa } from '../acoes/linha';
 
 export function PainelLinha({ id }: { id: string }) {
   const { abrirPainel } = useEstado();
@@ -74,21 +74,23 @@ function FormRegistrar({ contratacao, status, modalidade, leitura }: { contratac
   const { erro, ocupado, executar } = usePedido();
   const n = Number(status.charAt(0));
   const [caminho, setCaminho] = useState<Caminho | ''>(caminhoSugerido(modalidade) || (leitura ? caminhoDaLeitura(leitura) : ''));
-  const [etapa, setEtapa] = useState<NumeroEtapa | 0>(n === 0 ? 1 : 0);
+  const sugerida = leitura ? etapaSugerida(leitura, caminho || 'licitacao') : null;
+  const [etapa, setEtapa] = useState<NumeroEtapa | 0>(n === 0 ? 1 : (sugerida?.etapa ?? 0));
   const [desde, setDesde] = useState(hoje);
   // Até o Planejamento, o caminho não faz falta: a modalidade é definida depois do ETP
   const pedeCaminho = etapa >= 3;
   const caminhosDaEtapa = LISTA_CAMINHOS.filter((c) => CAMINHOS[c].etapas.includes(etapa));
   const escolhido: Caminho | '' = !pedeCaminho ? 'a_definir' : caminho && caminhosDaEtapa.includes(caminho) ? caminho : '';
   const novoStatus = etapa ? ETAPAS[etapa].status : '';
-  const sugerida = leitura ? etapaSugerida(leitura, caminho || 'licitacao') : null;
   return (
     <fieldset>
       <legend>{n === 0 ? 'Iniciar Abertura' : 'Registrar a etapa'}</legend>
       <p class="dica">
         {n === 0
           ? 'A demanda entra na linha de produção. Se o processo já estiver adiante, escolha a etapa.'
-          : 'Confira no SEI em que etapa o processo está.'}
+          : leitura
+            ? 'Os documentos não bastaram para registrar sozinho. Confira e escolha.'
+            : 'Com o link do SEI, “Conferir no SEI” registra a etapa sozinho. Sem ele, escolha aqui.'}
       </p>
       <label class="rotulo">
         Etapa
@@ -411,7 +413,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
       {!form && daEtapa && (
         <div class="linha acoes-prazo">
           {!concluida && (
-            <button type="button" class="botao primario" disabled={ocupado || !prontaParaConcluir(l)} onClick={() => abrir('concluir', { data: hoje })}>
+            <button type="button" class="botao primario" disabled={ocupado || !prontaParaConcluir(l)} onClick={() => abrir('concluir', { data: dataDeConclusao(l, hoje) })}>
               Concluir etapa
             </button>
           )}
@@ -431,8 +433,8 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
             </button>
           )}
           {coord && (
-            <button type="button" class="botao fantasma" disabled={ocupado} onClick={() => abrir('data', { data: l.desde })}>
-              Corrigir data
+            <button type="button" class="botao fantasma" disabled={ocupado} onClick={() => abrir('data', { data: l.desde, alvo: String(l.etapa) })}>
+              {concluida ? 'Corrigir data' : 'Corrigir etapa ou data'}
             </button>
           )}
         </div>
@@ -454,6 +456,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
                 {ETAPAS[seguinte].status !== status && <> O Status passa a ser <strong>{ETAPAS[seguinte].status}</strong>.</>}
               </p>
               {campoData('Concluída em', l.desde)}
+              <p class="dica">Sugerida: a data do último documento obrigatório.</p>
               {botoes('Concluir etapa', !!data, () => enviar(() => concluirEtapa(l, data), `${def.rotulo}: concluída`))}
             </>
           )}
@@ -507,8 +510,23 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
           )}
           {form === 'data' && (
             <>
+              {!concluida && (
+                <label class="rotulo">
+                  Etapa certa
+                  <select class="campo" value={alvo} disabled={ocupado} onChange={(e) => setAlvo(e.currentTarget.value)}>
+                    {(caminho.etapas as NumeroEtapa[]).map((e) => (
+                      <option key={e} value={String(e)}>
+                        {e} {ETAPAS[e].rotulo}
+                      </option>
+                    ))}
+                  </select>
+                  <small>Use só se foi registrada errada: os itens ficam. Se o processo voltou de verdade, use Voltar etapa.</small>
+                </label>
+              )}
               {campoData(concluida ? 'Concluída em' : 'Nesta etapa desde')}
-              {botoes('Corrigir data', !!data, () => enviar(() => corrigirDataEtapa(l, data), 'Data corrigida'))}
+              {botoes('Corrigir', !!data, () =>
+                enviar(() => (concluida || Number(alvo) === l.etapa ? corrigirDataEtapa(l, data) : corrigirEtapa(l, Number(alvo) as NumeroEtapa, data)), 'Corrigido'),
+              )}
             </>
           )}
         </div>
