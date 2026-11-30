@@ -1,8 +1,7 @@
 // DAPC > Acompanhamento (ESPECIFICACAO.md, seção 5): os processos em planejamento, por integrante. Tocar abre o painel da
 // Linha de produção — são os mesmos registros (itens, datas e observações).
 import { useMemo, useState } from 'preact/hooks';
-import { DIAS_PARADA, filtroInicial, montarAcompanhamento, passaNoFiltro, SECOES_ACOMP, type LinhaAcomp, type SecaoAcomp } from '../../dominio/acompanhamento';
-import { editaTudo } from '../../dominio/acesso';
+import { DIAS_PARADA, filtroInicial, montarAcompanhamento, passaNoFiltro, SECOES_ACOMP, ultimaObservacao, type LinhaAcomp, type SecaoAcomp } from '../../dominio/acompanhamento';
 import { anoPadrao, anosDisponiveis, dataBR, normalizar } from '../../dominio/contratacoes';
 import { hojeISO } from '../../dominio/datas';
 import { demandasDoAno } from '../../dominio/fichas';
@@ -14,42 +13,23 @@ import { IconePrancheta } from '../icones';
 import { useUsuario } from '../sessao';
 import { SeloPrazo } from './TelaPrazos';
 
-/** A escolha do integrante fica neste aparelho, uma para cada pessoa. */
-const chaveFiltro = (usuario: string) => `acompanhamento:${location.pathname.split('/')[1]}:${usuario}`;
-
-function lerFiltro(usuario: string): string | null {
-  try {
-    return localStorage.getItem(chaveFiltro(usuario));
-  } catch {
-    return null;
-  }
-}
-
-function guardarFiltro(usuario: string, filtro: string) {
-  try {
-    localStorage.setItem(chaveFiltro(usuario), filtro);
-  } catch {
-    // navegação privada ou armazenamento bloqueado: vale só até fechar
-  }
-}
-
 export function TelaAcompanhamento() {
   const { abrirPainel, painel } = useEstado();
   const usuario = useUsuario();
-  const coord = editaTudo(usuario);
   const nome = usuario?.nome ?? '';
   const contratacoes = useEntidade('contratacoes');
   const fichas = useEntidade('fichas');
   const linhas = useEntidade('linhas');
   const historico = useEntidade('linha_historico');
   const dapc = useEntidade('dapc');
+  const edicoes = useEntidade('linha_edicoes');
   const prazos = useEntidade('prazos');
   const feriados = useEntidade('feriados');
   const hoje = hojeISO(useAgora());
   const [anoEscolhido, setAno] = useState<number | null>(null);
   const [busca, setBusca] = useState('');
   const [ud, setUd] = useState('');
-  const [escolhido, setEscolhido] = useState<string | null>(() => lerFiltro(usuario?.id ?? ''));
+  const [escolhido, setEscolhido] = useState<string | null>(null); // null = o da abertura
   const [abertas, setAbertas] = useState<Partial<Record<SecaoAcomp, boolean>>>({});
 
   const anos = anosDisponiveis(contratacoes);
@@ -58,11 +38,12 @@ export function TelaAcompanhamento() {
   const secoes = useMemo(() => montarAcompanhamento(demandas, linhas, historico, hoje), [demandas, linhas, historico, hoje]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
   const sinteseDe = useMemo(() => new Map(dapc.map((d) => [d.id, d.sintese])), [dapc]);
+  const observadoEm = useMemo(() => ultimaObservacao(historico, new Set(edicoes.filter((e) => e.acao === 'retirada').map((e) => e.historico))), [historico, edicoes]);
   const todas = SECOES_ACOMP.flatMap((s) => secoes[s.id]);
   const daTela = todas.map((l) => l.demanda);
   const titulares = [...new Set(daTela.map((d) => d.ficha.integrante_titular).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const uds = [...new Set(daTela.map((d) => d.ficha.ud).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const filtro = escolhido ?? filtroInicial(daTela, nome, coord);
+  const filtro = escolhido ?? filtroInicial(daTela, nome);
 
   const termo = normalizar(busca);
   const visivel = ({ demanda: d }: LinhaAcomp) =>
@@ -113,10 +94,7 @@ export function TelaAcompanhamento() {
                 class="campo"
                 aria-label="Integrante"
                 value={filtro}
-                onChange={(e) => {
-                  setEscolhido(e.currentTarget.value);
-                  guardarFiltro(usuario?.id ?? '', e.currentTarget.value);
-                }}
+                onChange={(e) => setEscolhido(e.currentTarget.value)}
               >
                 <option value="">Todos os integrantes</option>
                 <option value="eu">Sou titular</option>
@@ -141,13 +119,7 @@ export function TelaAcompanhamento() {
               <p class="dica">
                 Nenhum processo com estes filtros.{' '}
                 {filtro && (
-                  <button
-                    class="link-inline"
-                    onClick={() => {
-                      setEscolhido('');
-                      guardarFiltro(usuario?.id ?? '', '');
-                    }}
-                  >
+                  <button class="link-inline" onClick={() => setEscolhido('')}>
                     Ver todos os integrantes
                   </button>
                 )}
@@ -177,6 +149,7 @@ export function TelaAcompanhamento() {
                         <LinhaDaTela
                           key={x.linha?.id ?? x.demanda.contratacao.id}
                           x={x}
+                          observado={observadoEm.get(x.demanda.contratacao.id) ?? ''}
                           sintese={sinteseDe.get(x.demanda.contratacao.id) ?? ''}
                           prazo={x.linha && x.secao !== 'suspensas' ? prazoMaisUrgente(prazos, x.linha, hoje, lista) : null}
                           atual={painel?.tipo === 'linha' && painel.id === x.demanda.contratacao.id}
@@ -194,8 +167,9 @@ export function TelaAcompanhamento() {
   );
 }
 
-function LinhaDaTela({ x, sintese, prazo, atual, aoAbrir }: {
+function LinhaDaTela({ x, observado, sintese, prazo, atual, aoAbrir }: {
   x: LinhaAcomp;
+  observado: string;
   sintese: string;
   prazo: ReturnType<typeof prazoMaisUrgente>;
   atual: boolean;
@@ -237,6 +211,7 @@ function LinhaDaTela({ x, sintese, prazo, atual, aoAbrir }: {
         ) : (
           <small>sem documento</small>
         )}
+        <small>{observado ? `Observação em ${dataBR(observado)}` : 'sem observação'}</small>
       </span>
       <span class="situacao">
         {etapa && (

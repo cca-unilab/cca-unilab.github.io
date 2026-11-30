@@ -11,7 +11,9 @@ const acesso = require('../../backend/acesso_nucleo.js');
 const prazos = require('../../backend/prazos_nucleo.js');
 const linha = require('../../backend/linha_nucleo.js');
 const dapc = require('../../backend/dapc_nucleo.js');
-const { fichaVazia, reposicionarFichas } = require('../../backend/fichas_nucleo.js');
+const cadastros = require('../../backend/cadastros_nucleo.js');
+const pcaNucleo = require('../../backend/pca_nucleo.js');
+const { fichaVazia, reposicionarFichas, indexarFichasPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = 8787;
 
 const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
@@ -117,7 +119,7 @@ marcarEx(12, 'tr_final', 33, 6);
 banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-8/2026'), integrante_titular: '' });
 linha.executarLinha(ctxLinha, { op: 'dados_dapc', contratacao: '158565-5/2026', sintese: 'Cadeiras de escritório', valor_pesquisa: 120000 });
 const abasPca = {
-  Acompanhamento_PCA: { cabecalho: ['PGC', 'ID', 'Síntese do Objeto'], linhas: [['6/2026', 'u6', 'Material de laboratório'], ['5/2026', 'u5', 'não deve trocar']] },
+  Acompanhamento_PCA: { cabecalho: ['PGC', 'ID', 'Síntese do Objeto', 'Status', 'UD Centralizadora', 'Valor de pesquisa', 'Integrante administrativo do planejamento'], linhas: [['6/2026', 'u6', 'Material de laboratório', '3 - Seleção de fornecedor', 'PROAD', '', 'Servidor B'], ['5/2026', 'u5', 'não deve trocar', '5 - Suspenso', 'SGP', '130.000,00', 'Servidor A']] },
   Integrantes: { cabecalho: ['SIAPE', 'Vocativo'], linhas: [['1', 'Servidor A']] },
   DAPC_Entregas: { cabecalho: ['ID Entrega', 'ID', 'Tipo de Entrega', 'Data', 'SIAPE Responsável'], linhas: [['ENT-1', 'u6', 'ETP', '01/09/2026', '1'], ['ENT-2', 'u6', 'Análise realizada', '05/10/2026', '1'], ['ENT-3', 'u6', 'TR - versão final', '05/11/2026', '1']] },
   DAPC_Observacoes: { cabecalho: ['ID Observação', 'ID', 'Texto', 'SIAPE Autor', 'Data'], linhas: [['OBS-1', 'u6', 'Unidade vai revisar as quantidades.', '1', '10/10/2026']] },
@@ -189,20 +191,53 @@ function atender(req) {
   if (req.acao === 'auditoria') return acesso.listarAuditoria(ctx, u, req.limite);
   if (req.acao === 'ver_como') return acesso.registrarVerComo(ctx, u, req.id);
   if (req.acao === 'usuarios') return acesso.listarUsuarios(ctx, u);
-  if (req.acao === 'salvar_usuario') return acesso.salvarUsuario(ctx, u, req.usuario);
+  if (req.acao === 'salvar_usuario') {
+    const antes = acesso.nomeDoUsuario(ctx, req.usuario?.id);
+    const salvo = acesso.salvarUsuario(ctx, u, req.usuario);
+    if (salvo.ok && antes && antes !== salvo.usuario.nome) salvo.fichas = cadastros.renomearIntegrante({ banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), agora: ctx.agora }, antes, salvo.usuario.nome);
+    return salvo;
+  }
+  if (req.acao === 'integrantes') {
+    return cadastros.executarIntegrantes(ctx, u, acesso.usuariosParaCadastro(ctx), req, () => [{ login: 'servidora', vocativo: 'Servidor A', siape: '1234567', cpf: '52998224725' }]);
+  }
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
-  if (req.acao === 'trazer_dapc') {
+  if (req.acao === 'pca') {
     if (acesso.camposPermitidos(u, 'fichas') !== '*') return { ok: false, erro: 'Você não tem permissão para isso.', codigo: 403 };
     const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
-    const atuais = Object.fromEntries(['contratacoes', 'fichas', 'linhas', 'linha_historico', 'dapc'].map((e) => [e, b.listar(e)]));
-    const r = dapc.importarDapc(abasPca, atuais, { usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() }, linha);
-    Object.keys(r.gravar).forEach((e) => r.gravar[e].forEach((x) => b.gravar(e, x)));
-    return { ok: true, dapc: { itens: r.itens, observacoes: r.observacoes, sinteses: r.sinteses, fora: r.fora } };
+    const c = { usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() };
+    const regras = { ...linha, fichaVazia, reposicionar: reposicionarFichas };
+    const gravar = (e, lista) => lista.forEach((x) => b.gravar(e, x));
+    if (req.op === 'manter') {
+      gravar('pca_mantidos', [pcaNucleo.manterDaqui(req, c)]);
+      return { ok: true };
+    }
+    const ler = () => Object.fromEntries(['contratacoes', 'fichas', 'linhas', 'linha_historico', 'dapc', 'pca_mantidos'].map((e) => [e, b.listar(e)]));
+    const pca = indexarFichasPca([abasPca.Acompanhamento_PCA]);
+    if (req.op === 'aceitar') {
+      const r = pcaNucleo.aceitarDoPca(pca, ler(), c, regras, req);
+      if (r.ok) gravar('fichas', r.fichas);
+      return r.ok ? { ok: true } : r;
+    }
+    const comparado = pcaNucleo.compararComPca(pca, ler(), c, regras);
+    gravar('fichas', comparado.fichas);
+    const d = dapc.importarDapc(abasPca, ler(), c, linha);
+    Object.keys(d.gravar).forEach((e) => gravar(e, d.gravar[e]));
+    return { ok: true, diferencas: comparado.diferencas, campos: comparado.campos, fichas: comparado.fichas.length, dapc: { itens: d.itens, observacoes: d.observacoes, sinteses: d.sinteses, fora: d.fora } };
   }
   const bIntegrantes = nucleo.bancoDeTabelas(tabelas, ctx.agora);
   const integrantes = acesso.opcoesIntegrantes(ctx, bIntegrantes.listar('opcoes').find((o) => o.id === 'integrantes'));
   if (integrantes) bIntegrantes.gravar('opcoes', integrantes);
+  if (req.acao === 'cadastro') {
+    return cadastros.executarCadastro(
+      {
+        banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora, novoId: () => randomUUID(),
+        lerPca: (tipo) => (tipo === 'unidade' ? [{ nome: 'PROAD', descricao: 'Pró-Reitoria de Administração' }, { nome: 'SGP', descricao: 'Superintendência de Gestão de Pessoas' }] : ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)'].map((nome) => ({ nome }))),
+        caminhosValidos: Object.keys(linha.CAMINHOS_LINHA).filter((c) => c !== 'a_definir'), caminhosPadrao: linha.caminhosDaModalidade,
+      },
+      req,
+    );
+  }
   if (req.acao === 'conferir_sei') return conferirSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'testar_sei') return testarSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'prazo') {

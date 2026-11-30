@@ -2,7 +2,7 @@
 // lista de integrantes (backend/acesso_nucleo.js).
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { filtroInicial, montarAcompanhamento, passaNoFiltro, planejamentoEncerradoEm } from './acompanhamento';
+import { filtroInicial, montarAcompanhamento, passaNoFiltro, planejamentoEncerradoEm, ultimaObservacao } from './acompanhamento';
 import { fichaPadrao, type Demanda } from './fichas';
 import type { Caminho, Contratacao, Ficha, HistoricoLinha, LinhaProducao, MarcacaoItem, NumeroEtapa } from './tipos';
 
@@ -117,10 +117,14 @@ describe('filtro por integrante (o nome do usuário)', () => {
     expect(passaNoFiltro(sem, 'sem', 'Zé')).toBe(true);
     expect(passaNoFiltro(sem, 'eu', '')).toBe(false);
   });
-  it('abre nas da pessoa; a Coordenação (e quem não é titular de nenhuma) vê tudo', () => {
-    expect(filtroInicial([d], 'Ana', false)).toBe('eu');
-    expect(filtroInicial([d], 'Ana', true)).toBe('');
-    expect(filtroInicial([d], 'Zé', false)).toBe('');
+  it('abre nas da pessoa, inclusive a Coordenação; quem não é titular de nenhuma vê todas', () => {
+    expect(filtroInicial([d], 'Ana')).toBe('eu');
+    expect(filtroInicial([d], 'Zé')).toBe('');
+  });
+
+  it('última observação de cada demanda, sem as retiradas', () => {
+    const h = (id: string, dia: string, tipo = 'anotacao') => ({ id, contratacao: 'x', dia, tipo }) as HistoricoLinha;
+    expect(ultimaObservacao([h('1', '2026-11-01'), h('2', '2026-11-20'), h('3', '2026-11-25', 'item')], new Set(['2'])).get('x')).toBe('2026-11-01');
   });
 });
 

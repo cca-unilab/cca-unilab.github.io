@@ -147,7 +147,22 @@ const ESQUEMA = {
       ['motivo_antes', 's'], ['dia', 's'], ['motivo', 's'], ['justificativa', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
-  // Listas de opções: modalidades e unidades vêm do PCA atual; integrantes, dos usuários do sistema. Só o servidor grava.
+  // "Atualizar pelo PCA": diferenças em que a Coordenação preferiu o valor daqui (id = contratação|campo). Só o servidor grava.
+  pca_mantidos: {
+    aba: 'PCA_Mantidos',
+    somenteServidor: true,
+    campos: [['id', 's'], ['valor_pca', 's'], ['usuario', 's'], ['criado_em', 's'], ['atualizado_em', 's']],
+  },
+  // Tela Cadastros: unidades e modalidades (gravadas só pelo servidor, pela ação "cadastro"). caminhos: só nas modalidades.
+  cadastros: {
+    aba: 'Cadastros',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['tipo', 's'], ['nome', 's'], ['descricao', 's'], ['caminhos', 'j'], ['situacao', 's'], ['usuario', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  // Listas de opções: modalidades e unidades vêm do cadastro (antes dele, do PCA atual); integrantes, dos usuários. Só o servidor grava.
   opcoes: {
     aba: 'Opcoes',
     somenteServidor: true,

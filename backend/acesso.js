@@ -129,7 +129,16 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'ver_como') return registrarVerComo(ctx, u, req.id);
 
   if (req.acao === 'usuarios') return listarUsuarios(ctx, u);
-  if (req.acao === 'salvar_usuario') return salvarUsuario(ctx, u, req.usuario);
+  if (req.acao === 'salvar_usuario') {
+    const nomeAntes = nomeDoUsuario(ctx, req.usuario && req.usuario.id);
+    const salvo = salvarUsuario(ctx, u, req.usuario);
+    // Mudou de nome: as fichas e as observações acompanham
+    if (salvo.ok && nomeAntes && nomeAntes !== salvo.usuario.nome) {
+      salvo.fichas = renomearIntegrante(contextoCadastros(tabelasDaPlanilha(planilha), ctx, u), nomeAntes, salvo.usuario.nome);
+    }
+    return salvo;
+  }
+  if (req.acao === 'integrantes') return atenderIntegrantes(ctx, u, req);
   if (req.acao === 'resetar_senha') return resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return encerrarSessoesDe(ctx, u, req.id);
 
@@ -142,13 +151,14 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     return { ok: true, geracao_pncp: geracaoPncp() };
   }
 
-  if (req.acao === 'trazer_dapc') return tudo ? trazerDapcDoPca(planilha, ctx, u) : negar();
+  if (req.acao === 'pca') return tudo ? atenderPca(planilha, ctx, u, req) : negar();
 
   const tabelas = tabelasDaPlanilha(planilha);
   atualizarIntegrantes(tabelas, ctx);
   if (req.acao === 'testar_sei') return testarLinkSei(tabelas, u, req.id, ctx.agora);
   if (req.acao === 'conferir_sei') return conferirSei(tabelas, ctx, u, req.id);
   if (req.acao === 'prazo') return atenderPrazo(tabelas, ctx, u, req);
+  if (req.acao === 'cadastro') return executarCadastro(contextoCadastros(tabelas, ctx, u), req);
   if (req.acao === 'linha') return atenderLinha(tabelas, ctx, u, req);
   const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarRegistro, ajustarRegistro(tabelas)));
   if (resposta.log && resposta.log.length) {

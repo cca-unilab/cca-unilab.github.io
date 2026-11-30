@@ -1,4 +1,4 @@
-// Dados da DAPC vindos do PCA atual (modo de teste) — JavaScript puro: roda no Apps Script (dapc.js) e nos testes do app.
+// Dados da DAPC vindos do PCA atual ("Atualizar pelo PCA") — JavaScript puro: roda no Apps Script (pca.js) e nos testes do app.
 // Regras: ESPECIFICACAO.md, seção 5 ("Tela Acompanhamento da DAPC"). Só preenche o que está vazio; nunca muda etapa nem Status.
 
 /** Entrega da DAPC no PCA → item da Linha de produção. As demais não viram item (a abertura vai para o histórico). */

@@ -170,11 +170,13 @@ function lerPlanilhaPca(agora) {
   return { ponte: indexarPca(principais), opcoes: opcoesDoPca(abas, agora) };
 }
 
-/** Grava as listas de opções só se mudaram (evita os aparelhos baixarem à toa). */
+/** Grava as listas de opções só se mudaram (evita os aparelhos baixarem à toa). Com o cadastro começado, o PCA não manda mais. */
 function gravarOpcoesSeMudaram(planilha, opcoes, agora) {
   const atuais = {};
   lerRegistros(planilha, 'opcoes').forEach(function (o) { atuais[o.id] = JSON.stringify(o.valores); });
-  const mudaram = opcoes.filter(function (o) { return atuais[o.id] !== JSON.stringify(o.valores); });
+  const cadastrados = {};
+  lerRegistros(planilha, 'cadastros').forEach(function (c) { cadastrados[c.tipo === 'unidade' ? 'unidades' : 'modalidades'] = true; });
+  const mudaram = opcoes.filter(function (o) { return !cadastrados[o.id] && atuais[o.id] !== JSON.stringify(o.valores); });
   gravarRegistros(planilha, 'opcoes', mudaram, agora);
 }
 

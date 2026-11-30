@@ -42,6 +42,11 @@ compilação), que não são publicadas.
 - **Edições feitas direto na planilha** pelo dono não passam pelas regras do sistema nem pela auditoria
   (o histórico de versões do Google Planilhas continua registrando).
 
+## CPF e SIAPE dos integrantes (30/11/2026)
+- Só a Coordenação e o Administrador veem e alteram (o servidor confere). O servidor os manda só quando a tela Cadastros é aberta;
+  não vão na sincronização, no login nem na lista de usuários, e não ficam guardados no aparelho (testes e conferência no IndexedDB).
+- Na planilha ficam em texto, na aba Usuarios (só o dono tem acesso). A auditoria registra que o dado mudou, nunca o número.
+
 ## Conferências manuais (dono da conta)
 1. **Compartilhamento da planilha "Sistema CCA - dados":** só o dono. (Ela guarda os hashes e a auditoria.) **Conferido em 27/11/2026: OK.**
 2. **Compartilhamento do projeto "Sistema CCA API" (Apps Script):** só o dono. Quem edita o projeto pode executar

@@ -8,13 +8,14 @@ import { dataBR } from '../../dominio/contratacoes';
 import { fichaPadrao } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
 import {
-  atua, CAMINHOS, caminhosDaModalidade, caminhoSugerido, COLUNAS, CONCLUIDA, dataDeConclusao, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
+  atua, CAMINHOS, caminhoInicial, caminhosCadastrados, COLUNAS, CONCLUIDA, dataDeConclusao, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
   podeMarcar, prontaParaConcluir, proximaEtapa, rotuloAreas, rotuloMarca, statusDiverge, type ItemMarcado,
 } from '../../dominio/linha';
 import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei } from '../../dominio/pistas';
 import { BlocoConferirSei, LinkDocumento } from './BlocoConferirSei';
 import { HistoricoLinha } from './HistoricoLinha';
 import { usePedido } from './usePedido';
+import { useTela } from '../rotas';
 import { useAgora, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { MODALIDADES_PADRAO } from './PainelDemanda';
@@ -24,6 +25,7 @@ import { acertarStatus, aguardarLimite, concluirEtapa, corrigirDataEtapa, corrig
 export function PainelLinha({ id }: { id: string }) {
   const { abrirPainel } = useEstado();
   const coord = editaTudo(useUsuario());
+  const naDapc = useTela() === 'dapc-acompanhamento';
   const contratacao = useEntidade('contratacoes').find((c) => c.id === id);
   const salva = useEntidade('fichas').find((f) => f.id === id);
   const linhas = useEntidade('linhas').filter((l) => l.contratacao === id).sort((a, b) => a.linha - b.linha);
@@ -35,9 +37,12 @@ export function PainelLinha({ id }: { id: string }) {
   const ficha = salva ?? fichaPadrao(contratacao);
   const n = Number(ficha.status.charAt(0));
   const foraDaLinha = n === 0 || !linhas.length;
+  // No Acompanhamento da DAPC, as observações vêm primeiro (são as do relatório e não podem ser esquecidas)
+  const observacoes = <HistoricoLinha id={id} linhas={linhas} so="observacoes" />;
 
   return (
     <div class="formulario">
+      {naDapc && observacoes}
       {n === 5 && <p class="alerta">Demanda suspensa: a etapa fica guardada. A Coordenação a retoma em Demandas, mudando o Status.</p>}
       {n === 6 && <p class="alerta">Demanda cancelada.</p>}
       {n !== 4 && n !== 6 && <BlocoConferirSei id={id} link={sei?.link ?? ''} leitura={leitura} linha={foraDaLinha ? undefined : linhas[0]} />}
@@ -56,7 +61,7 @@ export function PainelLinha({ id }: { id: string }) {
       )}
 
       {n !== 0 && <BlocoDapc id={id} ficha={ficha} />}
-      <HistoricoLinha id={id} linhas={linhas} so="observacoes" />
+      {!naDapc && observacoes}
       <HistoricoLinha id={id} linhas={linhas} />
 
       <div class="linha">
@@ -76,7 +81,8 @@ function FormRegistrar({ contratacao, status, modalidade, leitura }: { contratac
   const hoje = hojeISO(useAgora());
   const { erro, ocupado, executar } = usePedido();
   const n = Number(status.charAt(0));
-  const [caminho, setCaminho] = useState<Caminho | ''>(caminhoSugerido(modalidade) || (leitura ? caminhoDaLeitura(leitura) : ''));
+  const cadastros = useEntidade('cadastros');
+  const [caminho, setCaminho] = useState<Caminho | ''>(caminhoInicial(cadastros, modalidade) || (leitura ? caminhoDaLeitura(leitura) : ''));
   const sugerida = leitura ? etapaSugerida(leitura, caminho || 'licitacao') : null;
   const [etapa, setEtapa] = useState<NumeroEtapa | 0>(n === 0 ? 1 : (sugerida?.etapa ?? 0));
   const [desde, setDesde] = useState(hoje);
@@ -575,7 +581,8 @@ function FormModalidade({ l, pode, modalidade, ocupado, aoDefinir }: { l: LinhaP
   const opcoes = [...new Set([...(modalidade ? [modalidade] : []), ...(lista.length ? lista : MODALIDADES_PADRAO)])];
   const [escolhida, setEscolhida] = useState(modalidade);
   const [caminho, setCaminho] = useState<Caminho | ''>('');
-  const caminhos = escolhida ? caminhosDaModalidade(escolhida) : [];
+  const cadastros = useEntidade('cadastros');
+  const caminhos = escolhida ? caminhosCadastrados(cadastros, escolhida) : [];
   const final: Caminho | '' = caminhos.length === 1 ? caminhos[0] : caminho && caminhos.includes(caminho) ? caminho : '';
   if (!l.itens.etp) return <p class="dica">A modalidade é definida depois do ETP.</p>;
   if (!pode) return <p class="dica">Quem define é a CCA, a DAPC ou a Coordenação.</p>;

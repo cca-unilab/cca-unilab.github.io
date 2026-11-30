@@ -100,6 +100,13 @@ export function montarAcompanhamento(demandas: Demanda[], linhas: LinhaProducao[
 const trFinalPassado = (l: LinhaProducao): string[] =>
   CAMINHOS[l.caminho].etapas.filter((e) => e < l.etapa).flatMap((e) => itensDaLinha(l, e).filter((i) => i.chave === 'tr_final').map((i) => i.rotulo));
 
+/** Data da última observação de cada demanda (as retiradas não contam). */
+export function ultimaObservacao(historico: HistoricoLinha[], retirados: ReadonlySet<string>): Map<string, string> {
+  const r = new Map<string, string>();
+  for (const h of historico) if (h.tipo === 'anotacao' && !retirados.has(h.id) && h.dia > (r.get(h.contratacao) ?? '')) r.set(h.contratacao, h.dia);
+  return r;
+}
+
 /* ---------------- Filtro por integrante ----------------
    O integrante é o NOME do usuário (decidido em 29/11/2026). "eu" = a pessoa que entrou. */
 
@@ -117,8 +124,7 @@ export function passaNoFiltro(d: Demanda, filtro: FiltroIntegrante, nome: string
   return true;
 }
 
-/** Como a tela abre: a Coordenação vê tudo; as demais pessoas, as suas (se não for titular de nenhuma, todas). */
-export function filtroInicial(demandas: Demanda[], nome: string, coordena: boolean): FiltroIntegrante {
-  if (coordena) return '';
+/** Como a tela abre: nas demandas da pessoa, inclusive a Coordenação (30/11/2026); quem não é titular de nenhuma vê todas. */
+export function filtroInicial(demandas: Demanda[], nome: string): FiltroIntegrante {
   return demandas.some((d) => passaNoFiltro(d, 'eu', nome)) ? 'eu' : '';
 }

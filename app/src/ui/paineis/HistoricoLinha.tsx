@@ -13,7 +13,10 @@ import { usePedido } from './usePedido';
 
 const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-type Aberto = { acao: 'editar' | 'retirar' | 'versoes'; id: string } | { acao: 'anotar'; id: '' } | null;
+type Aberto = { acao: 'editar' | 'retirar' | 'versoes'; id: string } | null;
+
+/** Observações mostradas antes de "Ver todas". */
+const PRIMEIRAS = 3;
 
 export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaProducao[]; so?: 'observacoes' }) {
   const usuario = useUsuario();
@@ -27,10 +30,15 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
   const [aberto, setAberto] = useState<Aberto>(null);
   const [dia, setDia] = useState('');
   const [texto, setTexto] = useState('');
+  // Nova observação: o campo fica sempre à vista, para não ser esquecido
+  const [novoDia, setNovoDia] = useState(hoje);
+  const [novoTexto, setNovoTexto] = useState('');
+  const [todas, setTodas] = useState(false);
 
   const doRegistro = (h: Registro) => edicoes.filter((e) => e.historico === h.id).sort((a, b) => b.data.localeCompare(a.data));
   const retirado = (h: Registro) => doRegistro(h).find((e) => e.acao === 'retirada');
   const visiveis = ordenarHistorico(registros).filter((h) => coord || !retirado(h));
+  const mostrados = so && !todas ? visiveis.slice(0, PRIMEIRAS) : visiveis;
 
   const abrir = (a: Aberto, diaInicial = '', textoInicial = '') => {
     setAberto(a);
@@ -102,22 +110,42 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
   return (
     <fieldset>
       <legend>{so ? 'Observações' : 'Histórico'}</legend>
-      {so && observa && aberto?.acao !== 'anotar' && (
-        <button type="button" class="botao" disabled={ocupado} onClick={() => abrir({ acao: 'anotar', id: '' }, hoje)}>
-          Incluir observação
-        </button>
-      )}
-      {aberto?.acao === 'anotar' && (
-        <div class="form-prazo">
-          {campoDia}
-          {campoTexto('Observação')}
-          {erro && <p class="erros" role="alert">{erro}</p>}
-          {botoes('Incluir', !!dia && texto.trim().length >= 3, () => enviar(() => anotarHistorico(id, dia, texto), 'Observação incluída'))}
+      {so && observa && (
+        <div class="nova-observacao">
+          <textarea
+            class="campo"
+            rows={2}
+            maxLength={500}
+            aria-label="Nova observação"
+            placeholder="Andamento ou dificuldade encontrada"
+            value={novoTexto}
+            disabled={ocupado}
+            onInput={(e) => setNovoTexto(e.currentTarget.value)}
+          />
+          <div class="linha">
+            <input class="campo" type="date" aria-label="Data da observação" value={novoDia} max={hoje} disabled={ocupado} onInput={(e) => setNovoDia(e.currentTarget.value)} />
+            <button
+              type="button"
+              class="botao primario"
+              disabled={ocupado || !novoDia || novoTexto.trim().length < 3}
+              onClick={() =>
+                void executar(() => anotarHistorico(id, novoDia, novoTexto), 'Observação incluída').then((ok) => {
+                  if (!ok) return;
+                  setNovoTexto('');
+                  setNovoDia(hoje);
+                })
+              }
+            >
+              {ocupado ? 'Salvando…' : 'Incluir'}
+            </button>
+          </div>
+          <small>Visível a toda a CCA. Não escreva dados pessoais.</small>
+          {erro && !aberto && <p class="erros" role="alert">{erro}</p>}
         </div>
       )}
       {visiveis.length === 0 && <p class="dica">{so ? 'Nenhuma observação ainda.' : 'Nada registrado ainda.'}</p>}
       <ul class="historico-prazos historico-linha">
-        {visiveis.map((h) => {
+        {mostrados.map((h) => {
           const fora = retirado(h);
           const editado = doRegistro(h).length > 0;
           const caminho: Caminho = linhas.find((l) => l.linha === h.linha)?.caminho ?? 'licitacao';
@@ -156,6 +184,11 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
           );
         })}
       </ul>
+      {visiveis.length > mostrados.length && (
+        <button type="button" class="link-inline" onClick={() => setTodas(true)}>
+          Ver todas ({visiveis.length})
+        </button>
+      )}
     </fieldset>
   );
 }

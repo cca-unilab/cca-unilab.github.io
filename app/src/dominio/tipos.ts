@@ -105,7 +105,7 @@ export interface Ficha extends Registro {
   valor_homologado: number; // 0 = não informado
 }
 
-/** Listas de opções: "modalidades" e "unidades" (do PCA atual) e "integrantes" (usuários ativos da CCA e da DAPC). */
+/** Listas de opções: "modalidades" e "unidades" (do cadastro; antes dele, do PCA atual) e "integrantes" (usuários ativos da CCA e da DAPC). */
 export interface Opcoes extends Registro {
   valores: string[];
 }
@@ -282,8 +282,25 @@ export interface DadosDapc extends Registro {
   usuario: string;
 }
 
+/** Tela Cadastros: unidade ou modalidade (gravadas só pelo servidor, ação "cadastro"). Nada é apagado: fica inativo. */
+export interface Cadastro extends Registro {
+  tipo: 'unidade' | 'modalidade';
+  nome: string;
+  descricao: string;
+  /** Só nas modalidades: os caminhos possíveis (com um só, ele vem junto). */
+  caminhos: Caminho[];
+  situacao: 'ativo' | 'inativo';
+  usuario: string;
+}
+
+/** "Atualizar pelo PCA": diferença em que se preferiu o valor daqui (id = contratação|campo). Só o servidor grava. */
+export interface PcaMantido extends Registro {
+  valor_pca: string;
+  usuario: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */

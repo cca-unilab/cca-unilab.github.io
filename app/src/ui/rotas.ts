@@ -82,7 +82,7 @@ export const GRUPOS: GrupoMenu[] = [
       { tela: 'prazos', rotulo: 'Prazos', Icone: IconeRelogio, origem: 'atual',
         descricao: 'Prazos da Portaria 811, prorrogações com justificativa, cobranças e o limite de 4 processos por servidor.' },
       { tela: 'cadastros', rotulo: 'Cadastros', Icone: IconeDocumento, origem: 'atual',
-        descricao: 'As listas usadas nos formulários: modalidades, integrantes e unidades.' },
+        descricao: 'As listas usadas nos formulários: integrantes (os usuários), unidades e modalidades.' },
       { tela: 'virada', rotulo: 'Virada do ano', Icone: IconeRepetir,
         descricao: 'Levar as demandas não concluídas para o plano do ano seguinte (ex.: 105/2026 → 57/2027) ou descontinuá-las.' },
       { tela: 'externos', rotulo: 'Painéis externos', Icone: IconeLink, origem: '2C',

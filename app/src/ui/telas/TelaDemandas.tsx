@@ -83,6 +83,11 @@ export function TelaDemandas() {
             <span class={semClassificacao ? 'texto-alerta' : ''}>{semClassificacao} sem classificação</span>
           </span>
         </div>
+        {editavel && (
+          <button class="botao" onClick={() => abrirPainel({ tipo: 'pca', id: '' })}>
+            Atualizar pelo PCA
+          </button>
+        )}
       </header>
       <div class="conteudo">
         {demandas.length === 0 ? (

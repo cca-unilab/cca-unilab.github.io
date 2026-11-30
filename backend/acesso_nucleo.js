@@ -20,6 +20,8 @@ const CAMPOS_USUARIO = [
   'erros', 'bloqueado_ate', 'sessoes_desde', 'criado_em', 'atualizado_em',
   // Etapa 2B (campos novos sempre no fim)
   'admin_sal', 'admin_hash', 'admin_erros', 'admin_bloqueado_ate', 'substituto_ate', 'delegado_ate',
+  // Cadastros (30/11/2026): nunca entram em usuarioPublico. integrante: '' (pela área), 'SIM' ou 'NAO'
+  'siape', 'cpf', 'integrante',
 ];
 const CAMPOS_SESSAO = ['token_hash', 'usuario_id', 'criada_em', 'ultimo_uso', 'dia', 'encerrada', 'admin_ate'];
 const CAMPOS_AUDITORIA = ['data', 'usuario', 'acao', 'alvo', 'detalhe'];
@@ -373,6 +375,24 @@ function listarUsuarios(ctx, autor) {
   };
 }
 
+/** Acesso aos usuários para a tela Cadastros (cadastros_nucleo.js). */
+function usuariosParaCadastro(ctx) {
+  return {
+    todos: function () { return todosUsuarios(ctx); },
+    gravar: function (u) {
+      const achado = acharUsuario(ctx, function (x) { return x.id === u.id; });
+      if (achado) gravarUsuario(ctx, achado.i, u);
+    },
+    auditar: function (quem, acao, alvo, detalhe) { auditar(ctx, quem, acao, alvo, detalhe); },
+  };
+}
+
+/** Nome de um usuário pelo id ('' se não existir). */
+function nomeDoUsuario(ctx, id) {
+  const achado = id ? acharUsuario(ctx, function (u) { return u.id === id; }) : null;
+  return achado ? achado.u.nome : '';
+}
+
 function nomeComparavel(nome) {
   return String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
@@ -381,12 +401,15 @@ function nomeComparavel(nome) {
 const AREAS_INTEGRANTES = ['CCA', 'DAPC'];
 
 /**
- * Lista "integrantes" (titular e suplente): os nomes dos usuários ativos da CCA e da DAPC, enquanto não houver a tela
- * Cadastros (que deve partir daqui). Devolve o registro a gravar em "opcoes", ou null se a lista não mudou.
+ * Lista "integrantes" (titular e suplente): os nomes dos usuários ativos da CCA e da DAPC, salvo o que a Coordenação marcou
+ * em Cadastros ("pode ser integrante"). Devolve o registro a gravar em "opcoes", ou null se a lista não mudou.
  */
 function opcoesIntegrantes(ctx, atual) {
   const nomes = todosUsuarios(ctx)
-    .filter(function (u) { return u.ativo && u.areas.some(function (a) { return AREAS_INTEGRANTES.indexOf(a) !== -1; }); })
+    .filter(function (u) {
+      if (!u.ativo || u.integrante === 'NAO') return false;
+      return u.integrante === 'SIM' || u.areas.some(function (a) { return AREAS_INTEGRANTES.indexOf(a) !== -1; });
+    })
     .map(function (u) { return u.nome; })
     .sort(function (a, b) { return a.localeCompare(b); });
   if (atual && JSON.stringify(atual.valores) === JSON.stringify(nomes)) return null;
@@ -746,6 +769,6 @@ if (typeof module !== 'undefined') {
     usuarioPublico: usuarioPublico, poderes: poderes, SEM_PRAZO: SEM_PRAZO,
     definirSenhaAdmin: definirSenhaAdmin, entrarModoAdmin: entrarModoAdmin, sairModoAdmin: sairModoAdmin,
     definirSubstituto: definirSubstituto, delegarAdministrador: delegarAdministrador,
-    opcoesIntegrantes: opcoesIntegrantes, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
+    opcoesIntegrantes: opcoesIntegrantes, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
   };
 }

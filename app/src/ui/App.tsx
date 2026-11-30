@@ -13,6 +13,8 @@ import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaPrazos } from './telas/TelaPrazos';
 import { TelaLinha } from './telas/TelaLinha';
 import { TelaAcompanhamento } from './telas/TelaAcompanhamento';
+import { TelaCadastros } from './telas/TelaCadastros';
+import { PainelCadastro, PainelIntegrante } from './paineis/PainelCadastros';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
 import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
@@ -30,6 +32,7 @@ import { PainelContratacao } from './paineis/PainelContratacao';
 import { PainelDemanda } from './paineis/PainelDemanda';
 import { PainelPrazos } from './paineis/PainelPrazos';
 import { PainelLinha } from './paineis/PainelLinha';
+import { PainelPca } from './paineis/PainelPca';
 import { PainelFeriados } from './paineis/PainelFeriados';
 import { buscar } from '../dados/repositorio';
 import { useConsulta } from '../dados/ganchos';
@@ -41,6 +44,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   plano: TelaPlano,
   prazos: TelaPrazos,
   linha: TelaLinha,
+  cadastros: TelaCadastros,
   'dapc-acompanhamento': TelaAcompanhamento,
   usuarios: TelaUsuarios,
   funcoes: TelaFuncoes,
@@ -55,6 +59,9 @@ const PRONTAS: ReadonlySet<Tela> = new Set(Object.keys(TELA) as Tela[]);
 function TituloPainel({ painel }: { painel: Painel }) {
   if (painel.tipo === 'usuario') return <TituloUsuario id={painel.id} />;
   if (painel.tipo === 'feriados') return <>Feriados</>;
+  if (painel.tipo === 'pca') return <>Atualizar pelo PCA</>;
+  if (painel.tipo === 'integrante') return <>Integrante</>;
+  if (painel.tipo === 'unidade' || painel.tipo === 'modalidade') return <>{painel.id ? '' : 'Nova '}{painel.tipo === 'unidade' ? (painel.id ? 'Unidade' : 'unidade') : painel.id ? 'Modalidade' : 'modalidade'}</>;
   return <TituloContratacao id={painel.id} />;
 }
 
@@ -107,6 +114,13 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
       return <PainelPrazos key={painel.id} id={painel.id} />;
     case 'linha':
       return <PainelLinha key={painel.id} id={painel.id} />;
+    case 'integrante':
+      return <PainelIntegrante key={painel.id} id={painel.id} />;
+    case 'unidade':
+    case 'modalidade':
+      return <PainelCadastro key={painel.tipo + painel.id} tipo={painel.tipo} id={painel.id} />;
+    case 'pca':
+      return <PainelPca />;
     case 'feriados':
       return <PainelFeriados />;
     case 'usuario':

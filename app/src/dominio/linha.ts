@@ -3,7 +3,7 @@
 // definições (etapas, caminhos e listas) são iguais.
 import type { Area, Usuario } from './acesso';
 import { editaTudo } from './acesso';
-import type { Caminho, Contratacao, Ficha, HistoricoLinha, LinhaProducao, MarcacaoItem, NumeroEtapa, Prazo } from './tipos';
+import type { Cadastro, Caminho, Contratacao, Ficha, HistoricoLinha, LinhaProducao, MarcacaoItem, NumeroEtapa, Prazo } from './tipos';
 import { demandasDoAno, type Demanda } from './fichas';
 import { anosDisponiveis, dataBR, numeroPgc } from './contratacoes';
 import { contarDiasUteis, situacaoDoPrazo, type SituacaoPrazo } from './prazos';
@@ -166,6 +166,21 @@ export function caminhosDaModalidade(modalidade: string): Caminho[] {
   const c = caminhoSugerido(modalidade);
   if (!c) return LISTA_CAMINHOS;
   return c === 'direta' ? ['direta', 'empenho'] : [c];
+}
+
+/** Caminhos de uma modalidade: os da tela Cadastros ou, se ela não estiver lá, pelo texto (igual ao servidor). */
+export function caminhosCadastrados(cadastros: Cadastro[], modalidade: string): Caminho[] {
+  const c = cadastros.find((x) => x.tipo === 'modalidade' && x.nome === modalidade);
+  const validos = c ? c.caminhos.filter((k) => LISTA_CAMINHOS.includes(k)) : [];
+  return validos.length ? validos : caminhosDaModalidade(modalidade);
+}
+
+/** Caminho que a tela já traz escolhido: o único da modalidade cadastrada ou o sugerido pelo texto. */
+export function caminhoInicial(cadastros: Cadastro[], modalidade: string): Caminho | '' {
+  const possiveis = caminhosCadastrados(cadastros, modalidade);
+  if (!modalidade) return '';
+  const sugerido = caminhoSugerido(modalidade);
+  return possiveis.length === 1 ? possiveis[0] : sugerido && possiveis.includes(sugerido) ? sugerido : '';
 }
 
 export interface ItemMarcado extends ItemEtapa {

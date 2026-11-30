@@ -362,15 +362,6 @@ export async function copiarDadosPca(): Promise<{ fichas: number; classificadas:
   return r.copia ?? { fichas: 0, classificadas: 0 };
 }
 
-/** Ajustes → "Trazer dados da DAPC" (só no modo de teste): entregas, observações e sínteses do PCA atual. */
-export async function trazerDadosDapc(): Promise<{ itens: number; observacoes: number; sinteses: number; fora: number }> {
-  const conexao = await lerInterno<Conexao>('_conexao');
-  if (!conexao) throw new ErroApi('Entre com seu usuário e senha.');
-  const r = (await chamar(conexao, { acao: 'trazer_dapc' })) as RespostaSync & { dapc?: { itens: number; observacoes: number; sinteses: number; fora: number } };
-  await sincronizar();
-  return r.dapc ?? { itens: 0, observacoes: 0, sinteses: 0, fora: 0 };
-}
-
 /** Ajustes → "Apagar dados importados" (só no modo de teste): apaga na planilha e neste aparelho. */
 export async function zerarDadosPncp(): Promise<void> {
   const conexao = await lerInterno<Conexao>('_conexao');

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { AREAS, gerenciaUsuarios, NIVEIS, rotuloNivel, type Area, type Nivel } from '../../dominio/acesso';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
+import { useEntidade } from '../../dados/ganchos';
+import { sincronizar } from '../../sync/motor';
 import { encerrarSessoes, resetarSenha, salvarUsuario, useUsuarios, type DadosUsuario } from '../acoes/usuarios';
 import { situacao } from '../telas/TelaUsuarios';
 
@@ -14,6 +16,7 @@ export function PainelUsuario({ id }: { id: string }) {
   const { avisar, perguntar, fecharPainel, abrirPainel } = useEstado();
   const { usuarios } = useUsuarios();
   const existente = usuarios?.find((u) => u.id === id);
+  const fichas = useEntidade('fichas');
   const [form, setForm] = useState<DadosUsuario>(VAZIO);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -50,10 +53,20 @@ export function PainelUsuario({ id }: { id: string }) {
     }
   }
 
-  const aoSalvar = (e: Event) => {
+  const aoSalvar = async (e: Event) => {
     e.preventDefault();
+    const novoNome = form.nome.trim().replace(/\s+/g, ' ');
+    const antigo = existente?.nome ?? '';
+    const mudou = !!antigo && antigo !== novoNome;
+    if (mudou) {
+      const n = fichas.filter((f) => f.integrante_titular === antigo || f.integrante_suplente === antigo).length;
+      const ok = !n || (await perguntar(`Mudar o nome de ${antigo} para ${novoNome}?`, [{ valor: 'sim', rotulo: 'Mudar o nome', estilo: 'primario' }], `O nome muda também em ${n} ${n === 1 ? 'ficha' : 'fichas'} (titular ou suplente) e nas observações dessa pessoa.`));
+      if (!ok) return;
+    }
     return executar(async () => {
+      if (mudou) await sincronizar(); // envia antes o que estiver na fila
       const r = await salvarUsuario(form);
+      if (mudou) await sincronizar();
       if (r.senha_provisoria) {
         abrirPainel({ tipo: 'usuario', id: r.usuario.id });
         await mostrarSenha(r.usuario.nome, r.senha_provisoria);

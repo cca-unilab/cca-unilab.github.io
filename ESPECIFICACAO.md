@@ -342,11 +342,13 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
 - **Observações**: qualquer área inclui (até 500 letras); cada pessoa edita e retira **as suas**; a Coordenação, todas. A versão
   anterior fica guardada.
 - **Dados da DAPC**: **síntese do objeto** (nova), **valor de pesquisa** e **suplente** — DAPC e Coordenação editam.
-- **Integrante (titular e suplente) = nome do usuário.** A lista são os usuários **ativos da CCA e da DAPC**; a futura tela
-  Cadastros deve partir dela. Dois usuários não podem ter o mesmo nome. O titular é indicado em Demandas (Coordenação).
-- **Filtro**: abre nas demandas de que a pessoa é titular, com opções (titular ou suplente, outro integrante, sem titular,
-  todos, unidade); a **Coordenação vê tudo**. A escolha fica lembrada no aparelho. Demanda sem titular só aparece em "todos" ou
+- **Integrante (titular e suplente) = nome do usuário.** A lista são os usuários **ativos da CCA e da DAPC**, com o ajuste da
+  tela Cadastros (seção 6). Dois usuários não podem ter o mesmo nome. O titular é indicado em Demandas (Coordenação).
+- **Filtro**: abre **sempre** nas demandas de que a pessoa que entrou é titular, **inclusive a Coordenação** (30/11/2026); quem
+  não é titular de nenhuma vê todas. Opções: titular ou suplente, outro integrante, sem titular, todos, unidade. A escolha vale só até sair da tela. Demanda sem titular só aparece em "todos" ou
   "sem titular".
+- **Observações à vista** (30/11/2026): no Acompanhamento são o **primeiro bloco** do painel, com o campo já aberto; a lista
+  mostra a data da última (ou "sem observação"). São as que o relatório vai usar.
 - **Parada**: 60 dias ou mais sem documento novo, só com a DAPC (em planejamento ou em Ajustes finais). Observação não zera.
 
 **Como funciona:**
@@ -354,15 +356,15 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
   **Suspensas** (as duas últimas, fechadas). Só Status 1 a 3 **com etapa**, e as suspensas; "Sem etapa" não aparece.
 - Processo que já passou da etapa do TR final sem ele (antigos, etapa pulada) fica em "Com outra área", com "Falta: TR final".
 - Tocar abre o **mesmo painel** da Linha de produção, agora com **Dados da DAPC** e **Observações**.
-- **Trazer dados da DAPC** (Ajustes, modo de teste, Coordenação): entregas, observações e sínteses do PCA, **só leitura**. Só
+- **Dados da DAPC do PCA**: entregas, observações e sínteses vêm pelo **Atualizar pelo PCA** (seção 9), **só leitura**. Só
   preenche o que está vazio, em etapa já alcançada; não muda etapa nem Status; pode ser repetido. "Indicação da modalidade" e
   "Processo concluído" não viram item. Sínteses acima de 120 letras são cortadas.
 - A síntese fica na aba nova **DAPC** (criada sozinha), separada das Fichas, para a cópia do PCA não a apagar.
-- O nome gravado na ficha não muda sozinho se o **nome do usuário** mudar.
+- Mudar o **nome do usuário** muda também as fichas e as observações dessa pessoa (30/11/2026).
 - Arquivos: `app/src/ui/telas/TelaAcompanhamento.tsx` (tela), `app/src/dominio/acompanhamento.ts` (seções, filtro, parada),
   `app/src/ui/paineis/BlocoDapc.tsx`, `app/src/ui/paineis/HistoricoLinha.tsx` (observações), `backend/linha_nucleo.js`
   (`dados_dapc`, `podeMarcarItem`, `mesmoDoOutroTr`, `alteraRegistroLinha`), `backend/acesso_nucleo.js` (`opcoesIntegrantes`),
-  `backend/acesso.js` (`atualizarIntegrantes`), `backend/dapc_nucleo.js` (`importarDapc`), `backend/dapc.js` (`trazerDapcDoPca`).
+  `backend/acesso.js` (`atualizarIntegrantes`), `backend/dapc_nucleo.js` (`importarDapc`).
   Testes: `app/src/dominio/acompanhamento.test.ts` e `app/src/sync/linha.test.ts`.
 
 ### 5.5 Prazos (Portaria 811)
@@ -670,6 +672,23 @@ Saem: **GUT**, **Data Estimada**, **Observações**.
 | Administração | Usuários (Coordenação também) · Funções temporárias · Auditoria · Ver como… · Modo administrador · Planilha e backups |
 | Rodapé | Sincronização · Ajustes · nome e Sair |
 
+#### Tela Cadastros — decidido e construído em 30/11/2026
+- **Integrantes**: são os usuários. A Coordenação marca "pode ser integrante" (pela área, sim ou não) e guarda **SIAPE** (usado no
+  CheckList) e **CPF** (usado pela Coordenação e pelo Administrador para criar ETP, mapa de riscos e TR no Compras.gov).
+  - CPF e SIAPE: **só quem coordena vê**; ficam só na planilha (aba Usuarios), não são baixados pela sincronização, a lista esconde
+    parte do CPF e a auditoria nunca registra o número. **Trazer SIAPE e CPF do PCA** só preenche o que está vazio.
+  - Mostra de quantas demandas em andamento cada um é titular e suplente, e os **nomes das fichas que não são de nenhum
+    usuário**, com a troca pelo integrante certo. Dois usuários não podem ter o mesmo nome.
+- **Unidades** e **Modalidades**: começam com a lista do PCA (uma vez; depois o PCA não as muda). Nada é apagado: o item fica
+  **inativo**, sai das listas e continua nas fichas. **Renomear** atualiza as fichas, com aviso de quantas. Cada modalidade tem o(s)
+  **caminho(s)** da Linha de produção; mudar o caminho não mexe nos processos que já têm um.
+- Todos veem; só a Coordenação altera (o servidor confere). Fora: Categorias (vêm do PNCP), Entregas (são itens da Linha) e
+  Modelos de documentos (com o CheckList, se for útil).
+- Arquivos: `backend/cadastros_nucleo.js`, `backend/cadastros.js`, `backend/acesso_nucleo.js` (`usuariosParaCadastro`,
+  `nomeDoUsuario`), `backend/linha_nucleo.js` (`caminhosCadastrados`), `app/src/dominio/cadastros.ts`, `app/src/dominio/linha.ts`
+  (`caminhosCadastrados`, `caminhoInicial`), `app/src/ui/acoes/cadastros.ts`, `app/src/ui/telas/TelaCadastros.tsx`,
+  `app/src/ui/paineis/PainelCadastros.tsx`. Testes: `app/src/dominio/cadastros.test.ts`.
+
 ### Do sistema atual
 - **Saem**: Avaliação GUT (substituída pela prioridade) e Reconciliar Planilha (a sincronização automática a torna
   desnecessária).
@@ -835,6 +854,21 @@ uma camada adicional de proteção).
 ---
 
 ## 9. Migração do sistema atual ⬜
+
+- **Até a migração** (decidido em 30/11/2026): o sistema PCA segue em uso normal pela equipe; **só o administrador usa o sistema
+  novo**, até ele ficar pronto. A diferença entre os dois é aceita.
+- **Atualizar pelo PCA** (construído em 30/11/2026): botão em **Demandas**, só a **Coordenação**, dentro e fora do modo de teste,
+  até a migração. A planilha do PCA **só é lida**.
+  - **Preenche o que está vazio**: campos da ficha (modalidade, titular, suplente, UD, processos e valores) e as entregas,
+    observações e sínteses da DAPC. O que está vazio no PCA não apaga nada.
+  - **O que está diferente não muda sozinho**: aparece em "No PCA × Aqui", e a pessoa escolhe, uma a uma, **Usar o do PCA** ou
+    **Manter o daqui** (some da lista até o valor mudar no PCA). Se o PCA mudou depois de mostrado, o servidor recusa.
+  - **A etapa nunca muda.** Com etapa registrada, o Status só vem do PCA se for 0, 5, 6 ou o da própria etapa. Prioridade e ordem
+    não são comparadas. Titular e suplente nunca ficam iguais.
+  - Arquivos: `backend/pca_nucleo.js` (`compararComPca`, `aceitarDoPca`, `manterDaqui`), `backend/pca.js` (`atenderPca`),
+    `app/src/ui/acoes/pca.ts`, `app/src/ui/paineis/PainelPca.tsx`. Aba nova **PCA_Mantidos**. Testes: `app/src/sync/pca.test.ts`.
+- **Saída do modo de teste**: depois da tela Cadastros. Ficam bloqueados "Apagar dados importados" e "Copiar dados do PCA" (que
+  substituem o registrado), e a busca diária no PNCP é religada. Antes: cópia de segurança da planilha e nova revisão de segurança.
 
 ---
 

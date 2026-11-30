@@ -3,7 +3,7 @@
 // ► Nova entidade? Acrescente a loja em AppDB e crie-a num bloco `if (versaoAntiga < N)`,
 //   aumentando VERSAO. Nunca altere blocos antigos (os aparelhos já instalados dependem deles).
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { AcaoPrazo, Contratacao, DadosDapc, EdicaoLinha, EventoHistorico, Feriado, Ficha, HistoricoLinha, HistoricoPrazo, Item, ItemFila, ItemPncp, LeituraSei, LinhaProducao, Opcoes, Prazo, RegistroSei, Sincronizacao } from '../dominio/tipos';
+import type { AcaoPrazo, Cadastro, Contratacao, DadosDapc, EdicaoLinha, EventoHistorico, Feriado, Ficha, HistoricoLinha, HistoricoPrazo, Item, ItemFila, ItemPncp, LeituraSei, LinhaProducao, Opcoes, PcaMantido, Prazo, RegistroSei, Sincronizacao } from '../dominio/tipos';
 
 export interface AppDB extends DBSchema {
   itens: { key: string; value: Item };
@@ -23,6 +23,8 @@ export interface AppDB extends DBSchema {
   sei_leituras: { key: string; value: LeituraSei };
   linha_edicoes: { key: string; value: EdicaoLinha };
   dapc: { key: string; value: DadosDapc };
+  cadastros: { key: string; value: Cadastro };
+  pca_mantidos: { key: string; value: PcaMantido };
   fila_sync: { key: string; value: ItemFila; indexes: { registro_id: string } };
   config: { key: string; value: { chave: string; valor: unknown } };
 }
@@ -31,7 +33,7 @@ export interface AppDB extends DBSchema {
 // mesmo IndexedDB — com nomes iguais, um app leria/apagaria os dados do outro.
 // O criar-projeto.ps1 troca 'app' pelo nome da pasta do projeto. Nunca mude depois de publicado.
 export const NOME_BANCO = 'sistema cca';
-const VERSAO = 9;
+const VERSAO = 10;
 
 let conexao: Promise<IDBPDatabase<AppDB>> | null = null;
 
@@ -83,7 +85,12 @@ export function abrirBanco(): Promise<IDBPDatabase<AppDB>> {
         // Dados da DAPC (síntese do objeto)
         db.createObjectStore('dapc', { keyPath: 'id' });
       }
-      // if (versaoAntiga < 10) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
+      if (versaoAntiga < 10) {
+        // Tela Cadastros (unidades e modalidades) e Atualizar pelo PCA
+        db.createObjectStore('cadastros', { keyPath: 'id' });
+        db.createObjectStore('pca_mantidos', { keyPath: 'id' });
+      }
+      // if (versaoAntiga < 11) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
     },
   });
   return conexao;

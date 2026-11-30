@@ -119,6 +119,13 @@ function caminhosDaModalidade(modalidade) {
   return ['licitacao', 'srp', 'dispensa_eletronica', 'direta', 'empenho'];
 }
 
+/** Caminhos de uma modalidade: os da tela Cadastros ou, se ela não estiver lá, pelo texto. */
+function caminhosCadastrados(ctx, modalidade) {
+  const c = ctx.banco.listar('cadastros').filter(function (x) { return x.tipo === 'modalidade' && x.nome === modalidade; })[0];
+  const validos = c ? c.caminhos.filter(function (k) { return k !== 'a_definir' && Object.prototype.hasOwnProperty.call(CAMINHOS_LINHA, k); }) : [];
+  return validos.length ? validos : caminhosDaModalidade(modalidade);
+}
+
 /**
  * Item da lista → pistas do SEI (ver sei_nucleo.js). quando: só documentos antes/depois do parecer (nos caminhos sem
  * análise jurídica, não importa). duvida: só sugere; os demais são preenchidos sozinhos ao conferir (decidido 29/11/2026).
@@ -352,11 +359,11 @@ function desmarcarModalidade(ctx, req, l) {
 }
 
 /** Caminho sem dúvida: pela modalidade da ficha ou pelo tipo do processo com a minuta que o confirma; '' se houver dúvida. */
-function caminhoSemDuvida(modalidade, leitura) {
+function caminhoSemDuvida(ctx, modalidade, leitura) {
   const tem = function (p) { return leitura.docs.some(function (d) { return d.pista === p; }); };
   const texto = textoLinha(modalidade) || leitura.tipo_processo;
-  const possiveis = texto ? caminhosDaModalidade(texto) : [];
-  if (possiveis.length === 2) return tem('minuta_contrato') ? 'direta' : '';
+  const possiveis = textoLinha(modalidade) ? caminhosCadastrados(ctx, texto) : texto ? caminhosDaModalidade(texto) : [];
+  if (possiveis.length === 2 && possiveis.indexOf('direta') !== -1 && possiveis.indexOf('empenho') !== -1) return tem('minuta_contrato') ? 'direta' : '';
   if (possiveis.length !== 1) return '';
   if (textoLinha(modalidade)) return possiveis[0];
   // Só pelo tipo do processo: o pregão pode ser registro de preços; a minuta diz
@@ -411,7 +418,7 @@ function preencherPeloSei(ctx, contratacao) {
   if (l.caminho === 'a_definir' && l.itens.etp) {
     const desfeita = historico.filter(function (h) { return h.tipo === 'caminho'; }).pop();
     const modalidade = acharLinhaPor(ctx, 'fichas', contratacao).modalidade;
-    const caminho = desfeita && desfeita.para === 'a_definir' ? '' : caminhoSemDuvida(modalidade, leitura);
+    const caminho = desfeita && desfeita.para === 'a_definir' ? '' : caminhoSemDuvida(ctx, modalidade, leitura);
     if (caminho) {
       l = definirModalidade(ctx, l, caminho, textoLinha(modalidade) || leitura.tipo_processo, true);
       total++;
@@ -462,7 +469,7 @@ function registrarPeloSei(ctx, contratacao, leitura, abertura) {
   const ficha = acharLinhaPor(ctx, 'fichas', contratacao);
   const n = numeroStatusLinha(ficha);
   if (!ctx.coordena || n < 1 || n > 3 || acharLinhaPor(ctx, 'linhas', contratacao + '#1')) return 0;
-  const caminho = caminhoSemDuvida(ficha.modalidade, leitura);
+  const caminho = caminhoSemDuvida(ctx, ficha.modalidade, leitura);
   const sugerida = etapaPelaLeitura(leitura, caminho || 'licitacao') || { etapa: 1, dia: '' };
   // Na Abertura, a data é a da abertura do processo; nas demais, a do documento que levou à etapa
   const dia = sugerida.etapa === 1 ? abertura : sugerida.dia;
@@ -648,7 +655,7 @@ const OPERACOES_LINHA = {
     if (!(l.itens || {}).etp) return erroLinha('A modalidade é definida depois do ETP. Marque o ETP antes.');
     const modalidade = textoLinha(req.modalidade);
     if (modalidade.length < 3 || modalidade.length > 80) return erroLinha('Escolha a modalidade.');
-    if (caminhosDaModalidade(modalidade).indexOf(String(req.caminho)) === -1) return erroLinha('Escolha o caminho desta modalidade.');
+    if (caminhosCadastrados(ctx, modalidade).indexOf(String(req.caminho)) === -1) return erroLinha('Escolha o caminho desta modalidade.');
     const novo = definirModalidade(ctx, l, req.caminho, modalidade, false);
     if (l.linha === 1 && ficha.modalidade !== modalidade) {
       ctx.banco.gravar('fichas', copiaComLinha(ficha, { modalidade: modalidade, atualizado_em: ctx.agora }));
