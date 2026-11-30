@@ -156,7 +156,7 @@ Todas as demais pessoas entram como **visitantes**.
 - **Permissões conferidas no servidor**: quem edita só alguns campos tem o resto ignorado (o aparelho recebe a
   versão corrigida); quem não pode editar tem a alteração recusada e o aparelho volta à versão do servidor.
   - Coordenação e Administrador: tudo. DAPC: valor de pesquisa. DILIC/SAD: valor homologado. Demais: só visualizam.
-  - Copiar dados do PCA, apagar importação e "Sincronizar agora" do PNCP: só Coordenação e Administrador.
+  - Apagar importação e "Sincronizar agora" do PNCP: só Coordenação e Administrador.
 - **Uso** (para as 2 horas sem uso) = toques e teclas. A sincronização automática não mantém a sessão viva.
 - **Sair** apaga os dados do aparelho (ficam só as preferências). Se a sessão **vence** com alterações ainda não
   enviadas, elas ficam guardadas até **a mesma pessoa** entrar de novo; se outra pessoa entrar, tudo é apagado antes.
@@ -580,7 +580,7 @@ _A tela "Plano" (lista por número, sem segmentos) continua como visão de consu
 - Tudo o que se registra no sistema novo vai para a **planilha própria** ("Sistema CCA - dados"), na
   *ficha da contratação* (separada do espelho do PNCP). Para testar com dados reais, a ficha começa
   com uma **cópia** do que está no PCA (status, UD, integrante, processos, modalidade, valores).
-  - A cópia é **opcional** (botão em Ajustes, só no modo de teste) e pode ser refeita.
+  - A cópia é feita pelo **Recomeçar dados de trabalho** (seção 9), só no modo de teste.
   - **Prioridade a partir da Portaria 811** (decidido 26/11/2026): TED/Serviços Contínuos (5) →
     **Altíssima**; Acadêmico/Expansão (3) → **Média**; Demais demandas (1) → **Baixíssima**; sem
     Portaria 811 → **Não classificada**. A ordem inicial segue a prioridade; dentro do mesmo nível,
@@ -867,8 +867,15 @@ uma camada adicional de proteção).
     não são comparadas. Titular e suplente nunca ficam iguais.
   - Arquivos: `backend/pca_nucleo.js` (`compararComPca`, `aceitarDoPca`, `manterDaqui`), `backend/pca.js` (`atenderPca`),
     `app/src/ui/acoes/pca.ts`, `app/src/ui/paineis/PainelPca.tsx`. Aba nova **PCA_Mantidos**. Testes: `app/src/sync/pca.test.ts`.
-- **Saída do modo de teste**: depois da tela Cadastros. Ficam bloqueados "Apagar dados importados" e "Copiar dados do PCA" (que
-  substituem o registrado), e a busca diária no PNCP é religada. Antes: cópia de segurança da planilha e nova revisão de segurança.
+- **Recomeçar dados de trabalho** (30/11/2026): em Ajustes, só no modo de teste, só o **Administrador** com o modo administrador
+  ligado, digitando RECOMEÇAR. Apaga fichas (com prioridade e ordem), Linha de produção, histórico, observações, prazos, ações,
+  dados da DAPC e "Manter o daqui", na planilha e nos aparelhos, e refaz as fichas com a cópia do PCA (lida antes de apagar).
+  **Mantém** usuários, cadastros, feriados, links e leituras do SEI, o plano do PNCP e a auditoria (que registra o recomeço).
+  Substitui o botão "Copiar dados do PCA". Arquivos: `backend/recomecar_nucleo.js` (`problemaParaRecomecar`), `backend/recomecar.js`
+  (`recomecarDados`, `geracaoTrabalho`), `app/src/sync/motor.ts` (`recomecarDados`, `conferirGeracaoTrabalho`),
+  `app/src/dados/repositorio.ts` (`esquecerFila`), `app/src/ui/telas/TelaAjustes.tsx` (`CartaoRecomecar`).
+- **Saída do modo de teste**: depois da tela Cadastros. Ficam bloqueados "Apagar dados importados" e "Recomeçar dados de
+  trabalho", e a busca diária no PNCP é religada. Antes: cópia de segurança da planilha e nova revisão de segurança.
 
 ---
 

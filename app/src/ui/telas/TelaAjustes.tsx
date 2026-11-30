@@ -3,10 +3,11 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Config, Tema } from '../../dominio/tipos';
 import { lerInterno, salvarConfig } from '../../dados/repositorio';
 import { useConfig, useConsulta } from '../../dados/ganchos';
-import { baixarTudo, copiarDadosPca, sincronizar, zerarDadosPncp } from '../../sync/motor';
+import { baixarTudo, lerVerComo, recomecarDados, sincronizar, zerarDadosPncp } from '../../sync/motor';
 import { useSair } from '../acoes/sair';
-import { editaTudo, rotuloNivel } from '../../dominio/acesso';
+import { editaTudo, gerenciaUsuarios, rotuloNivel } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
+import { irPara } from '../rotas';
 import { FormSenha } from './TelaLogin';
 import { APP } from '../../app.config';
 import { descreverUltimaSync, ROTULO_STATUS, useSync } from '../../sync/ganchos';
@@ -23,6 +24,7 @@ export function TelaAjustes() {
         <CartaoConta />
         <CartaoSincronizacao />
         <CartaoTestePncp />
+        <CartaoRecomecar />
         <CartaoPreferencias />
         <CartaoAparelho />
       </div>
@@ -57,26 +59,6 @@ function CartaoTestePncp() {
     }
   }
 
-  async function aoCopiar() {
-    const r = await perguntar(
-      'Copiar os dados do PCA atual?',
-      [{ valor: 'sim', rotulo: 'Copiar', estilo: 'primario' }],
-      'Cria a ficha de cada demanda com status, modalidade, titular e suplente, UD, processos e valores da planilha do PCA atual. ' +
-        'A prioridade vem da Portaria 811: (5) vira Altíssima, (3) vira Média e (1) vira Baixíssima. ' +
-        'SUBSTITUI o que foi registrado na tela Demandas. A planilha do PCA não é alterada.',
-    );
-    if (!r) return;
-    setOcupado(true);
-    try {
-      const c = await copiarDadosPca();
-      avisar({ texto: `${c.fichas} fichas copiadas do PCA (${c.classificadas} já classificadas)` });
-    } catch (e) {
-      avisar({ texto: e instanceof Error ? e.message : String(e) });
-    } finally {
-      setOcupado(false);
-    }
-  }
-
   return (
     <section class="cartao">
       <h2>Testes da importação (PNCP)</h2>
@@ -85,14 +67,70 @@ function CartaoTestePncp() {
       </p>
       <div style={{ marginTop: '14px' }}>
         <div class="linha">
-          <button class="botao" onClick={aoCopiar} disabled={ocupado}>
-            Copiar dados do PCA
-          </button>
           <button class="botao perigo" onClick={aoZerar} disabled={ocupado}>
             {ocupado ? 'Aguarde…' : 'Apagar dados importados'}
           </button>
         </div>
       </div>
+    </section>
+  );
+}
+
+/* ---------------- Recomeçar dados de trabalho (modo de teste; só o Administrador) ---------------- */
+
+function CartaoRecomecar() {
+  const { avisar } = useEstado();
+  const modoTeste = useConsulta(() => lerInterno<boolean>('_modo_teste_pncp'), undefined);
+  const usuario = useUsuario();
+  const [palavra, setPalavra] = useState('');
+  const [erro, setErro] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  if (!modoTeste || usuario?.nivel !== 'administrador') return null;
+  const ligado = gerenciaUsuarios(usuario);
+
+  async function aoRecomecar(e: Event) {
+    e.preventDefault();
+    setOcupado(true);
+    setErro('');
+    try {
+      if (lerVerComo()) throw new Error('Saia do “Ver como…” antes.');
+      const n = await recomecarDados(palavra);
+      setPalavra('');
+      avisar({ texto: `Dados recomeçados: ${n} fichas copiadas do PCA` });
+    } catch (x) {
+      setErro(x instanceof Error ? x.message : String(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <section class="cartao">
+      <h2>Recomeçar dados de trabalho</h2>
+      <p class="dica">
+        <strong>Apaga</strong> fichas (com prioridade e ordem), Linha de produção, histórico, observações, prazos, ações e dados da DAPC, aqui e na planilha, e refaz as
+        fichas com a cópia do PCA. <strong>Mantém</strong> usuários, cadastros, feriados, links do SEI, o plano do PNCP e a auditoria. Não dá para desfazer: antes, faça uma
+        cópia da planilha (Arquivo → Fazer uma cópia).
+      </p>
+      {!ligado ? (
+        <p class="alerta">
+          Ligue o modo administrador para recomeçar.{' '}
+          <button class="link-inline" onClick={() => irPara('modo-admin')}>
+            Ligar o modo administrador
+          </button>
+        </p>
+      ) : (
+        <form class="formulario" onSubmit={aoRecomecar}>
+          <label class="rotulo">
+            Digite RECOMEÇAR para confirmar
+            <input class="campo" autoComplete="off" value={palavra} disabled={ocupado} onInput={(e) => setPalavra(e.currentTarget.value)} />
+          </label>
+          {erro && <p class="erros" role="alert">{erro}</p>}
+          <button type="submit" class="botao perigo" disabled={ocupado || palavra.trim().toUpperCase() !== 'RECOMEÇAR'}>
+            {ocupado ? 'Recomeçando…' : 'Apagar e recomeçar'}
+          </button>
+        </form>
+      )}
     </section>
   );
 }

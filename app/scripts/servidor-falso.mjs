@@ -12,8 +12,9 @@ const prazos = require('../../backend/prazos_nucleo.js');
 const linha = require('../../backend/linha_nucleo.js');
 const dapc = require('../../backend/dapc_nucleo.js');
 const cadastros = require('../../backend/cadastros_nucleo.js');
+const recomecar = require('../../backend/recomecar_nucleo.js');
 const pcaNucleo = require('../../backend/pca_nucleo.js');
-const { fichaVazia, reposicionarFichas, indexarFichasPca } = require('../../backend/fichas_nucleo.js');
+const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = 8787;
 
 const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
@@ -118,6 +119,7 @@ marcarEx(7, 'etp', 64, 2);
 marcarEx(12, 'tr_final', 33, 6);
 banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-8/2026'), integrante_titular: '' });
 linha.executarLinha(ctxLinha, { op: 'dados_dapc', contratacao: '158565-5/2026', sintese: 'Cadeiras de escritório', valor_pesquisa: 120000 });
+let geracaoTrabalho = 1;
 const abasPca = {
   Acompanhamento_PCA: { cabecalho: ['PGC', 'ID', 'Síntese do Objeto', 'Status', 'UD Centralizadora', 'Valor de pesquisa', 'Integrante administrativo do planejamento'], linhas: [['6/2026', 'u6', 'Material de laboratório', '3 - Seleção de fornecedor', 'PROAD', '', 'Servidor B'], ['5/2026', 'u5', 'não deve trocar', '5 - Suspenso', 'SGP', '130.000,00', 'Servidor A']] },
   Integrantes: { cabecalho: ['SIAPE', 'Vocativo'], linhas: [['1', 'Servidor A']] },
@@ -202,6 +204,16 @@ function atender(req) {
   }
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
+  if (req.acao === 'recomecar') {
+    const problema = recomecar.problemaParaRecomecar(u, true, req.palavra);
+    if (problema) return { ok: false, erro: problema, codigo: 403 };
+    const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
+    const fichas = fichasDoPca(b.listar('contratacoes'), indexarFichasPca([abasPca.Acompanhamento_PCA]), ctx.agora);
+    recomecar.ENTIDADES_TRABALHO.forEach((e) => (tabelas[e].linhas().length = 0));
+    geracaoTrabalho++;
+    fichas.forEach((f) => b.gravar('fichas', f));
+    return { ok: true, fichas: fichas.length };
+  }
   if (req.acao === 'pca') {
     if (acesso.camposPermitidos(u, 'fichas') !== '*') return { ok: false, erro: 'Você não tem permissão para isso.', codigo: 403 };
     const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
@@ -258,7 +270,7 @@ function atender(req) {
   const ajustar = (e, r, existente) => (e === 'fichas' ? linha.ajustarStatusDaFicha(nucleo.bancoDeTabelas(tabelas, '').listar('linhas'), r, existente) : r);
   const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar, ajustar));
   delete r.log;
-  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1' };
+  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1', geracao_trabalho: String(geracaoTrabalho) };
 }
 
 createServer((req, res) => {

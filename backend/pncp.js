@@ -180,26 +180,6 @@ function gravarOpcoesSeMudaram(planilha, opcoes, agora) {
   gravarRegistros(planilha, 'opcoes', mudaram, agora);
 }
 
-/**
- * MODO DE TESTE — Ajustes → "Copiar dados do PCA": (re)cria a ficha de TODAS as contratações a partir da
- * planilha do PCA atual (status, modalidade, integrante titular, UD, processos, valores; prioridade pela
- * Portaria 811). Substitui o que estiver nas fichas. Regras em fichas_nucleo.js.
- */
-function copiarDadosPca(planilha) {
-  if (!MODO_TESTE_PNCP) throw new Error('A cópia do PCA só é permitida no modo de teste.');
-  const agora = new Date().toISOString();
-  const contratacoes = lerRegistros(planilha, 'contratacoes');
-  if (!contratacoes.length) throw new Error('Sincronize com o PNCP antes de copiar os dados do PCA.');
-  const abas = lerAbasPca(ABAS_PCA.concat(ABAS_APOIO_PCA));
-  const principais = ABAS_PCA.map(function (n) { return abas[n]; }).filter(Boolean);
-  if (!principais.length) throw new Error('abas do PCA não encontradas');
-  const fichas = fichasDoPca(contratacoes, indexarFichasPca(principais), agora);
-  gravarRegistros(planilha, 'fichas', fichas, agora);
-  gravarOpcoesSeMudaram(planilha, opcoesDoPca(abas, agora), agora);
-  const classificadas = fichas.filter(function (f) { return f.prioridade > 0; }).length;
-  return { fichas: fichas.length, classificadas: classificadas };
-}
-
 /** Todos os registros de uma entidade (lidos da aba). */
 /** Aba da entidade; se ainda não existir (entidade nova), é criada. */
 function abaDaEntidade(planilha, entidade) {

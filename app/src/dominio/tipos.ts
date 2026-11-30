@@ -306,6 +306,9 @@ export type Entidade = (typeof ENTIDADES)[number];
 /** Entidades que só o backend grava (dados importados do PNCP). */
 export const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const satisfies readonly Entidade[];
 
+/** "Recomeçar dados de trabalho" (modo de teste): o que se apaga. Usuários, cadastros, feriados, SEI e PNCP ficam. */
+export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos'] as const satisfies readonly Entidade[];
+
 /* ---------------- Infraestrutura ---------------- */
 
 export interface ItemFila {

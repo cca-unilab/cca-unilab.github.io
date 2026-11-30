@@ -144,7 +144,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
 
   const tudo = camposPermitidos(u, 'fichas') === '*';
   if (req.acao === 'sincronizar_pncp') return tudo ? { ok: true, pncp: sincronizarPncp(planilha, 'manual (' + u.login + ')') } : negar();
-  if (req.acao === 'copiar_pca') return tudo ? { ok: true, copia: copiarDadosPca(planilha) } : negar();
+  if (req.acao === 'recomecar') return recomecarDados(planilha, ctx, u, req);
   if (req.acao === 'zerar_pncp') {
     if (!tudo) return negar();
     zerarDadosPncp(planilha);
@@ -169,6 +169,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   resposta.usuario = usuarioPublico(u, ctx.agora, ctx, sessao.sessao);
   if (u.nivel === 'administrador') resposta.planilha = planilha.getUrl();
   resposta.geracao_pncp = geracaoPncp();
+  resposta.geracao_trabalho = geracaoTrabalho();
   resposta.modo_teste_pncp = MODO_TESTE_PNCP;
   return resposta;
 }

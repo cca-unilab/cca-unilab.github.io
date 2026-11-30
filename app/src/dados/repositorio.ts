@@ -238,6 +238,15 @@ export async function limparEntidades(entidades: readonly Entidade[]) {
   avisarMudanca();
 }
 
+/** Tira da fila o que ainda não foi enviado destas entidades (os dados foram recomeçados no servidor). */
+export async function esquecerFila(entidades: readonly Entidade[]) {
+  const db = await abrirBanco();
+  const tx = db.transaction('fila_sync', 'readwrite');
+  for (const item of await tx.store.getAll()) if (entidades.includes(item.entidade)) await tx.store.delete(item.id);
+  await tx.done;
+  avisarMudanca();
+}
+
 /**
  * Troca registros locais pela versão do servidor (ou apaga, se null) SEM passar pela fila.
  * Usado quando o servidor recusa ou corrige uma alteração (permissões).

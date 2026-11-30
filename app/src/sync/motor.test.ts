@@ -5,18 +5,22 @@ import { createRequire } from 'node:module';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirBanco, fecharBanco, NOME_BANCO } from '../dados/db';
 import { buscar, lerInterno, listarFila, salvar, salvarInterno, substituirLocais } from '../dados/repositorio';
+import { ENTIDADES_TRABALHO, type Ficha, type RegistroSei } from '../dominio/tipos';
 import { novoItem } from '../dominio/itens';
 import { baixarTudo, carregarSessao, entrar, lerEstadoSync, lerMotivoSaida, lerSessao, sair, sincronizar } from './motor';
 
 const require = createRequire(import.meta.url);
 const nucleo = require('../../../backend/nucleo.js');
 const acesso = require('../../../backend/acesso_nucleo.js');
+const recomecar = require('../../../backend/recomecar_nucleo.js');
 const { fichaVazia } = require('../../../backend/fichas_nucleo.js');
 
 const TOKEN = 'segredo';
 let tabelas: Record<string, ReturnType<typeof nucleo.tabelaEmMemoria>>;
 let relogio = 0;
 let geracaoPncp: string | undefined;
+let geracaoTrabalho: string | undefined;
+let pedidos = 0;
 /** Quem o servidor falso considera conectado (permissões); null = grava tudo. */
 let usuarioServidor: { nivel: string; areas: string[] } | null = null;
 const agoraServidor = () => new Date(Date.UTC(2026, 0, 1, 12, 0, relogio++)).toISOString();
@@ -25,6 +29,7 @@ function instalarServidor() {
   tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
     const req = JSON.parse(String(init.body));
+    pedidos++;
     const vazio = (e: string, novo: { id: string; ano: number }) => (e === 'fichas' ? fichaVazia(novo.id, novo.ano) : null);
     const filtro = usuarioServidor ? acesso.filtroDePermissao(usuarioServidor, vazio) : undefined;
     const corpo =
@@ -34,7 +39,7 @@ function instalarServidor() {
           ? { ok: false, erro: 'A sessão não é mais válida. Entre novamente.', codigo: 401 }
           : req.acao === 'sair'
             ? { ok: true }
-            : { ...nucleo.processar(tabelas, req, agoraServidor(), filtro), geracao_pncp: geracaoPncp };
+            : { ...nucleo.processar(tabelas, req, agoraServidor(), filtro), geracao_pncp: geracaoPncp, geracao_trabalho: geracaoTrabalho };
     return { ok: true, status: 200, json: async () => corpo } as Response;
   });
 }
@@ -51,6 +56,7 @@ beforeEach(async () => {
     req.onsuccess = req.onerror = req.onblocked = () => ok();
   });
   geracaoPncp = undefined;
+  geracaoTrabalho = undefined;
   usuarioServidor = null;
   instalarServidor();
   await entrar('teste', 'x'); // cada teste começa com uma sessão aberta
@@ -196,5 +202,67 @@ describe('dados importados do PNCP apagados no servidor (modo de teste)', () => 
     tabelas.contratacoes.anexar(nucleo.registroParaLinha('contratacoes', { ...contratacao, objeto: 'Y' }, agoraServidor()));
     await sincronizar();
     expect((await buscar('contratacoes', contratacao.id))?.objeto).toBe('Y');
+  });
+});
+
+describe('recomeçar dados de trabalho (modo de teste)', () => {
+  const ficha = (ud: string, atualizado_em = 'T'): Ficha => ({ ...fichaVazia('c1', 2026), ud, criado_em: 'T', atualizado_em });
+  const sei: RegistroSei = { id: 'c1', ano: 2026, link: 'https://x', teste_em: '', teste_resultado: '', teste_processo: '', teste_detalhe: '', criado_em: 'T', atualizado_em: 'T' };
+  const preparar = async () => {
+    tabelas.fichas.anexar(nucleo.registroParaLinha('fichas', ficha('teste'), agoraServidor()));
+    tabelas.sei.anexar(nucleo.registroParaLinha('sei', sei, agoraServidor()));
+    await sincronizar();
+    expect((await buscar('fichas', 'c1'))?.ud).toBe('teste');
+  };
+  const noServidor = () => {
+    tabelas.fichas.linhas().length = 0;
+    // mesmo com data mais antiga que a da cópia local, vale a do servidor
+    tabelas.fichas.anexar(nucleo.registroParaLinha('fichas', ficha('do PCA', 'A'), agoraServidor()));
+    geracaoTrabalho = '2';
+  };
+
+  it('apaga a cópia e a fila do aparelho, baixa o novo e mantém o link do SEI', async () => {
+    geracaoTrabalho = '1';
+    await preparar();
+    noServidor();
+    await sincronizar();
+    expect((await buscar('fichas', 'c1'))?.ud).toBe('do PCA');
+    expect((await buscar('sei', 'c1'))?.link).toBe('https://x');
+    expect(await listarFila()).toEqual([]);
+  });
+
+  it('aparelho com versão antiga do app, que não conhecia a geração, também é limpo', async () => {
+    await preparar();
+    noServidor();
+    await sincronizar();
+    expect((await buscar('fichas', 'c1'))?.ud).toBe('do PCA');
+  });
+
+  it('entrar num aparelho vazio não baixa tudo duas vezes', async () => {
+    noServidor();
+    await sair();
+    await entrar('teste', 'x');
+    await sincronizar();
+    const antes = pedidos;
+    await sincronizar();
+    expect(pedidos - antes).toBe(1);
+    expect((await buscar('fichas', 'c1'))?.ud).toBe('do PCA');
+  });
+
+  it('só o Administrador, com o modo administrador ligado, no modo de teste e com a palavra', () => {
+    const adm = { nivel: 'administrador', poderes: { gerencia: true } };
+    const pode = (u: object | null, teste = true, palavra: unknown = 'RECOMEÇAR') => recomecar.problemaParaRecomecar(u, teste, palavra) === '';
+    expect(pode(adm)).toBe(true);
+    expect(pode(adm, true, ' recomeçar ')).toBe(true);
+    expect(pode(adm, false)).toBe(false);
+    for (const p of ['', 'sim', undefined]) expect(pode(adm, true, p ?? null)).toBe(false);
+    expect(pode({ ...adm, poderes: { gerencia: false, coordena: true } })).toBe(false);
+    expect(pode({ nivel: 'coordenacao', poderes: { gerencia: true, coordena: true } })).toBe(false); // delegado não basta
+    expect(pode(null)).toBe(false);
+  });
+
+  it('o que apaga é igual no servidor e no aparelho, e nunca usuários, cadastros, SEI, feriados ou PNCP', () => {
+    expect(recomecar.ENTIDADES_TRABALHO).toEqual([...ENTIDADES_TRABALHO]);
+    for (const e of ['sei', 'sei_leituras', 'cadastros', 'opcoes', 'feriados', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes']) expect(recomecar.ENTIDADES_TRABALHO).not.toContain(e);
   });
 });
