@@ -3,7 +3,7 @@
 // Editam o titular, o suplente, a CCA e a Coordenação; os demais só leem. A gravação é automática.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  avisoDoPapel, camposDaResposta, contratoSugerido, diaLocal, faltaParaConcluir, itensDaLista, modeloDaLista, modeloSugerido, papelNoChecklist,
+  avisoDoPapel, camposDaResposta, contratoSugerido, diaLocal, faltaParaConcluir, itensDaLista, modeloDoContrato, papelNoChecklist,
   precisaJustificativa, progresso, respostaCompleta,
   situacaoDoChecklist, TIPOS_CHECKLIST, tipoSugerido, type DadosChecklist, type ItemChecklist,
 } from '../../dominio/checklist';
@@ -383,8 +383,7 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
   }
 
   const aviso = avisoDoPapel(papel, ficha);
-  const modelo = modeloDaLista(d.respostas);
-  const sugestaoModelo = modeloSugerido(categoria, d.natureza_tic);
+  const modelo = modeloDoContrato(categoria, d.natureza_tic);
   const blocos: { titulo: string; itens: ItemChecklist[] }[] = [];
   visiveis.forEach((i) => {
     const ultimo = blocos[blocos.length - 1];
@@ -479,6 +478,14 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
         {blocos.map((b) => (
           <section key={b.titulo} class="chk-bloco">
             <h2>{b.titulo}</h2>
+            {b.titulo === 'DCCA (minuta do contrato)' && (
+              <p class="dica chk-modelo">
+                {modelo
+                  ? `Modelo de termo de contrato da AGU: ${modelo} (versão de dezembro/2025), pela categoria da demanda. Os números abaixo seguem este modelo.`
+                  : 'Informe acima se a contratação é compra ou serviço para ver os números do modelo de contrato da AGU.'}
+                {modelo && categoria === 'Engenharia' && ' Obras e serviços de engenharia têm modelo próprio: confira os números.'}
+              </p>
+            )}
             {b.itens.map((i) => {
               n += 1;
               const r = d.respostas[i.codigo];
@@ -497,7 +504,6 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
                       </p>
                       {i.ajuda && <small>{i.ajuda}</small>}
                       {comum && <small class="chk-comum">Comum neste modelo: {comum.toLowerCase()}. Se for diferente, justifique.</small>}
-                      {i.codigo === 'DCCA-00' && !modelo && sugestaoModelo && <small class="chk-comum">Sugerido pela categoria da demanda: {sugestaoModelo}.</small>}
                     </div>
                   </div>
                   {i.opcoes.length > 0 && (

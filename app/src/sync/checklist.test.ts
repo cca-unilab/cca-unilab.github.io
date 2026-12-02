@@ -2,7 +2,7 @@
 // "Lista de verificação" da Linha de produção (linha_nucleo.js) e dominio/checklist.ts (tela).
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { CATALOGO_CHECKLIST, contratoSugerido, faltaParaConcluir, itensDaLista, papelNoChecklist, progresso, respostaCompleta, TIPOS_CHECKLIST, tipoSugerido, camposDaResposta, precisaJustificativa } from '../dominio/checklist';
+import { CATALOGO_CHECKLIST, contratoSugerido, faltaParaConcluir, itensDaLista, papelNoChecklist, progresso, respostaCompleta, TIPOS_CHECKLIST, tipoSugerido, camposDaResposta, precisaJustificativa, modeloDoContrato } from '../dominio/checklist';
 import { fichaPadrao } from '../dominio/fichas';
 import type { Usuario } from '../dominio/acesso';
 import type { Checklist, Contratacao, Ficha, LinhaProducao } from '../dominio/tipos';
@@ -38,14 +38,14 @@ function ambiente(categoria = 'Serviços', status = '1 - Em planejamento') {
   const l = (): LinhaProducao => banco.listar('linhas')[0];
   /**
    * Resposta válida para todos os itens que valem: a resposta comum (ou a primeira opção), com os campos preenchidos e
-   * justificativa quando pedida. Com contrato, o modelo é o indicado (Serviços, por padrão).
+   * justificativa quando pedida. O modelo de contrato vem da categoria.
    */
-  const tudoSim = (tipo: string, contrato = 'sim', natureza = '', modelo = 'Serviços') => {
-    const base = contrato === 'sim' ? { 'DCCA-00': { r: modelo, j: '' } } : {};
-    const lista = itensDaLista(categoria, { tipo, contrato: contrato as Checklist['contrato'], natureza_tic: natureza as Checklist['natureza_tic'], respostas: base });
+  const tudoSim = (tipo: string, contrato = 'sim', natureza = '') => {
+    const modelo = modeloDoContrato(categoria, natureza);
+    const lista = itensDaLista(categoria, { tipo, contrato: contrato as Checklist['contrato'], natureza_tic: natureza as Checklist['natureza_tic'] });
     return Object.fromEntries(
       lista.map((i) => {
-        const r = i.codigo === 'DCCA-00' ? modelo : i.opcoes.length ? i.comum[modelo] ?? i.opcoes[0] : '';
+        const r = i.opcoes.length ? i.comum[modelo] ?? i.opcoes[0] : '';
         const c = Object.fromEntries(camposDaResposta(i, r).map((campo) => [campo.chave, campo.opcoes[0] ?? '30 dias']));
         return [i.codigo, { r, j: precisaJustificativa(i, r, modelo) ? 'Motivo' : '', ...(Object.keys(c).length ? { c } : {}) }];
       }),
@@ -142,16 +142,19 @@ describe('gravar e concluir', () => {
     expect(r.respostas).toEqual({ 'EQP-01': { r: 'Sim', j: '' }, 'ETP-01': { r: 'Não', j: 'sem menção' } });
   });
 
-  it('DCCA por inciso: modelo escolhido, números do modelo, prazos e Manter/Excluir com justificativa fora do comum', () => {
-    const { pedir, reg, tudoSim } = ambiente();
-    const lista = (modelo: string) =>
-      itensDaLista('Serviços', { tipo: 'Pregão Eletrônico', contrato: 'sim', natureza_tic: '', respostas: modelo ? { 'DCCA-00': { r: modelo, j: '' } } : {} }).map((i) => i.codigo);
-    // Sem modelo, só os incisos comuns aos dois; com o modelo, os próprios dele
-    expect(lista('')).toContain('OBR-01');
-    expect(lista('')).not.toContain('OBR-09');
-    expect(lista('Compras')).toEqual(expect.arrayContaining(['OBR-09', 'OBR-12']));
-    expect(lista('Compras')).not.toContain('OBR-13');
+  it('DCCA por inciso: modelo pelo objeto, números do modelo, prazos e Manter/Excluir com justificativa fora do comum', () => {
+    const lista = (categoria: string, natureza = '') =>
+      itensDaLista(categoria, { tipo: 'Pregão Eletrônico', contrato: 'sim', natureza_tic: natureza as Checklist['natureza_tic'] }).map((i) => i.codigo);
+    expect(modeloDoContrato('Aquisição', '')).toBe('Compras');
+    expect(modeloDoContrato('Serviços', '')).toBe('Serviços');
+    expect(modeloDoContrato('TIC', 'Compra')).toBe('Compras');
+    // TIC sem compra/serviço: só os incisos comuns aos dois modelos
+    expect(lista('TIC')).toContain('OBR-01');
+    expect(lista('TIC')).not.toContain('OBR-09');
+    expect(lista('Aquisição')).toEqual(expect.arrayContaining(['OBR-09', 'OBR-12']));
+    expect(lista('Aquisição')).not.toContain('OBR-13');
     expect(lista('Serviços')).toEqual(expect.arrayContaining(['OBR-13', 'OBR-16']));
+    expect(lista('TIC', 'Serviço')).toContain('OBR-16');
     const prazo = CATALOGO_CHECKLIST.find((i) => i.codigo === 'DCCA-03')!;
     expect(prazo.refs).toEqual({ Compras: '8.1.8.1', 'Serviços': '8.1.10.1' });
     // Alocar empregados (9.15): no modelo de compras o comum é excluir; manter pede justificativa
@@ -164,14 +167,15 @@ describe('gravar e concluir', () => {
     expect(respostaCompleta({ r: '', j: '', c: { prazo: ' ' } }, prazo, 'Compras')).toBe(false);
     expect(respostaCompleta({ r: '', j: '', c: { prazo: '30 dias' } }, prazo, 'Compras')).toBe(true);
 
-    const respostas = { ...tudoSim('Pregão Eletrônico', 'sim', '', 'Compras'), 'OBR-02': { r: 'Manter', j: '' } };
+    const { pedir, reg, tudoSim } = ambiente('Aquisição');
+    const respostas = { ...tudoSim('Pregão Eletrônico'), 'OBR-02': { r: 'Manter', j: '' } };
     expect(pedir(ANA, 'concluir', { tipo: 'Pregão Eletrônico', contrato: 'sim', respostas }).erro).toMatch(/Faltam 1 item: OBR-02/);
     // O servidor guarda só o que vale: sem resposta inventada, sem campo de outra resposta, prazo vazio descartado
     pedir(ANA, 'salvar', {
       tipo: 'Pregão Eletrônico', contrato: 'sim',
-      respostas: { 'DCCA-00': { r: 'Compras', j: 'sobra' }, 'DCCA-01': { r: 'Talvez', j: '' }, 'DCCA-03': { r: 'x', j: '', c: { prazo: '' } }, 'DCCA-04': { r: '', j: '', c: { prazo: '60 dias', outro: 'x' } } },
+      respostas: { 'DCCA-01': { r: 'Talvez', j: '' }, 'DCCA-02': { r: 'Ratifico', j: 'sobra' }, 'DCCA-03': { r: 'x', j: '', c: { prazo: '' } }, 'DCCA-04': { r: '', j: '', c: { prazo: '60 dias', outro: 'x' } } },
     });
-    expect(reg()!.respostas).toEqual({ 'DCCA-00': { r: 'Compras', j: '' }, 'DCCA-04': { r: '', j: '', c: { prazo: '60 dias' } } });
+    expect(reg()!.respostas).toEqual({ 'DCCA-02': { r: 'Ratifico', j: '' }, 'DCCA-04': { r: '', j: '', c: { prazo: '60 dias' } } });
 
     expect(pedir(ANA, 'concluir', { tipo: 'Pregão Eletrônico', contrato: 'sim', respostas: { ...respostas, 'OBR-02': { r: 'Manter', j: 'Há instalação' } } }).ok).toBe(true);
     const doc = reg()!.documento as { demanda: { modelo_contrato: string }; blocos: { itens: { codigo: string; ref: string; r: string; campos: { valor: string }[] }[] }[] };
@@ -181,17 +185,18 @@ describe('gravar e concluir', () => {
     expect(itens.find((i) => i.codigo === 'OBR-02')).toMatchObject({ ref: '9.15', r: 'Manter' });
   });
 
-  it('ME/EPP afastado exige inciso do art. 10, itens e justificativa', () => {
+  it('ME/EPP afastado exige inciso do art. 10 e itens (sem justificativa)', () => {
     const memepp = CATALOGO_CHECKLIST.find((i) => i.codigo === 'SAD-03')!;
     const inciso = memepp.campos.find((c) => c.chave === 'inciso')!.opcoes[0];
     expect(inciso).toMatch(/^I – /);
-    expect(respostaCompleta({ r: 'Afastado', j: 'Só dois fornecedores na região', c: { itens_afastado: '1 a 4' } }, memepp, '')).toBe(false);
-    expect(respostaCompleta({ r: 'Afastado', j: '', c: { inciso, itens_afastado: '1 a 4' } }, memepp, '')).toBe(false);
-    expect(respostaCompleta({ r: 'Afastado', j: 'Só dois fornecedores na região', c: { inciso, itens_afastado: '1 a 4' } }, memepp, '')).toBe(true);
+    expect(respostaCompleta({ r: 'Afastado', j: '', c: { itens_afastado: '1 a 4' } }, memepp, '')).toBe(false);
+    expect(respostaCompleta({ r: 'Afastado', j: '', c: { inciso, itens_afastado: '' } }, memepp, '')).toBe(false);
+    // Sem justificativa (decidido em 04/12/2026): bastam o inciso e os itens
+    expect(respostaCompleta({ r: 'Afastado', j: '', c: { inciso, itens_afastado: '1 a 4' } }, memepp, '')).toBe(true);
     expect(respostaCompleta({ r: 'Aplicado', j: '', c: { itens_aplicado: 'todos' } }, memepp, '')).toBe(true);
     const { pedir, reg } = ambiente();
     pedir(ANA, 'salvar', { respostas: { 'SAD-03': { r: 'Afastado', j: 'Motivo', c: { inciso: 'V – inventado', itens_afastado: '2', itens_aplicado: 'x' } } } });
-    expect(reg()!.respostas['SAD-03']).toEqual({ r: 'Afastado', j: 'Motivo', c: { inciso: '', itens_afastado: '2' } });
+    expect(reg()!.respostas['SAD-03']).toEqual({ r: 'Afastado', j: '', c: { inciso: '', itens_afastado: '2' } });
   });
 
   it('concluir exige tipo, contrato, todos os itens e justificativa no "Não"; congela a cópia', () => {

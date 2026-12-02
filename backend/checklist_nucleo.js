@@ -18,9 +18,6 @@ const TIPOS_CHECKLIST = [
   'Credenciamento',
 ];
 
-/** Modelos de termo de contrato da AGU (resposta do item DCCA-00): os números dos itens da DCCA seguem o modelo. */
-const MODELOS_CONTRATO_CHECKLIST = ['Compras', 'Serviços'];
-
 /**
  * Catálogo (decidido em 03/12/2026; SAD e DCCA em 04/12/2026; DCCA por inciso e ME/EPP com inciso em 04/12/2026).
  * Cada item: código, bloco, texto, ajuda, tipos (vazio = todos), objeto ('' | 'Compra' | 'Serviço'), contrato
@@ -103,9 +100,8 @@ const CATALOGO_CHECKLIST = (function () {
     item('SAD-01', SAD, 'A tabela de itens traz valor unitário, quantidade (e quantidade mínima, no SRP) e valor total em colunas próprias, sem células mescladas e sem grupo de um item só?', { ajuda: 'O sistema de compras não aceita grupo com um único item.' }),
     item('SAD-02', SAD, 'O CATMAT/CATSER está ativo, a descrição de cada item confere com a dele e a unidade de medida é uma das disponíveis no Compras.gov.br, com quantidades em números inteiros?', { ajuda: 'Se a unidade de medida mudar, recalcular a quantidade, a quantidade mínima e os valores.' }),
     item('SAD-03', SAD, 'Tratamento para ME/EPP (exclusividade nos itens ou grupos de até R$ 80 mil, ou cota reservada): foi aplicado ou afastado?', {
-      ajuda: 'Se afastado: indicar o inciso do art. 10 do Decreto nº 8.538/2015, os itens e uma justificativa própria do caso (justificativa genérica não basta). No inciso II, a contratação não é vantajosa quando o preço fica acima da referência ou a natureza do objeto é incompatível com os benefícios.',
+      ajuda: 'Se afastado: indicar o inciso do art. 10 do Decreto nº 8.538/2015 e os itens. No inciso II, a contratação não é vantajosa quando o preço fica acima da referência ou a natureza do objeto é incompatível com os benefícios.',
       opcoes: ['Aplicado', 'Afastado', 'N/A'],
-      justificar: ['Afastado'],
       campos: [
         { chave: 'itens_aplicado', rotulo: 'Itens ou grupos com exclusividade ou cota reservada', quando: ['Aplicado'] },
         { chave: 'inciso', rotulo: 'Inciso do art. 10 do Decreto nº 8.538/2015', quando: ['Afastado'], opcoes: INCISOS_ART10 },
@@ -115,11 +111,6 @@ const CATALOGO_CHECKLIST = (function () {
     item('SAD-04', SAD, 'Os critérios de sustentabilidade são próprios do objeto (Guia Nacional de Contratações Sustentáveis), e não só genéricos?'),
     item('SAD-05', SAD, 'Nenhum preço da pesquisa (sites ou cotações) terá mais de 6 meses na data prevista do edital, e os preços de compras antigas foram atualizados por índice?', { ajuda: 'IN SEGES/ME nº 65/2021, art. 5º. No SRP, aproveitar o prazo da IRP para atualizar a pesquisa.' }),
 
-    item('DCCA-00', DCCA, 'Modelo de termo de contrato da AGU usado (versão de dezembro/2025)', {
-      ajuda: 'Os números dos itens abaixo seguem este modelo. Obras e serviços de engenharia e serviços com dedicação exclusiva de mão de obra têm modelos próprios: escolha o mais próximo e confira os números.',
-      contrato: 'sim',
-      opcoes: ['Compras', 'Serviços'],
-    }),
     item('DCCA-01', DCCA, 'Vigência contada da última assinatura do contrato', {
       contrato: 'sim',
       refs: { Compras: 'Cláusula 2ª', 'Serviços': 'Cláusula 2ª' },
@@ -190,10 +181,14 @@ function objetoDoChecklist(categoria, naturezaTic) {
   return '';
 }
 
-/** Modelo de contrato escolhido no item DCCA-00 ('' = ainda não escolhido). */
-function modeloDoChecklist(respostas) {
-  const r = (respostas || {})['DCCA-00'];
-  return r && MODELOS_CONTRATO_CHECKLIST.indexOf(r.r) !== -1 ? r.r : '';
+/**
+ * Modelo de termo de contrato da AGU (dez/2025), definido pelo objeto (decidido em 04/12/2026): Compra = Compras;
+ * Serviço = Serviços; '' = ainda não se sabe (TIC sem compra/serviço). Os números dos itens da DCCA seguem o modelo.
+ */
+function modeloDoChecklist(objeto) {
+  if (objeto === 'Compra') return 'Compras';
+  if (objeto === 'Serviço') return 'Serviços';
+  return '';
 }
 
 /** O item vale para esta lista? ctx: { tipo, objeto, contrato, modelo }. */
@@ -286,10 +281,8 @@ function comHistoricoChecklist(historico, ctx, papel, acao) {
 }
 
 function contextoDaLista(c, ficha, registro) {
-  return {
-    tipo: registro.tipo, contrato: registro.contrato, objeto: objetoDoChecklist(c.categoria, registro.natureza_tic),
-    modelo: modeloDoChecklist(registro.respostas),
-  };
+  const objeto = objetoDoChecklist(c.categoria, registro.natureza_tic);
+  return { tipo: registro.tipo, contrato: registro.contrato, objeto: objeto, modelo: modeloDoChecklist(objeto) };
 }
 
 /** O que falta para concluir ('' = nada). */
@@ -419,7 +412,6 @@ if (typeof module !== 'undefined') {
   module.exports = {
     VERSAO_CHECKLIST: VERSAO_CHECKLIST,
     TIPOS_CHECKLIST: TIPOS_CHECKLIST,
-    MODELOS_CONTRATO_CHECKLIST: MODELOS_CONTRATO_CHECKLIST,
     CATALOGO_CHECKLIST: CATALOGO_CHECKLIST,
     objetoDoChecklist: objetoDoChecklist,
     itemAplicavelChecklist: itemAplicavelChecklist,

@@ -412,14 +412,16 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
     células mescladas e sem grupo de um item só · CATMAT/CATSER ativo, descrição igual à dele, unidade de medida do
     Compras.gov.br e quantidades inteiras · **ME/EPP** (respostas Aplicado / Afastado / N/A): aplicado pede os itens;
     **afastado pede o inciso do art. 10 do Decreto nº 8.538/2015** (lista com os incisos I a IV, texto conferido no
-    Planalto), os itens e uma justificativa própria do caso · sustentabilidade própria do objeto · pesquisa de preços com
+    Planalto) e os itens; **sem justificativa** (decidido em 04/12/2026: o inciso já diz o motivo) · sustentabilidade própria do objeto · pesquisa de preços com
     no máximo 6 meses na data do edital (no SRP, atualizar durante a IRP).
   - **DCCA respondida inciso por inciso (04/12/2026, versão 3 do catálogo)**: só quando **"Haverá contrato?" = Sim**. A
     DCCA precisa de respostas objetivas em relação aos incisos da minuta. **Muda a regra anterior de "nunca citar número
     de cláusula da AGU"**: agora os números aparecem, sempre ligados ao modelo e à versão (os números mudam entre versões).
-    - Primeiro item: **modelo de termo de contrato da AGU** usado (Compras ou Serviços, versão de dezembro/2025),
-      sugerido pela categoria. Os números dos itens seguem o modelo escolhido (ex.: prazo de decisão = 8.1.8.1 em compras
-      e 8.1.10.1 em serviços). Números conferidos nos modelos e nos despachos da DCCA.
+    - **Modelo de termo de contrato da AGU** (Compras ou Serviços, versão de dezembro/2025): **definido sozinho pelo
+      objeto** escolhido no topo (decidido em 04/12/2026; não é pergunta): Aquisição = Compras; Serviços e Engenharia =
+      Serviços; TIC = o que se marca (compra ou serviço). Aparece no início do bloco. Os números dos itens seguem o modelo
+      (ex.: prazo de decisão = 8.1.8.1 em compras e 8.1.10.1 em serviços). Números conferidos nos modelos e nos despachos
+      da DCCA. Engenharia tem modelo próprio na AGU: a tela avisa para conferir os números.
     - Minuta: vigência contada da **última** assinatura (Ratifico / Não ratifico + prazo de vigência) · caput das
       obrigações do contratante (8.1) e do contratado (9.1) com "além daquelas previstas no TR" (Ratifico / Não ratifico)
       · prazo de decisão sobre requerimentos e prazo de resposta ao reequilíbrio (só o prazo) · itens do TR que vão para o
