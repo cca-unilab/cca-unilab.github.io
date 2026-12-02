@@ -61,7 +61,7 @@ export function camposEditaveis(u: Perfil | null, entidade: Entidade): '*' | str
   if (coordena(u)) return '*';
   if (entidade !== 'fichas') return [];
   const campos: string[] = [];
-  if (u.areas.includes('DAPC')) campos.push('valor_pesquisa');
+  if (u.areas.includes('DAPC')) campos.push('valor_pesquisa', 'numero_dfd');
   if (u.areas.includes('DILIC') || u.areas.includes('SAD')) campos.push('valor_homologado');
   return campos;
 }

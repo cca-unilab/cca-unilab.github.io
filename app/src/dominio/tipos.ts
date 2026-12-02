@@ -103,6 +103,8 @@ export interface Ficha extends Registro {
   processo_contratacao: string;
   valor_pesquisa: number; // 0 = não informado
   valor_homologado: number; // 0 = não informado
+  /** Número do DFD no PGC ("37/2026"); não vem do PNCP. CCA e DAPC preenchem. '' = não informado. */
+  numero_dfd: string;
 }
 
 /** Listas de opções: "modalidades" e "unidades" (do cadastro; antes dele, do PCA atual) e "integrantes" (usuários ativos da CCA e da DAPC). */

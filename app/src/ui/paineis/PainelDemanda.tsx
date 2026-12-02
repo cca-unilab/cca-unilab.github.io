@@ -26,6 +26,9 @@ export function textoParaValor(t: string): number | null {
   return isNaN(n) || n < 0 ? null : Math.round(n * 100) / 100;
 }
 
+/** Nº do DFD no PGC: "37/2026" (número/ano). */
+const DFD_VALIDO = /^\d{1,6}\/\d{4}$/;
+
 /** Texto do campo "Ordem de processamento": o número atual ou para onde a demanda vai ao salvar. */
 function descreverOrdem(original: Ficha, form: Ficha): string {
   const secaoNova = secaoDe(form);
@@ -41,7 +44,8 @@ export function PainelDemanda({ id }: { id: string }) {
   const coord = editaTudo(usuario);
   const editaPesquisa = podeEditar(usuario, 'fichas', 'valor_pesquisa');
   const editaHomologado = podeEditar(usuario, 'fichas', 'valor_homologado');
-  const editaAlgo = coord || editaPesquisa || editaHomologado;
+  const editaDfd = podeEditar(usuario, 'fichas', 'numero_dfd');
+  const editaAlgo = coord || editaPesquisa || editaHomologado || editaDfd;
   const contratacoes = useEntidade('contratacoes');
   const fichas = useEntidade('fichas');
   const opcoes = useEntidade('opcoes');
@@ -78,13 +82,15 @@ export function PainelDemanda({ id }: { id: string }) {
     const pesquisa = textoParaValor(valores.pesquisa);
     const homologado = textoParaValor(valores.homologado);
     if (pesquisa === null || homologado === null) return setErro('Valor inválido. Use o formato 1.234,56.');
+    const dfd = (form!.numero_dfd ?? '').trim();
+    if (dfd && !DFD_VALIDO.test(dfd)) return setErro('Nº do DFD inválido. Use o formato 37/2026.');
     if (form!.integrante_suplente && form!.integrante_suplente === form!.integrante_titular) {
       return setErro('O suplente precisa ser diferente do titular.');
     }
     const demandas = demandasDoAno(contratacoes, fichas, contratacao!.ano);
     // Mudou prioridade ou status (seção): vai para o fim do nível na seção e renumera as outras
     const { ordem: _ordem, ...campos } = form!;
-    const alteradas = reposicionar(demandas, id, { ...campos, valor_pesquisa: pesquisa, valor_homologado: homologado });
+    const alteradas = reposicionar(demandas, id, { ...campos, numero_dfd: dfd, valor_pesquisa: pesquisa, valor_homologado: homologado });
     if (!alteradas.length) return fecharPainel();
     const desfazer = await salvarFichas(alteradas, demandas.map((d) => d.ficha));
     avisar({ texto: `Demanda ${contratacao!.pgc} salva`, desfazer });
@@ -175,8 +181,13 @@ export function PainelDemanda({ id }: { id: string }) {
         </fieldset>
 
         <fieldset>
-          <legend>Valores</legend>
+          <legend>DFD e valores</legend>
           <div class="grade-campos">
+            <label class="rotulo">
+              Nº do DFD <small>(CCA/DAPC)</small>
+              <input class="campo" placeholder="37/2026" disabled={!editaDfd} value={form.numero_dfd ?? ''} onInput={(e) => mudar({ numero_dfd: e.currentTarget.value })} />
+            </label>
+            <span />
             <label class="rotulo">
               Valor de pesquisa <small>(DAPC)</small>
               <input class="campo" inputMode="decimal" placeholder="0,00" disabled={!editaPesquisa} value={valores.pesquisa} onInput={(e) => setValores({ ...valores, pesquisa: e.currentTarget.value })} />

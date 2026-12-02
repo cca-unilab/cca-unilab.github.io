@@ -8,7 +8,7 @@
 const VERSAO_API = 1;
 
 // Tipos: s = texto, s? = texto ou vazio (null), n = número, b = sim/não, j = lista/objeto (JSON)
-// Campos novos entram SEMPRE no fim da lista (antes de _recebido_em), com migração em garantirEstrutura().
+// Campos novos entram SEMPRE no fim da lista (antes de _recebido_em): migrarColunasNovas() (configurar.js) abre a coluna.
 const ESQUEMA = {
   // ► Nova entidade: acrescente aqui (mesmos campos do tipo em app/src/dominio/tipos.ts).
   itens: {
@@ -62,6 +62,8 @@ const ESQUEMA = {
       ['integrante_titular', 's'], ['integrante_suplente', 's'], ['ud', 's'], ['processo_origem', 's'],
       ['processo_contratacao', 's'], ['valor_pesquisa', 'n'], ['valor_homologado', 'n'],
       ['criado_em', 's'], ['atualizado_em', 's'],
+      // Campo novo (02/12/2026): número do DFD no PGC ("37/2026"); CCA e DAPC preenchem
+      ['numero_dfd', 's'],
     ],
   },
   // Link do SEI (pesquisa pública) de cada contratação — aba própria, separada das Fichas (a "Cópia do PCA"

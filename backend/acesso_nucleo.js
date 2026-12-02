@@ -717,7 +717,7 @@ function camposPermitidos(u, entidade) {
   if (coordena) return '*';
   if (entidade !== 'fichas') return [];
   const campos = [];
-  if (areas.indexOf('DAPC') !== -1) campos.push('valor_pesquisa');
+  if (areas.indexOf('DAPC') !== -1) campos.push('valor_pesquisa', 'numero_dfd');
   if (areas.indexOf('DILIC') !== -1 || areas.indexOf('SAD') !== -1) campos.push('valor_homologado');
   return campos;
 }

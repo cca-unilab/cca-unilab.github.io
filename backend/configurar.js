@@ -44,11 +44,31 @@ function configurar() {
 }
 
 function prepararAba(planilha, nome, colunas) {
-  const aba = planilha.getSheetByName(nome) || planilha.insertSheet(nome);
+  const existente = planilha.getSheetByName(nome);
+  if (existente) migrarColunasNovas(existente, colunas);
+  const aba = existente || planilha.insertSheet(nome);
   if (aba.getMaxColumns() < colunas.length) aba.insertColumnsAfter(aba.getMaxColumns(), colunas.length - aba.getMaxColumns());
   aba.getRange(1, 1, 1, colunas.length).setValues([colunas]).setFontWeight('bold').setBackground('#e3ecfd');
   aba.setFrozenRows(1);
   // Tudo como texto: impede a planilha de transformar "2026-09-24" em data ou "10:00" em hora
   aba.getRange(1, 1, aba.getMaxRows(), colunas.length).setNumberFormat('@');
   return aba;
+}
+
+/**
+ * Campo novo numa aba que já tem dados (ex.: numero_dfd nas Fichas, 02/12/2026): os campos novos entram antes de
+ * _recebido_em, então abre uma coluna vazia antes dela para cada nome que falta — os dados existentes andam junto
+ * e nada fica desalinhado. Só age se a aba tiver menos colunas que o esperado (custa uma leitura nesse caso).
+ */
+function migrarColunasNovas(aba, colunas) {
+  if (aba.getLastColumn() >= colunas.length || aba.getLastRow() < 1) return;
+  const lidos = aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(function (v) { return String(v).trim(); });
+  if (lidos.indexOf(COLUNA_RECEBIDO) === -1) return;
+  colunas.forEach(function (nome) {
+    if (lidos.indexOf(nome) !== -1) return;
+    const posicao = lidos.indexOf(COLUNA_RECEBIDO); // 0 = coluna A
+    aba.insertColumnBefore(posicao + 1);
+    aba.getRange(1, posicao + 1).setValue(nome);
+    lidos.splice(posicao, 0, nome);
+  });
 }

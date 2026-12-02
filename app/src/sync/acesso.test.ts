@@ -321,7 +321,7 @@ describe('funções temporárias (2B)', () => {
     expect(acesso.camposPermitidos(u(), 'fichas')).toBe('*');
     relogio('2026-12-01T12:00:00Z');
     expect(u().poderes.coordena).toBe(false);
-    expect(acesso.camposPermitidos(u(), 'fichas')).toEqual(['valor_pesquisa']);
+    expect(acesso.camposPermitidos(u(), 'fichas')).toEqual(['valor_pesquisa', 'numero_dfd']);
     acesso.definirSubstituto(ctx, coord, serv.id, '');
     expect(u().substituto_ate).toBe(acesso.SEM_PRAZO);
     expect(u().poderes.coordena).toBe(true);
@@ -481,6 +481,14 @@ describe('permissões de gravação', () => {
     expect(r.ok).toBe(true);
     expect(gravada()).toMatchObject({ prioridade: 2, status: '1 - Planejamento', valor_pesquisa: 1234.5, valor_homologado: 0 });
     expect(r.ajustado).toMatchObject({ prioridade: 2, valor_pesquisa: 1234.5 });
+  });
+
+  it('a DAPC grava o Nº do DFD; DILIC não', () => {
+    enviar({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 2 }));
+    expect(enviar({ nivel: 'servidor', areas: ['DAPC'] }, ficha({ numero_dfd: '37/2026', atualizado_em: 'T2' }), 'S2').ok).toBe(true);
+    expect(gravada()).toMatchObject({ prioridade: 2, numero_dfd: '37/2026' });
+    enviar({ nivel: 'servidor', areas: ['DILIC'] }, ficha({ prioridade: 2, numero_dfd: '1/2026', atualizado_em: 'T3' }), 'S3');
+    expect(gravada().numero_dfd).toBe('37/2026');
   });
 
   it('DILIC e SAD gravam só o valor homologado, mesmo em demanda ainda sem ficha', () => {

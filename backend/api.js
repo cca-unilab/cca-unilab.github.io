@@ -48,6 +48,7 @@ function tabelasDaPlanilha(planilha) {
     let aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
     // Entidade nova: cria a aba sozinha (sem precisar rodar configurar() de novo)
     if (!aba) aba = prepararAba(planilha, ESQUEMA[entidade].aba, cabecalho(entidade));
+    else migrarColunasNovas(aba, cabecalho(entidade)); // campo novo no ESQUEMA (configurar.js)
     const colunas = cabecalho(entidade).length;
     let cache = null;
     const ler = function () {

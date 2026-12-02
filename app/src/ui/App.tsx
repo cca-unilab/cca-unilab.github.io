@@ -95,6 +95,7 @@ function TituloContratacao({ id }: { id: string }) {
   return (
     <>
       PGC {c.pgc}
+      {f?.numero_dfd && <> · DFD {f.numero_dfd}</>}
       <small class="painel-processo">
         {f?.processo_contratacao ? 'Processo ' : f?.processo_origem ? 'Processo de origem ' : 'Sem número de processo'}
         <CopiarProcesso numero={f?.processo_contratacao || f?.processo_origem || ''} />
@@ -134,6 +135,8 @@ function Estrutura() {
   const { painel, fecharPainel } = useEstado();
   const telaVisivel: Tela = telaPermitida(tela, usuario) ? tela : 'inicio';
   const Pronta = TELA[telaVisivel];
+  // Trocou de tela pelo menu: o painel da tela anterior fecha sozinho (pedido de 02/12/2026)
+  useEffect(() => fecharPainel(), [telaVisivel]);
 
   return (
     <div class="estrutura">

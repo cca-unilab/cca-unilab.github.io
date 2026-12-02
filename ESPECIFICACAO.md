@@ -599,11 +599,19 @@ _A tela "Plano" (lista por número, sem segmentos) continua como visão de consu
 | Integrante administrativo **titular** | Coordenação |
 | Integrante administrativo **suplente** | Coordenação e DAPC (pelo Acompanhamento) |
 | UD Centralizadora, Processo de origem, Processo de contratação | Coordenação |
+| **Nº do DFD** (número do DFD no PGC, ex.: `37/2026`) | Coordenação e DAPC |
 | Valor de pesquisa | DAPC (e Coordenação) |
 | Valor homologado | DILIC/SAD (e Coordenação) |
 | Objeto, Categoria, Valor estimado, Previsão de início | **Ninguém** — vêm do PNCP (corrigir lá) |
 
 Saem: **GUT**, **Data Estimada**, **Observações**.
+
+**Nº do DFD** (02/12/2026, modo de teste, ainda não publicado): o DFD é o documento inicial no PGC e dá origem ao número da
+contratação; o PNCP não traz o número dele. **Não é** o número da contratação (`158565-65/2026`) nem o do documento no SEI.
+Formato `número/ano`. Campo no painel da demanda (bloco **"DFD e valores"**); aparece também no título do painel da
+**Linha de produção** e do **Acompanhamento da DAPC** ("PGC … · DFD 37/2026"). Coluna `numero_dfd` na aba **Fichas**,
+criada sozinha antes de `_recebido_em` (`migrarColunasNovas`, em `backend/configurar.js`). Atenção: o **Recomeçar
+dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD digitados.
 
 ### Classificação de prioridade
 1. Altíssima · 2. Alta · 3. Média · 4. Baixa · 5. Baixíssima
@@ -786,6 +794,9 @@ uma camada adicional de proteção).
 **Construído em 28/11/2026 (passo 1, modo de teste):**
 - Na tela **Demandas**, painel da demanda: bloco **"Link do SEI (pesquisa pública)"**, logo abaixo dos campos da
   ficha. Botões **Salvar link**, **Testar link** e **Abrir no SEI**.
+- **Enxugado em 02/12/2026 (pedido do usuário):** saíram o texto de ajuda ("Na pesquisa pública do SEI…") e o botão
+  **Testar link**, com a linha do resultado do teste. Ficam **Salvar link** (quando o link muda) e **Abrir no SEI**:
+  se abriu, o link funciona. O teste pelo servidor (abaixo) continua no backend, sem botão no app.
 - **Quem cola e testa:** por enquanto **todas as unidades** (qualquer pessoa com área, além de Coordenação e
   Administrador) — decidido pelo usuário em 28/11/2026.
 - **Onde fica:** aba própria **"SEI"** na planilha "Sistema CCA - dados" (uma linha por contratação; nunca no

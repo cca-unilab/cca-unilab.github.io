@@ -1,0 +1,36 @@
+# Ajustes visuais pendentes (Sistema CCA)
+
+Lista montada com o Iristenio a partir de 02/12/2026. Marcados com ✅ = feitos no código (02/12/2026), testados
+no servidor falso, **sem commit e sem publicação** (backend e app). Publicar só quando ele pedir.
+
+## Demandas
+
+1. ✅ **Tirar o texto de ajuda do bloco "Link do SEI (pesquisa pública)"** no painel lateral da demanda
+   ("Na pesquisa pública do SEI, passe o captcha… Documentos restritos não aparecem por esse link.").
+   O título do bloco já basta. Onde: `app/src/ui/paineis/BlocoSei.tsx` (parágrafo `class="dica"`).
+2. ✅ **Campo novo: número do DFD** no painel da demanda (o PNCP não traz esse dado).
+   - É o número do DFD **no PGC**, no formato `37/2026`. Não é o número da contratação (`158565-65/2026`, que vem do
+     PNCP no campo "número da futura contratação") nem o número do documento no SEI.
+   - O DFD é o documento inicial no PGC e dá origem ao número da contratação.
+   - **Quem preenche:** CCA ou DAPC. As outras unidades só veem.
+   - Hoje não existe lugar para ele (nem na Linha de produção).
+   - **Onde aparece:** painel da demanda (onde se preenche), **Linha de produção** e **Acompanhamento da DAPC**.
+     Nenhum outro lugar por enquanto.
+   - Obs.: muda planilha e backend, não é só visual. Ao publicar: backend primeiro (a coluna `numero_dfd` é criada
+     sozinha na aba Fichas), depois o app. Arquivos: `backend/nucleo.js`, `configurar.js` (`migrarColunasNovas`),
+     `api.js`, `fichas_nucleo.js`, `acesso_nucleo.js`; `app/src/dominio/tipos.ts`, `fichas.ts`, `acesso.ts`;
+     `app/src/ui/paineis/PainelDemanda.tsx`, `app/src/ui/App.tsx`; teste em `app/src/sync/acesso.test.ts`.
+
+4. ✅ **Tirar o botão "Testar link"** do bloco do SEI no painel da demanda. Fica só "Abrir no SEI": se abriu, o link
+   funciona. Onde: `app/src/ui/paineis/BlocoSei.tsx`. Junto sai a linha com o resultado do teste ("Abriu · processo…").
+   O "Salvar link" continua aparecendo quando o link é alterado.
+
+## Geral (todas as telas)
+
+3. ✅ **Fechar o painel lateral ao trocar de menu.** Hoje, com uma demanda aberta, ir para Prazos (ou outra tela) deixa o
+   painel aberto. Ele deve fechar sozinho. Onde: `app/src/ui/App.tsx` (o painel já fecha ao trocar de usuário; falta
+   fechar ao trocar de tela).
+
+## Princípio geral
+
+- **Enxugar o texto das telas**: tirar explicações longas quando o título já diz o que fazer.

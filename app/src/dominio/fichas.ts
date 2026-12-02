@@ -53,6 +53,7 @@ export function fichaPadrao(c: Contratacao): Ficha {
     processo_contratacao: '',
     valor_pesquisa: 0,
     valor_homologado: 0,
+    numero_dfd: '',
     criado_em: '',
     atualizado_em: '',
   };

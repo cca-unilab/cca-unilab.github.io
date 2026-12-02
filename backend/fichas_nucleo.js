@@ -58,7 +58,7 @@ function fichaVazia(id, ano) {
   return {
     id: id, ano: Number(ano) || 0, prioridade: 0, ordem: 0, status: '0 - Sem processo', modalidade: '',
     integrante_titular: '', integrante_suplente: '', ud: '', processo_origem: '', processo_contratacao: '',
-    valor_pesquisa: 0, valor_homologado: 0, criado_em: '', atualizado_em: '',
+    valor_pesquisa: 0, valor_homologado: 0, criado_em: '', atualizado_em: '', numero_dfd: '',
   };
 }
 
@@ -98,6 +98,7 @@ function fichasDoPca(contratacoes, mapaPca, agora) {
       processo_contratacao: p.processo_contratacao || '',
       valor_pesquisa: p.valor_pesquisa || 0,
       valor_homologado: p.valor_homologado || 0,
+      numero_dfd: '',
       criado_em: agora,
       atualizado_em: agora,
       _gut: p.gut || 0,
