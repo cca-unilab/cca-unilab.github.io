@@ -1,0 +1,29 @@
+/* ============ Pontos de atenção (ESPECIFICACAO.md, 5.8) ============ */
+.linha-atencao { grid-template-columns: 76px minmax(0, 1.3fr) minmax(0, 1fr); }
+.linha-atencao .objeto small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-atencao .motivo-atencao { display: flex; flex-direction: column; font-size: 15px; min-width: 0; }
+.linha-atencao .motivo-atencao small { color: var(--texto-2); font-size: 13px; }
+.linha-atencao:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; }
+.linha-limite { cursor: default; }
+.linha-limite .pgc { color: var(--perigo); font-weight: 700; }
+.lista-pgcs { flex-direction: row !important; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip-pgc {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie-2);
+  color: var(--texto); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.chip-pgc:hover { border-color: var(--primaria); color: var(--primaria); }
+.nota-atencao { margin: 4px 14px 8px; }
+
+/* Número ao lado do item no menu */
+.menu-contagem {
+  margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--perigo); color: #fff;
+  font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.menu.recolhido .menu-contagem { display: none; }
+.menu.recolhido .menu-flutuante .menu-contagem { display: inline-block; }
+
+@container (max-width: 520px) {
+  .linha-atencao { grid-template-columns: 64px minmax(0, 1fr); }
+  .linha-atencao > * { grid-column: 2; }
+  .linha-atencao > .pgc { grid-column: 1; }
+}

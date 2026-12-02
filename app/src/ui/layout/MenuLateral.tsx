@@ -9,6 +9,7 @@ import { useUsuario, useUsuarioReal } from '../sessao';
 import { useSair } from '../acoes/sair';
 import { IconeBusca, IconeFechar, IconeMenu, IconeRecolher, IconeSair, IconeSeta } from '../icones';
 import { BuscaMenu } from './BuscaMenu';
+import { useContagemAtencao } from '../telas/TelaAtencao';
 
 const CHAVE_GRUPOS = 'cca_menu_grupos';
 const CHAVE_RECOLHIDO = 'cca_menu_recolhido';
@@ -53,6 +54,7 @@ export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: Readonly
   const status = !online && sync.status !== 'desconectado' ? 'offline' : sync.status;
   const grupos = gruposDoUsuario(usuario);
   const meus = gruposDaArea(usuario);
+  const atencao = useContagemAtencao();
 
   const [recolhido, setRecolhido] = useState(() => lerLocal(CHAVE_RECOLHIDO, false));
   const [gaveta, setGaveta] = useState(false);
@@ -92,6 +94,11 @@ export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: Readonly
       <item.Icone />
       <span class="menu-rotulo">{item.rotulo}</span>
       {!prontas.has(item.tela) && <span class="menu-obra" title="Em construção" />}
+      {item.tela === 'atencao' && atencao > 0 && (
+        <span class="menu-contagem" title={`${atencao} ${atencao === 1 ? 'ponto' : 'pontos'} de atenção na sua área`}>
+          {atencao}
+        </span>
+      )}
     </button>
   );
 

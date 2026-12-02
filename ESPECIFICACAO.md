@@ -516,8 +516,38 @@ As duas continuam, com papéis diferentes (resolve a dúvida da seção 6):
 | DCCA | **Vigências** | Fora da linha da demanda (ver 5.9) |
 | Acompanhamento | **Linha de produção** | Colunas por etapa (5.7). **Construída em 28/11/2026** (ver 5.4) |
 | CCA | **Prazos** | Prazos, prorrogações com justificativa, limite de 4 processos por servidor. **Construída em 28/11/2026** (ver 5.5) |
-| Acompanhamento | **Pontos de atenção** | Prazos atrasados (exceto os 90 dias), divergência PNCP × ficha, limite de 4 processos |
+| Acompanhamento | **Pontos de atenção** | Prazos atrasados (exceto os 90 dias), divergência PNCP × ficha, limite de 4 processos, cadastro incompleto e planejamento parado. **Construída em 02/12/2026** (ver abaixo) |
 | — | **Início** | "Com a sua área" (chegando para você): **construído em 28/11/2026**. Falta: prazos vencendo da área |
+
+#### Tela Pontos de atenção — decidido e construído em 02/12/2026
+**Decidido pelo usuário:**
+- **Alertas**: prazos atrasados, limite de 4 processos e divergências PNCP × ficha (os da especificação) e, além deles,
+  **cadastro incompleto** e **planejamento parado**. "Processo sem link do SEI" ficou de fora.
+- Do PCA antigo não vem nada além da ideia de "sem classificação": a GUT e a Data Estimada saíram, a Portaria 811 virou a
+  prioridade e as "minhas demandas" estão no Acompanhamento da DAPC.
+- **Agrupados por tipo de alerta** (uma seção por tipo; a mesma demanda pode aparecer em mais de uma).
+- **Abre na área da pessoa**, com o botão **"Ver todos"** (e "Só a minha área" para voltar). A Coordenação (e Administrador e
+  substituto) vê tudo desde o início.
+- **Número só no menu**: ao lado de "Pontos de atenção", quantos alertas são da área da pessoa. Nada no Início.
+
+**Como funciona:**
+- **Prazos atrasados**: os mesmos da tela Prazos, sem os 90 dias, sem as suspensas e sem os que têm justificativa (prorrogado
+  não atrasa). Área: a do ato (Abertura: CCA; Planejamento: DAPC; minuta do edital e orientação: DILIC/SAD; minutas de contrato
+  e ata: DCCA; ajustes: CCA, DAPC e DCCA); nos outros atos (§ 10), a área da etapa em que o processo está.
+- **Limite de 4 processos**: a regra da tela Prazos (titular em mais de 4 demandas com Status 1, somando os anos). Uma linha
+  por pessoa, com as demandas; tocar numa demanda abre o painel dela. Da Coordenação.
+- **Divergências PNCP × ficha** (Coordenação): (a) demanda **retirada do plano no PNCP** com processo andando (Status 1 a 3);
+  (b) **Status da ficha diferente do da etapa** (o mesmo aviso da Linha de produção). A divergência pela **situação dos itens
+  no PNCP** (homologado, fracassado, contrato publicado) depende da leitura de licitações e contratos (seção 7): entra quando ela existir.
+- **Cadastro incompleto** (Coordenação): sem prioridade (fora concluídas e canceladas); com Status 1 a 3 sem titular ou sem
+  etapa na Linha de produção. Uma linha por demanda, com tudo o que falta.
+- **Planejamento parado** (DAPC): 60 dias ou mais sem documento novo, com a DAPC (a regra do Acompanhamento da DAPC).
+- **Tocar** abre o painel da tela de origem: Prazos (prazo), Linha de produção (Status × etapa, falta só a etapa, parada) ou
+  Demandas (os demais). Filtros: texto e titular. Todos os anos juntos.
+- **Só leitura**: nada é gravado; tudo é calculado dos registros de Prazos, Linha de produção, Demandas e PNCP (sem backend novo).
+- Arquivos: `app/src/dominio/atencao.ts` (`montarPontosAtencao`, `areasDoPrazo`, `ehDaMinhaArea`, `contarDaMinhaArea`),
+  `app/src/ui/telas/TelaAtencao.tsx` (`TelaAtencao`, `usePontosAtencao`, `useContagemAtencao`), `app/src/ui/layout/MenuLateral.tsx`
+  (número no menu), `app/src/estilos/atencao.css`. Testes: `app/src/dominio/atencao.test.ts`.
 
 ### 5.9 Depois da conclusão (DCCA)
 Aditivos, apostilamentos, prorrogações e repactuações (podem ocorrer no mesmo processo) interessam à DCCA e serão

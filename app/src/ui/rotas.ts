@@ -69,7 +69,7 @@ export const GRUPOS: GrupoMenu[] = [
       { tela: 'calendario', rotulo: 'Calendário', Icone: IconeCalendario, origem: 'atual',
         descricao: 'Datas previstas, sessões das licitações e fins de vigência.' },
       { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
-        descricao: 'O que precisa de cuidado: demandas sem classificação ou sem integrante, prazos vencidos, divergências com o PNCP.' },
+        descricao: 'O que precisa de cuidado: prazos atrasados, servidor acima do limite de 4 processos, divergências PNCP × ficha, cadastro incompleto e planejamento parado.' },
     ],
   },
   {
