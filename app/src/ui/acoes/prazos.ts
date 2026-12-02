@@ -1,12 +1,10 @@
 // Ações da tela Prazos: tudo é pedido ao servidor (ação "prazo"), que confere, grava e registra no histórico.
 import type { AtoPrazo } from '../../dominio/tipos';
-import { ErroSomenteLeitura } from '../../dados/repositorio';
-import { chamarComSessao, lerVerComo, sincronizar } from '../../sync/motor';
+import { pedirAoServidor } from './servidor';
 
+/** Uma ida ao servidor; o prazo gravado entra na tela na hora (F09, 03/12/2026). */
 async function pedir(op: string, dados: object): Promise<void> {
-  if (lerVerComo()) throw new ErroSomenteLeitura('Modo “Ver como…”: nada é gravado. Use “Voltar” na faixa azul para sair dele.');
-  await chamarComSessao('prazo', { op, ...dados });
-  await sincronizar();
+  await pedirAoServidor('prazo', { op, ...dados });
 }
 
 export const iniciarPrazo = (contratacao: string, ato: AtoPrazo, inicio: string, descricao = '') => pedir('iniciar', { contratacao, ato, inicio, descricao });

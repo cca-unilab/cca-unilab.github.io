@@ -19,6 +19,14 @@ const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = requir
 const PORTA = 8787;
 
 const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
+// F09: anota o que cada pedido grava, para a resposta devolver ("alterados"), como o servidor de verdade
+let gravados = null;
+for (const [entidade, tabela] of Object.entries(tabelas)) {
+  const { atualizar, anexar } = tabela;
+  tabela.atualizar = (i, valores) => (gravados?.push({ entidade, valores }), atualizar(i, valores));
+  tabela.anexar = (valores) => (gravados?.push({ entidade, valores }), anexar(valores));
+}
+const COM_ALTERADOS = new Set(['linha', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
 const usuarios = nucleo.tabelaEmMemoria();
 const sessoes = nucleo.tabelaEmMemoria();
 
@@ -297,7 +305,11 @@ createServer((req, res) => {
   req.on('end', async () => {
     let resposta;
     try {
-      resposta = await atender(JSON.parse(corpo));
+      const pedido = JSON.parse(corpo);
+      gravados = [];
+      resposta = await atender(pedido);
+      if (resposta?.ok && COM_ALTERADOS.has(pedido.acao)) resposta.alterados = nucleo.registrosGravados(gravados);
+      gravados = null;
     } catch (e) {
       resposta = { ok: false, erro: String(e.message || e) };
     }

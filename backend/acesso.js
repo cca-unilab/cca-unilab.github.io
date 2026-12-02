@@ -155,13 +155,19 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   // F02/F03: PNCP e SEI público no ar? Só o administrador força uma nova verificação.
   if (req.acao === 'conexoes') return verificarConexoes(!!req.forcar && u.nivel === 'administrador');
 
-  const tabelas = tabelasDaPlanilha(planilha);
+  const gravados = [];
+  const tabelas = tabelasDaPlanilha(planilha, gravados);
   atualizarIntegrantes(tabelas, ctx);
-  if (req.acao === 'testar_sei') return testarLinkSei(tabelas, u, req.id, ctx.agora);
-  if (req.acao === 'conferir_sei') return conferirSei(tabelas, ctx, u, req.id);
-  if (req.acao === 'prazo') return atenderPrazo(tabelas, ctx, u, req);
-  if (req.acao === 'cadastro') return executarCadastro(contextoCadastros(tabelas, ctx, u), req);
-  if (req.acao === 'linha') return atenderLinha(tabelas, ctx, u, req);
+  // F09: estas ações devolvem o que gravaram ("alterados"); o app mostra na hora, sem baixar tudo de novo
+  const comAlterados = function (r) {
+    if (r && r.ok) r.alterados = registrosGravados(gravados);
+    return r;
+  };
+  if (req.acao === 'testar_sei') return comAlterados(testarLinkSei(tabelas, u, req.id, ctx.agora));
+  if (req.acao === 'conferir_sei') return comAlterados(conferirSei(tabelas, ctx, u, req.id));
+  if (req.acao === 'prazo') return comAlterados(atenderPrazo(tabelas, ctx, u, req));
+  if (req.acao === 'cadastro') return comAlterados(executarCadastro(contextoCadastros(tabelas, ctx, u), req));
+  if (req.acao === 'linha') return comAlterados(atenderLinha(tabelas, ctx, u, req));
   const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarRegistro, ajustarRegistro(tabelas)));
   if (resposta.log && resposta.log.length) {
     resposta.log.forEach(function (l) { l.push(u.login); });

@@ -4,18 +4,14 @@ import type { Area } from '../../dominio/acesso';
 import type { Cadastro } from '../../dominio/tipos';
 import { ErroSomenteLeitura } from '../../dados/repositorio';
 import { aoMudarSessao, chamarComSessao, lerSessao, lerVerComo, sincronizar } from '../../sync/motor';
+import { pedirAoServidor } from './servidor';
 
 const bloquearVerComo = () => {
   if (lerVerComo()) throw new ErroSomenteLeitura('Modo “Ver como…”: nada é gravado. Use “Voltar” na faixa azul para sair dele.');
 };
 
-async function pedir<T>(op: string, dados: object): Promise<T> {
-  bloquearVerComo();
-  await sincronizar(); // envia antes o que estiver na fila
-  const r = await chamarComSessao<T>('cadastro', { op, ...dados });
-  await sincronizar();
-  return r;
-}
+/** Uma ida ao servidor; o que ele gravou entra na tela na hora (F09, 03/12/2026). */
+const pedir = <T extends object>(op: string, dados: object): Promise<T> => pedirAoServidor<T>('cadastro', { op, ...dados });
 
 export const copiarCadastroDoPca = (tipo: Cadastro['tipo']) => pedir<{ quantidade: number }>('copiar', { tipo });
 export const salvarCadastro = (dados: Pick<Cadastro, 'tipo' | 'nome' | 'descricao' | 'caminhos' | 'situacao'> & { id?: string }) => pedir<{ fichas: number }>('salvar', dados);
@@ -84,7 +80,7 @@ async function pedirIntegrantes(op: string, dados: object = {}): Promise<Respost
   const r = await chamarComSessao<Resposta>('integrantes', { op, ...dados });
   lista = r.integrantes;
   avisar();
-  await sincronizar(); // a lista de integrantes dos formulários acompanha
+  void sincronizar(); // a lista de integrantes dos formulários acompanha, sem fazer esperar
   return r;
 }
 

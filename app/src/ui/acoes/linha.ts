@@ -4,10 +4,12 @@
 // Agora: a fila só vai antes se houver algo nela; o servidor devolve o processo já atualizado, que entra na tela na hora;
 // o resto (histórico, Status da ficha) chega pela sincronização em segundo plano. Ao marcar um item, a marca aparece
 // antes mesmo da resposta e é desfeita se o servidor recusar.
-import type { Caminho, LinhaProducao, NumeroEtapa, Registro } from '../../dominio/tipos';
-import { ErroSomenteLeitura, listarFila, substituirLocais } from '../../dados/repositorio';
-import { chamarComSessao, lerSessao, lerVerComo, sincronizar } from '../../sync/motor';
+import type { Caminho, HistoricoLinha, LinhaProducao, NumeroEtapa, Registro } from '../../dominio/tipos';
+import { substituirLocais } from '../../dados/repositorio';
+import { lerSessao, lerVerComo } from '../../sync/motor';
 import { hojeISO } from '../../dominio/datas';
+import { bloquearVerComo, pedirAoServidor } from './servidor';
+import { proximaEtapa } from '../../dominio/linha';
 
 /** Resposta do servidor: o processo atualizado e as etapas concluídas sozinhas (F05). */
 export interface RespostaLinha {
@@ -15,18 +17,22 @@ export interface RespostaLinha {
   automaticas?: { de: number; para: number }[];
 }
 
-async function pedir(op: string, dados: object): Promise<RespostaLinha> {
-  if (lerVerComo()) throw new ErroSomenteLeitura('Modo “Ver como…”: nada é gravado. Use “Voltar” na faixa azul para sair dele.');
-  // O que estiver na fila vai antes (ex.: valor homologado, Status), só se houver
-  if ((await listarFila()).length) await sincronizar();
-  const r = await chamarComSessao<RespostaLinha>('linha', { op, ...dados });
-  if (r.linha) {
-    await substituirLocais([{ entidade: 'linhas', id: r.linha.id, registro: r.linha as Registro }]);
-    void sincronizar(); // histórico e Status da ficha, sem fazer a pessoa esperar
-  } else {
-    await sincronizar(); // observações e dados da DAPC: a tela mostra o que voltou do servidor
+/** Uma ida ao servidor: o que ele gravou (processo, histórico, Status, observações) entra na tela na hora (F09). */
+const pedir = (op: string, dados: object): Promise<RespostaLinha> => pedirAoServidor<RespostaLinha>('linha', { op, ...dados });
+
+/**
+ * Mostra a mudança antes da resposta do servidor; se ele recusar, volta ao que era (F07/F09).
+ * Mesmo atualizado_em: a versão do servidor (mais nova) sempre substitui esta.
+ */
+async function naHora(l: LinhaProducao, mudanca: Partial<LinhaProducao>, pedido: () => Promise<RespostaLinha>): Promise<RespostaLinha> {
+  bloquearVerComo();
+  await substituirLocais([{ entidade: 'linhas', id: l.id, registro: { ...l, ...mudanca } as Registro }]);
+  try {
+    return await pedido();
+  } catch (e) {
+    await substituirLocais([{ entidade: 'linhas', id: l.id, registro: l as Registro }]);
+    throw e;
   }
-  return r;
 }
 
 /** A etapa vai junto: se outra pessoa já mudou, o servidor recusa. */
@@ -40,19 +46,18 @@ export async function marcarItem(l: LinhaProducao, item: string, situacao: 'feit
   if (situacao) {
     itens[item] = { situacao, em: hojeISO(new Date()), por: lerSessao()?.usuario.nome ?? '', motivo, documento, incluido_em: incluido || data };
   } else delete itens[item];
-  // Mesmo atualizado_em: a versão do servidor (mais nova) sempre substitui esta
-  if (!lerVerComo()) await substituirLocais([{ entidade: 'linhas', id: l.id, registro: { ...l, itens } as Registro }]);
-  try {
-    return await pedir('marcar', { ...daLinha(l), item, situacao, motivo, documento, data });
-  } catch (e) {
-    await substituirLocais([{ entidade: 'linhas', id: l.id, registro: l as Registro }]);
-    throw e;
-  }
+  if (lerVerComo()) return pedir('marcar', { ...daLinha(l), item, situacao, motivo, documento, data }); // recusa com o aviso certo
+  return naHora(l, { itens }, () => pedir('marcar', { ...daLinha(l), item, situacao, motivo, documento, data }));
 }
 
 /** Botão "Desfazer" do aviso de conclusão automática: volta a etapa e desmarca o item. */
 export const desfazerConclusao = (l: LinhaProducao, item: string) => pedir('desfazer', { ...daLinha(l), item });
-export const concluirEtapa = (l: LinhaProducao, data: string) => pedir('concluir', { ...daLinha(l), data });
+/** Concluir: a etapa seguinte aparece na hora; se o servidor recusar, volta. */
+export const concluirEtapa = (l: LinhaProducao, data: string) => {
+  const seguinte = proximaEtapa(l.caminho, l.etapa);
+  const pedido = () => pedir('concluir', { ...daLinha(l), data });
+  return !lerVerComo() ? naHora(l, { etapa: seguinte, desde: data, aguardando_limite: false }, pedido) : pedido();
+};
 export const voltarEtapa = (l: LinhaProducao, para: NumeroEtapa, motivo: string) => pedir('voltar', { ...daLinha(l), para, motivo });
 export const pularEtapa = (l: LinhaProducao, motivo: string) => pedir('pular', { ...daLinha(l), motivo });
 export const trocarCaminho = (l: LinhaProducao, caminho: Caminho, motivo: string) => pedir('caminho', { ...daLinha(l), caminho, motivo });
@@ -65,4 +70,21 @@ export const definirModalidade = (l: LinhaProducao, modalidade: string, caminho:
 export const salvarDadosDapc = (contratacao: string, dados: { sintese?: string; suplente?: string; valor_pesquisa?: number }) => pedir('dados_dapc', { contratacao, ...dados });
 export const editarHistorico = (historico: string, dia: string, motivo: string) => pedir('hist_editar', { historico, dia, motivo });
 export const retirarHistorico = (historico: string, motivo: string) => pedir('hist_retirar', { historico, motivo });
-export const anotarHistorico = (contratacao: string, dia: string, motivo: string) => pedir('hist_anotar', { contratacao, dia, motivo });
+/**
+ * Incluir observação: aparece na lista na hora (registro provisório, só neste aparelho); quando o servidor responde, o
+ * provisório sai e fica o gravado. Se recusar, some e a tela mostra o motivo (F09).
+ */
+export async function anotarHistorico(contratacao: string, dia: string, motivo: string): Promise<RespostaLinha> {
+  bloquearVerComo();
+  const agora = new Date().toISOString();
+  const provisorio: HistoricoLinha = {
+    id: `provisorio-${crypto.randomUUID()}`, contratacao, linha: 1, data: agora, usuario: lerSessao()?.usuario.nome ?? '', tipo: 'anotacao',
+    etapa_de: 0, etapa_para: 0, dia, item: '', de: '', para: '', motivo: motivo.trim(), criado_em: agora, atualizado_em: agora,
+  };
+  await substituirLocais([{ entidade: 'linha_historico', id: provisorio.id, registro: provisorio }]);
+  try {
+    return await pedir('hist_anotar', { contratacao, dia, motivo });
+  } finally {
+    await substituirLocais([{ entidade: 'linha_historico', id: provisorio.id, registro: null }]);
+  }
+}

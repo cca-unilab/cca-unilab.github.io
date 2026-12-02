@@ -20,6 +20,7 @@ Situações possíveis:
 | F06 | Linha de produção: mostrar os documentos do SEI em todos os itens (caso 23/2026) | Implementada em 02/12/2026 (aguarda publicação) |
 | F07 | Linha de produção: marcar item sem esperar o servidor | Implementada em 02/12/2026 (aguarda publicação) |
 | F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
+| F09 | Botões sem espera em todo o sistema (observações, Concluir etapa, Prazos, Cadastros…) | Implementada em 03/12/2026 |
 
 ---
 
@@ -260,3 +261,46 @@ _Pedida em 02/12/2026._
 - **Depende de:** nada. Afeta a F05 (o que conta como "tudo atendido" na Preparação do SRP).
 - **Implementada em 02/12/2026:** item `contrato_srp` (opcional) em `itensDaEtapa` de `backend/linha_nucleo.js` e
   `app/src/dominio/linha.ts`; regra do SEI em `regraDoItemSei` e `app/src/dominio/pistas.ts`. ESPECIFICACAO.md 5.1 atualizada.
+
+## F09 — Botões sem espera em todo o sistema
+_Pedida em 03/12/2026. Continuação da F07 (que resolveu só o "Marcar")._
+
+- **O problema:** outros botões ainda demoram como o "Marcar" demorava (ex.: **Incluir observação**). Cada ida ao Google Apps
+  Script leva alguns segundos, e esses botões fazem **duas ou três idas em fila** antes de liberar a tela.
+- **Levantamento (03/12/2026, no código):**
+
+  | Onde | Botões | Idas hoje | Depois |
+  |---|---|---|---|
+  | Linha de produção — histórico | Incluir observação, Editar e Retirar registro | 2 a 3 | 1, e a observação aparece na hora |
+  | Acompanhamento DAPC | Salvar dados da DAPC (síntese, suplente, valor) | 2 a 3 | 1 |
+  | Linha de produção — etapa | Concluir etapa, Voltar, Pular, Trocar caminho, Desfazer | 1 (desde a F07), mas o formulário espera a resposta | 1, com a etapa mudando na hora (Concluir) e o formulário fechando logo |
+  | Prazos | Iniciar, Entregar, Reabrir, Prorrogar, Justificar, Excluir, Ação, Feriados | 2 | 1, com a mudança na hora |
+  | Cadastros | Salvar, Copiar do PCA, Integrantes | 3 | 1 |
+  | Painel do usuário (Usuários) | Salvar usuário | até 3 | 1 |
+  | Demandas — SEI | Testar link, Conferir no SEI | 3 | 2 (a leitura do SEI é lenta por natureza; a fila só vai antes se tiver algo) |
+  | Administração | Cópia do PCA, Recomeçar, Sincronizar PNCP | 3 | sem mudança (uso raro, só do Administrador) |
+  | Fichas (Demandas, campos) | edição dos campos | já é na hora (fila local) | sem mudança |
+
+- **Como fazer (uma vez, para todos):**
+  1. **Servidor:** ao atender um pedido, ele anota tudo o que gravou (processo, histórico, prazo, ficha…) e devolve junto
+     na resposta (`backend/nucleo.js`, `bancoDeTabelas`; `backend/acesso.js`, `atenderComSessao`).
+  2. **Aplicativo:** um único jeito de pedir (`app/src/ui/acoes/`): a fila só vai antes se tiver algo; o que voltou do
+     servidor entra na tela na hora; a sincronização geral vai em segundo plano. Aplicar em `linha.ts`, `prazos.ts`,
+     `cadastros.ts`, `sei.ts` e no salvar de `PainelUsuario.tsx`.
+  3. **Na tela:** o formulário fecha na hora e mostra "Gravando…"; se o servidor recusar, a tela volta e mostra o motivo
+     (`PainelLinha.tsx`, `HistoricoLinha.tsx`, `BlocoDapc.tsx`, telas de Prazos e Cadastros).
+  4. **Servidor mais rápido em todos os pedidos:** ler só as abas que o pedido usa (`tabelasDaPlanilha`, `backend/api.js`).
+- **Regra para as próximas telas:** registrada na memória do Claude ("Ações sem espera"): uma ida ao servidor por clique, o
+  servidor devolve o que gravou, a tela muda na hora.
+- **Cuidado:** o servidor continua conferindo e gravando tudo (segurança); se outra pessoa mudou algo antes, a recusa continua.
+- **Quem usa:** todos. **Depende de:** nada.
+- **Implementada em 03/12/2026:**
+  - Servidor: `tabelasDaPlanilha` (`backend/api.js`) abre cada aba só quando usada e anota as gravações;
+    `registrosGravados` (`backend/nucleo.js`); `atenderComSessao` (`backend/acesso.js`) devolve `alterados` nas ações
+    linha, prazo, cadastro, conferir_sei e testar_sei.
+  - App: `pedirAoServidor`, `enviarFilaSeHouver` e `bloquearVerComo` (arquivo novo `app/src/ui/acoes/servidor.ts`), usados
+    em `linha.ts`, `prazos.ts`, `cadastros.ts` e `sei.ts`; `naHora` e `anotarHistorico` com registro provisório
+    (`app/src/ui/acoes/linha.ts`): Concluir etapa e Incluir observação aparecem na hora.
+  - Telas: o formulário fecha ao clicar em `PainelLinha.tsx`, `HistoricoLinha.tsx` e `PainelPrazos.tsx`.
+  - Testes: `app/src/sync/alterados.test.ts`.
+  - Ficaram como estavam: Cópia do PCA, Recomeçar e Sincronizar PNCP (raros, do Administrador).

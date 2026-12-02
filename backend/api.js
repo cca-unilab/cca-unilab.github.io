@@ -42,31 +42,43 @@ function abrirPlanilha() {
 }
 
 /** Adapta cada aba ao formato esperado pelo núcleo (lê uma vez, grava linha a linha). */
-function tabelasDaPlanilha(planilha) {
+/**
+ * Abas da planilha como tabelas. Cada aba só é aberta quando o pedido a usa (F09, 03/12/2026: antes abria todas a cada
+ * pedido). gravados (opcional): lista onde se anota cada linha gravada, para a resposta devolver o que mudou.
+ */
+function tabelasDaPlanilha(planilha, gravados) {
   const tabelas = {};
   Object.keys(ESQUEMA).forEach(function (entidade) {
-    let aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
-    // Entidade nova: cria a aba sozinha (sem precisar rodar configurar() de novo)
-    if (!aba) aba = prepararAba(planilha, ESQUEMA[entidade].aba, cabecalho(entidade));
-    else migrarColunasNovas(aba, cabecalho(entidade)); // campo novo no ESQUEMA (configurar.js)
     const colunas = cabecalho(entidade).length;
+    let aba = null;
+    const abrir = function () {
+      if (aba) return aba;
+      aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
+      // Entidade nova: cria a aba sozinha (sem precisar rodar configurar() de novo)
+      if (!aba) aba = prepararAba(planilha, ESQUEMA[entidade].aba, cabecalho(entidade));
+      else migrarColunasNovas(aba, cabecalho(entidade)); // campo novo no ESQUEMA (configurar.js)
+      return aba;
+    };
     let cache = null;
     const ler = function () {
       if (cache === null) {
-        const n = aba.getLastRow() - 1;
+        const n = abrir().getLastRow() - 1;
         cache = n > 0 ? linhasLidas(aba.getRange(2, 1, n, colunas).getDisplayValues()) : [];
       }
       return cache;
     };
+    const anotar = function (valores) { if (gravados) gravados.push({ entidade: entidade, valores: valores }); };
     tabelas[entidade] = {
       linhas: ler,
       atualizar: function (i, valores) {
         ler()[i] = valores;
-        aba.getRange(i + 2, 1, 1, colunas).setValues(linhasSeguras([valores]));
+        abrir().getRange(i + 2, 1, 1, colunas).setValues(linhasSeguras([valores]));
+        anotar(valores);
       },
       anexar: function (valores) {
         ler().push(valores);
-        aba.getRange(cache.length + 1, 1, 1, colunas).setValues(linhasSeguras([valores]));
+        abrir().getRange(cache.length + 1, 1, 1, colunas).setValues(linhasSeguras([valores]));
+        anotar(valores);
       },
     };
   });

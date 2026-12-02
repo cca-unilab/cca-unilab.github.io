@@ -46,8 +46,10 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
     setTexto(textoInicial);
     setErro('');
   };
+  /** O formulário fecha na hora; o servidor confirma em seguida (F09). Se recusar, o motivo aparece na tela. */
   const enviar = async (pedido: () => Promise<unknown>, aviso: string) => {
-    if (await executar(pedido, aviso)) abrir(null);
+    abrir(null);
+    await executar(pedido, aviso);
   };
   const botoes = (rotulo: string, pronto: boolean, aoConfirmar: () => unknown) => (
     <div class="linha">
@@ -110,6 +112,7 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
   return (
     <fieldset>
       <legend>{so ? 'Observações' : 'Histórico'}</legend>
+      {erro && !aberto && !(so && observa) && <p class="erros" role="alert">{erro}</p>}
       {so && observa && (
         <div class="nova-observacao">
           <textarea
@@ -119,24 +122,27 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
             aria-label="Nova observação"
             placeholder="Andamento ou dificuldade encontrada"
             value={novoTexto}
-            disabled={ocupado}
             onInput={(e) => setNovoTexto(e.currentTarget.value)}
           />
           <div class="linha">
-            <input class="campo" type="date" aria-label="Data da observação" value={novoDia} max={hoje} disabled={ocupado} onInput={(e) => setNovoDia(e.currentTarget.value)} />
+            <input class="campo" type="date" aria-label="Data da observação" value={novoDia} max={hoje} onInput={(e) => setNovoDia(e.currentTarget.value)} />
             <button
               type="button"
               class="botao primario"
               disabled={ocupado || !novoDia || novoTexto.trim().length < 3}
-              onClick={() =>
-                void executar(() => anotarHistorico(id, novoDia, novoTexto), 'Observação incluída').then((ok) => {
-                  if (!ok) return;
-                  setNovoTexto('');
-                  setNovoDia(hoje);
-                })
-              }
+              onClick={() => {
+                // F09: a observação aparece na lista na hora e o campo fica livre; se o servidor recusar, o texto volta
+                const [texto, dia] = [novoTexto, novoDia];
+                setNovoTexto('');
+                setNovoDia(hoje);
+                void executar(() => anotarHistorico(id, dia, texto), 'Observação incluída').then((ok) => {
+                  if (ok) return;
+                  setNovoTexto(texto);
+                  setNovoDia(dia);
+                });
+              }}
             >
-              {ocupado ? 'Salvando…' : 'Incluir'}
+              {ocupado ? 'Gravando…' : 'Incluir'}
             </button>
           </div>
           <small>Visível a toda a CCA. Não escreva dados pessoais.</small>

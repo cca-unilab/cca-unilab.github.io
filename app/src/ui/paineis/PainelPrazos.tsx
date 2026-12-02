@@ -58,13 +58,14 @@ export function PainelPrazos({ id }: { id: string }) {
   };
 
   /** Executa um pedido ao servidor; devolve se deu certo. */
+  /** O formulário fecha na hora; o servidor confirma em seguida (F09). Se recusar, o motivo aparece na tela. */
   async function executar(pedido: () => Promise<void>, aviso: string): Promise<boolean> {
     setOcupado(true);
     setErro('');
+    setAberto(null);
     try {
       await pedido();
       avisar({ texto: aviso });
-      setAberto(null);
       return true;
     } catch (e) {
       setErro(mensagem(e));

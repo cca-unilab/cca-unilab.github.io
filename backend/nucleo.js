@@ -359,6 +359,28 @@ function bancoDeTabelas(tabelas, agora) {
   };
 }
 
+/**
+ * Linhas gravadas num pedido → { entidade: [registros] }, no formato da sincronização (alteracoesDesde). Se a mesma
+ * linha foi gravada mais de uma vez, vale a última. F09 (03/12/2026): a resposta leva o que mudou, e o app mostra na
+ * hora, sem uma segunda ida ao servidor.
+ */
+function registrosGravados(gravados) {
+  const porChave = {};
+  const ordem = [];
+  (gravados || []).forEach(function (g) {
+    const chave = g.entidade + '\u0000' + g.valores[0];
+    if (!porChave[chave]) ordem.push(chave);
+    porChave[chave] = g;
+  });
+  const dados = {};
+  ordem.forEach(function (chave) {
+    const g = porChave[chave];
+    if (!dados[g.entidade]) dados[g.entidade] = [];
+    dados[g.entidade].push(linhaParaRegistro(g.entidade, g.valores));
+  });
+  return dados;
+}
+
 /** Tabela em memória (para testes e simulação). */
 function tabelaEmMemoria() {
   const linhas = [];
@@ -381,6 +403,7 @@ if (typeof module !== 'undefined') {
     processar: processar,
     tabelaEmMemoria: tabelaEmMemoria,
     bancoDeTabelas: bancoDeTabelas,
+    registrosGravados: registrosGravados,
     celulaSegura: celulaSegura,
     celulaLida: celulaLida,
     linhasSeguras: linhasSeguras,

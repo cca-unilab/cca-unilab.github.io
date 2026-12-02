@@ -6,6 +6,7 @@ import { useUsuario } from '../sessao';
 import { useEntidade } from '../../dados/ganchos';
 import { sincronizar } from '../../sync/motor';
 import { encerrarSessoes, resetarSenha, salvarUsuario, useUsuarios, type DadosUsuario } from '../acoes/usuarios';
+import { enviarFilaSeHouver } from '../acoes/servidor';
 import { situacao } from '../telas/TelaUsuarios';
 
 const VAZIO: DadosUsuario = { nome: '', login: '', nivel: 'servidor', areas: [], ativo: true };
@@ -64,9 +65,9 @@ export function PainelUsuario({ id }: { id: string }) {
       if (!ok) return;
     }
     return executar(async () => {
-      if (mudou) await sincronizar(); // envia antes o que estiver na fila
+      if (mudou) await enviarFilaSeHouver(); // o que estiver na fila vai antes
       const r = await salvarUsuario(form);
-      if (mudou) await sincronizar();
+      if (mudou) void sincronizar(); // as fichas com o nome novo chegam em segundo plano (F09)
       if (r.senha_provisoria) {
         abrirPainel({ tipo: 'usuario', id: r.usuario.id });
         await mostrarSenha(r.usuario.nome, r.senha_provisoria);

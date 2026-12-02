@@ -204,8 +204,10 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
     setVerTodos(false);
     setErro('');
   };
+  /** O formulário fecha na hora; o servidor confirma em seguida (F09). Se recusar, o motivo aparece na tela. */
   const enviar = async (pedido: () => Promise<unknown>, aviso: string) => {
-    if (await executar(pedido, aviso)) abrir(null);
+    abrir(null);
+    await executar(pedido, aviso);
   };
   /**
    * Aviso depois de marcar: se a etapa concluiu sozinha (F05), diz para onde o processo foi e oferece "Desfazer"
