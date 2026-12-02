@@ -4,7 +4,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, dataBR, normalizar } from '../../dominio/contratacoes';
 import { demandasDoAno, type Demanda } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
-import { acabouDeChegar, areasQueFaltam, COLUNAS, diasNaEtapa, ETAPAS, itensDaLinha, montarQuadro, prazoMaisUrgente, rotuloAreas, statusDiverge, type Cartao } from '../../dominio/linha';
+import { acabouDeChegar, COLUNAS, diasNaEtapa, ETAPAS, montarQuadro, prazoMaisUrgente, rotuloAreas, statusDiverge, type Cartao } from '../../dominio/linha';
 import { datasDaLista, rotuloPrazo } from '../../dominio/prazos';
 import type { Area } from '../../dominio/acesso';
 import { editaTudo } from '../../dominio/acesso';
@@ -31,6 +31,7 @@ export function TelaLinha() {
   const linhas = useEntidade('linhas');
   const prazos = useEntidade('prazos');
   const feriados = useEntidade('feriados');
+  const dapc = useEntidade('dapc');
   const hoje = hojeISO(useAgora());
   const [anoEscolhido, setAno] = useState<number | null>(null);
   const [busca, setBusca] = useState('');
@@ -44,6 +45,8 @@ export function TelaLinha() {
   const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
   const quadro = useMemo(() => montarQuadro(demandas, linhas), [demandas, linhas]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
+  // Nome curto que a DAPC dá à demanda (Dados da DAPC): no cartão, no lugar do objeto do PNCP
+  const sinteseDe = useMemo(() => new Map(dapc.map((d) => [d.id, d.sintese])), [dapc]);
   const titulares = [...new Set(demandas.map((d) => d.ficha.integrante_titular).filter(Boolean))].sort();
 
   const minhas: Area[] = usuario ? [...usuario.areas, ...(editaTudo(usuario) ? (['CCA'] as Area[]) : [])] : [];
@@ -51,7 +54,7 @@ export function TelaLinha() {
   const termo = normalizar(busca);
   const visivel = ({ contratacao: c, ficha: f }: Demanda) =>
     (!titular || f.integrante_titular === titular) &&
-    (!termo || normalizar([c.pgc, c.id, c.objeto, f.ud, f.processo_contratacao, f.processo_origem].join(' ')).includes(termo));
+    (!termo || normalizar([c.pgc, c.id, c.objeto, sinteseDe.get(c.id) ?? '', f.ud, f.processo_contratacao, f.processo_origem].join(' ')).includes(termo));
 
   const colunas = COLUNAS.map((e) => ({ etapa: e, itens: quadro.colunas[e].filter((c) => visivel(c.demanda)) })).filter((c) => !minha || ehMinha(ETAPAS[c.etapa].areas));
   const semEtapa = minha && !editaTudo(usuario) ? [] : quadro.sem_etapa.filter(visivel);
@@ -144,7 +147,7 @@ export function TelaLinha() {
                       {aberta && (
                         <div class="grade-cartoes">
                           {itens.map((d) => (
-                            <CartaoSimples key={d.linha?.id ?? d.contratacao.id} d={d} atual={aberto(d.contratacao.id)} aoAbrir={() => abrir(d.contratacao.id)} />
+                            <CartaoSimples key={d.linha?.id ?? d.contratacao.id} d={d} sintese={sinteseDe.get(d.contratacao.id) ?? ''} atual={aberto(d.contratacao.id)} aoAbrir={() => abrir(d.contratacao.id)} />
                           ))}
                         </div>
                       )}
@@ -162,14 +165,14 @@ export function TelaLinha() {
               {semEtapa.length > 0 && (
                 <Coluna titulo="Sem etapa" areas="Coordenação registra" quantidade={semEtapa.length} extra="sem-etapa">
                   {semEtapa.map((d) => (
-                    <CartaoSimples key={d.contratacao.id} d={d} atual={aberto(d.contratacao.id)} aoAbrir={() => abrir(d.contratacao.id)} />
+                    <CartaoSimples key={d.contratacao.id} d={d} sintese={sinteseDe.get(d.contratacao.id) ?? ''} atual={aberto(d.contratacao.id)} aoAbrir={() => abrir(d.contratacao.id)} />
                   ))}
                 </Coluna>
               )}
               {colunas.map(({ etapa, itens }) => (
                 <Coluna key={etapa} titulo={`${etapa} ${ETAPAS[etapa].rotulo}`} areas={rotuloAreas(ETAPAS[etapa].areas)} quantidade={itens.length} extra={ehMinha(ETAPAS[etapa].areas) ? 'minha' : ''}>
                   {itens.map((c) => (
-                    <CartaoProcesso key={c.linha.id} c={c} hoje={hoje} feriados={lista} prazo={prazoMaisUrgente(prazos, c.linha, hoje, lista)} atual={aberto(c.demanda.contratacao.id)} aoAbrir={() => abrir(c.demanda.contratacao.id)} />
+                    <CartaoProcesso key={c.linha.id} c={c} sintese={sinteseDe.get(c.demanda.contratacao.id) ?? ''} hoje={hoje} feriados={lista} prazo={prazoMaisUrgente(prazos, c.linha, hoje, lista)} atual={aberto(c.demanda.contratacao.id)} aoAbrir={() => abrir(c.demanda.contratacao.id)} />
                   ))}
                 </Coluna>
               ))}
@@ -195,8 +198,9 @@ function Coluna({ titulo, areas, quantidade, extra, children }: { titulo: string
   );
 }
 
-function CartaoProcesso({ c, hoje, feriados, prazo, atual, aoAbrir }: {
+function CartaoProcesso({ c, sintese, hoje, feriados, prazo, atual, aoAbrir }: {
   c: Cartao;
+  sintese: string;
   hoje: string;
   feriados: ReadonlySet<string>;
   prazo: ReturnType<typeof prazoMaisUrgente>;
@@ -204,22 +208,17 @@ function CartaoProcesso({ c, hoje, feriados, prazo, atual, aoAbrir }: {
   aoAbrir: () => void;
 }) {
   const { contratacao, ficha } = c.demanda;
-  const itens = itensDaLinha(c.linha).filter((i) => !i.opcional);
-  const feitos = itens.filter((i) => i.marca).length;
-  const faltam = areasQueFaltam(c.linha);
   const dias = diasNaEtapa(c.linha, hoje);
+  const tempo = dias === 0 ? 'hoje' : dias === 1 ? 'há 1 dia' : `há ${dias} dias`;
   return (
     <button class="cartao-etapa" aria-current={atual} onClick={aoAbrir}>
       <span class="pgc">
         {contratacao.pgc}
         {c.linha.linha > 1 && ` · linha ${c.linha.linha}`}
       </span>
-      <span class="objeto">{contratacao.objeto}</span>
-      {ficha.integrante_titular && <small>{ficha.integrante_titular}</small>}
-      <small>
-        {feitos} de {itens.length} · {dias === 0 ? 'hoje' : dias === 1 ? 'há 1 dia' : `há ${dias} dias`}
-      </small>
-      <small>{faltam.length ? `Falta: ${rotuloAreas(faltam)}` : 'Pronto para concluir'}</small>
+      <span class="objeto" title={contratacao.objeto}>{sintese || contratacao.objeto}</span>
+      {/* Enxuto (02/12/2026): titular e tempo na etapa; itens e "Falta" ficam no painel */}
+      <small>{ficha.integrante_titular ? `${ficha.integrante_titular} · ${tempo}` : tempo}</small>
       <span class="selos">
         {acabouDeChegar(c.linha, hoje, feriados) && <span class="selo-prazo chegou">chegou {dataBR(c.linha.desde).slice(0, 5)}</span>}
         {c.linha.aguardando_limite && <span class="selo-prazo vencendo">Aguardando limite</span>}
@@ -238,11 +237,11 @@ function CartaoProcesso({ c, hoje, feriados, prazo, atual, aoAbrir }: {
   );
 }
 
-function CartaoSimples({ d, atual, aoAbrir }: { d: Demanda & { linha?: LinhaProducao }; atual: boolean; aoAbrir: () => void }) {
+function CartaoSimples({ d, sintese, atual, aoAbrir }: { d: Demanda & { linha?: LinhaProducao }; sintese: string; atual: boolean; aoAbrir: () => void }) {
   return (
     <button class="cartao-etapa" aria-current={atual} onClick={aoAbrir}>
       <span class="pgc">{d.contratacao.pgc}</span>
-      <span class="objeto">{d.contratacao.objeto}</span>
+      <span class="objeto" title={d.contratacao.objeto}>{sintese || d.contratacao.objeto}</span>
       <small>{d.ficha.status}</small>
       {d.linha && d.ficha.status.startsWith('5') && <small>Parou em: {ETAPAS[d.linha.etapa].rotulo}</small>}
     </button>
