@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import type { Caminho, LeituraSei, LinhaProducao, NumeroEtapa } from '../../dominio/tipos';
 import { editaTudo } from '../../dominio/acesso';
 import { BlocoDapc } from './BlocoDapc';
+import { BlocoEquipe } from './BlocoEquipe';
 import { dataBR } from '../../dominio/contratacoes';
 import { fichaPadrao } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
@@ -64,6 +65,7 @@ export function PainelLinha({ id }: { id: string }) {
       )}
 
       {n !== 0 && <BlocoDapc id={id} ficha={ficha} />}
+      <BlocoEquipe id={id} ficha={ficha} />
       {!naDapc && observacoes}
       <HistoricoLinha id={id} linhas={linhas} />
 

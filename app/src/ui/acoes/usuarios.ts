@@ -59,9 +59,18 @@ export interface DadosUsuario {
   nivel: Nivel;
   areas: Area[];
   ativo: boolean;
+  /* F10 (03/12/2026) */
+  sem_acesso: boolean;
+  nome_completo: string;
+  email: string;
+  unidade: string;
+  siape: string;
+  integrante: '' | 'SIM' | 'NAO';
+  /** Sem o campo, o servidor mantém o CPF que já está lá (só o Administrador vê e envia). */
+  cpf?: string;
 }
 
-/** Cria ou altera. Ao criar, devolve a senha provisória (mostrada uma única vez). */
+/** Cria ou altera. Ao criar (ou ao dar acesso a quem não tinha), devolve a senha provisória (mostrada uma única vez). */
 export async function salvarUsuario(dados: DadosUsuario): Promise<{ usuario: Usuario; senha_provisoria?: string }> {
   const r = await chamarComSessao<{ usuario: Usuario; senha_provisoria?: string }>('salvar_usuario', { usuario: dados });
   guardar(r.usuario);

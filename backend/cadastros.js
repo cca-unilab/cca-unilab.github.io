@@ -23,13 +23,3 @@ function lerCadastroDoPca(tipo) {
   return linhasDoPca('Modalidades').map(function (o) { return { nome: o['Nome da Modalidade'], descricao: '' }; });
 }
 
-function lerIntegrantesDoPca() {
-  return linhasDoPca('Integrantes').map(function (o) {
-    return { login: normalizarLogin(o['E-mail']), vocativo: o.Vocativo, siape: o.SIAPE, cpf: o.CPF };
-  });
-}
-
-/** Ação "integrantes" (CPF e SIAPE: só quem coordena; conferido em executarIntegrantes). */
-function atenderIntegrantes(ctx, u, req) {
-  return executarIntegrantes(ctx, u, usuariosParaCadastro(ctx), req, lerIntegrantesDoPca);
-}

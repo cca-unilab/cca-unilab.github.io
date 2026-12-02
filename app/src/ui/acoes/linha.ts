@@ -4,7 +4,7 @@
 // Agora: a fila só vai antes se houver algo nela; o servidor devolve o processo já atualizado, que entra na tela na hora;
 // o resto (histórico, Status da ficha) chega pela sincronização em segundo plano. Ao marcar um item, a marca aparece
 // antes mesmo da resposta e é desfeita se o servidor recusar.
-import type { Caminho, HistoricoLinha, LinhaProducao, NumeroEtapa, Registro } from '../../dominio/tipos';
+import type { Caminho, HistoricoLinha, IntegranteEquipe, LinhaProducao, NumeroEtapa, PapelEquipe, Registro } from '../../dominio/tipos';
 import { substituirLocais } from '../../dados/repositorio';
 import { lerSessao, lerVerComo } from '../../sync/motor';
 import { hojeISO } from '../../dominio/datas';
@@ -68,6 +68,9 @@ export const acertarStatus = (l: LinhaProducao) => pedir('acertar_status', daLin
 export const definirModalidade = (l: LinhaProducao, modalidade: string, caminho: Caminho) => pedir('modalidade', { ...daLinha(l), modalidade, caminho });
 /** Bloco "Dados da DAPC": só vai o que mudou. */
 export const salvarDadosDapc = (contratacao: string, dados: { sintese?: string; suplente?: string; valor_pesquisa?: number }) => pedir('dados_dapc', { contratacao, ...dados });
+/** F10: equipe de planejamento da demanda (Coordenação ou DAPC). */
+export const incluirNaEquipe = (contratacao: string, papel: PapelEquipe, funcao: IntegranteEquipe['funcao'], pessoa: string) => pedir('equipe_incluir', { contratacao, papel, funcao, pessoa });
+export const retirarDaEquipe = (equipe: string) => pedir('equipe_retirar', { equipe });
 export const editarHistorico = (historico: string, dia: string, motivo: string) => pedir('hist_editar', { historico, dia, motivo });
 export const retirarHistorico = (historico: string, motivo: string) => pedir('hist_retirar', { historico, motivo });
 /**

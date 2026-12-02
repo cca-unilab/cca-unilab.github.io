@@ -3,7 +3,7 @@
 // ► Nova entidade? Acrescente a loja em AppDB e crie-a num bloco `if (versaoAntiga < N)`,
 //   aumentando VERSAO. Nunca altere blocos antigos (os aparelhos já instalados dependem deles).
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { AcaoPrazo, Cadastro, Contratacao, DadosDapc, EdicaoLinha, EventoHistorico, Feriado, Ficha, HistoricoLinha, HistoricoPrazo, Item, ItemFila, ItemPncp, LeituraSei, LinhaProducao, Opcoes, PcaMantido, Prazo, RegistroSei, Sincronizacao } from '../dominio/tipos';
+import type { AcaoPrazo, Cadastro, Contratacao, DadosDapc, EdicaoLinha, EventoHistorico, Feriado, Ficha, HistoricoLinha, HistoricoPrazo, IntegranteEquipe, Item, ItemFila, ItemPncp, LeituraSei, LinhaProducao, Opcoes, PcaMantido, Prazo, RegistroSei, Sincronizacao } from '../dominio/tipos';
 
 export interface AppDB extends DBSchema {
   itens: { key: string; value: Item };
@@ -25,6 +25,7 @@ export interface AppDB extends DBSchema {
   dapc: { key: string; value: DadosDapc };
   cadastros: { key: string; value: Cadastro };
   pca_mantidos: { key: string; value: PcaMantido };
+  equipes: { key: string; value: IntegranteEquipe };
   fila_sync: { key: string; value: ItemFila; indexes: { registro_id: string } };
   config: { key: string; value: { chave: string; valor: unknown } };
 }
@@ -33,7 +34,7 @@ export interface AppDB extends DBSchema {
 // mesmo IndexedDB — com nomes iguais, um app leria/apagaria os dados do outro.
 // O criar-projeto.ps1 troca 'app' pelo nome da pasta do projeto. Nunca mude depois de publicado.
 export const NOME_BANCO = 'sistema cca';
-const VERSAO = 10;
+const VERSAO = 11;
 
 let conexao: Promise<IDBPDatabase<AppDB>> | null = null;
 
@@ -90,7 +91,11 @@ export function abrirBanco(): Promise<IDBPDatabase<AppDB>> {
         db.createObjectStore('cadastros', { keyPath: 'id' });
         db.createObjectStore('pca_mantidos', { keyPath: 'id' });
       }
-      // if (versaoAntiga < 11) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
+      if (versaoAntiga < 11) {
+        // F10: equipe de planejamento da demanda
+        db.createObjectStore('equipes', { keyPath: 'id' });
+      }
+      // if (versaoAntiga < 12) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
     },
   });
   return conexao;

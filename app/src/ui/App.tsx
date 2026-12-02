@@ -14,7 +14,7 @@ import { TelaPrazos } from './telas/TelaPrazos';
 import { TelaLinha } from './telas/TelaLinha';
 import { TelaAcompanhamento } from './telas/TelaAcompanhamento';
 import { TelaCadastros } from './telas/TelaCadastros';
-import { PainelCadastro, PainelIntegrante } from './paineis/PainelCadastros';
+import { PainelCadastro } from './paineis/PainelCadastros';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
 import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
@@ -60,7 +60,6 @@ function TituloPainel({ painel }: { painel: Painel }) {
   if (painel.tipo === 'usuario') return <TituloUsuario id={painel.id} />;
   if (painel.tipo === 'feriados') return <>Feriados</>;
   if (painel.tipo === 'pca') return <>Atualizar pelo PCA</>;
-  if (painel.tipo === 'integrante') return <>Integrante</>;
   if (painel.tipo === 'unidade' || painel.tipo === 'modalidade') return <>{painel.id ? '' : 'Nova '}{painel.tipo === 'unidade' ? (painel.id ? 'Unidade' : 'unidade') : painel.id ? 'Modalidade' : 'modalidade'}</>;
   return <TituloContratacao id={painel.id} />;
 }
@@ -115,8 +114,6 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
       return <PainelPrazos key={painel.id} id={painel.id} />;
     case 'linha':
       return <PainelLinha key={painel.id} id={painel.id} />;
-    case 'integrante':
-      return <PainelIntegrante key={painel.id} id={painel.id} />;
     case 'unidade':
     case 'modalidade':
       return <PainelCadastro key={painel.tipo + painel.id} tipo={painel.tipo} id={painel.id} />;

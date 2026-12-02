@@ -22,6 +22,9 @@ const CAMPOS_USUARIO = [
   'admin_sal', 'admin_hash', 'admin_erros', 'admin_bloqueado_ate', 'substituto_ate', 'delegado_ate',
   // Cadastros (30/11/2026): nunca entram em usuarioPublico. integrante: '' (pela área), 'SIM' ou 'NAO'
   'siape', 'cpf', 'integrante',
+  // Pessoas (F10, 03/12/2026). nome = o Vocativo (usado nas fichas e nas telas). acesso: '' (entra no sistema) ou 'NAO'
+  // (pessoa de outra unidade, só integrante: sem usuário nem senha). unidade: da lista de Unidades do Cadastro.
+  'nome_completo', 'email', 'unidade', 'acesso',
 ];
 const CAMPOS_SESSAO = ['token_hash', 'usuario_id', 'criada_em', 'ultimo_uso', 'dia', 'encerrada', 'admin_ate'];
 const CAMPOS_AUDITORIA = ['data', 'usuario', 'acao', 'alvo', 'detalhe'];
@@ -203,6 +206,34 @@ function usuarioPublico(u, agora, ctx, sessao) {
   };
 }
 
+/**
+ * Pessoa na tela Usuários (F10): os dados públicos e o cadastro. SIAPE: todos que veem a tela. CPF: só quem gerencia
+ * usuários (o Administrador); para os demais, só se há CPF (03/12/2026).
+ */
+function pessoaDaLista(u, ctx, autor) {
+  const p = usuarioPublico(u, ctx.agora, ctx);
+  p.nome_completo = u.nome_completo || '';
+  p.email = u.email || '';
+  p.unidade = u.unidade || '';
+  p.sem_acesso = u.acesso === 'NAO';
+  p.siape = u.siape || '';
+  p.integrante = u.integrante || '';
+  p.tem_cpf = !!u.cpf;
+  if (gerencia(autor)) p.cpf = u.cpf || '';
+  return p;
+}
+
+/** CPF com os dígitos verificadores certos (11 números). */
+function cpfValido(cpf) {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+  const digito = function (n) {
+    let soma = 0;
+    for (let i = 0; i < n; i++) soma += Number(cpf.charAt(i)) * (n + 1 - i);
+    return ((soma * 10) % 11) % 10;
+  };
+  return digito(9) === Number(cpf.charAt(9)) && digito(10) === Number(cpf.charAt(10));
+}
+
 /* ---------------- Login e sessão ---------------- */
 
 /** Usuário e senha → sessão nova. Sempre calcula o hash (mesmo sem usuário) para não revelar quem existe. */
@@ -210,8 +241,8 @@ function entrar(ctx, login, senha) {
   const achado = acharUsuario(ctx, function (u) { return u.login === normalizarLogin(login); });
   const u = achado && achado.u;
   const hash = hashSenha(ctx.cripto, String(senha || ''), u ? u.senha_sal : 'x');
-  if (!u || !u.ativo || !u.senha_hash) {
-    auditar(ctx, normalizarLogin(login), 'login_recusado', '', u ? 'usuário desativado' : 'usuário inexistente');
+  if (!u || !u.ativo || !u.senha_hash || u.acesso === 'NAO' || !u.login) {
+    auditar(ctx, normalizarLogin(login), 'login_recusado', '', u ? 'usuário desativado ou sem acesso' : 'usuário inexistente');
     return { ok: false, erro: ERRO_LOGIN, codigo: 401 };
   }
   if (u.bloqueado_ate && u.bloqueado_ate > ctx.agora) {
@@ -371,7 +402,7 @@ function listarUsuarios(ctx, autor) {
   if (!encerraSessoes(autor)) return negar();
   return {
     ok: true,
-    usuarios: todosUsuarios(ctx).map(function (u) { return usuarioPublico(u, ctx.agora, ctx); }).sort(function (a, b) { return a.nome.localeCompare(b.nome); }),
+    usuarios: todosUsuarios(ctx).map(function (u) { return pessoaDaLista(u, ctx, autor); }).sort(function (a, b) { return a.nome.localeCompare(b.nome); }),
   };
 }
 
@@ -416,6 +447,38 @@ function opcoesIntegrantes(ctx, atual) {
   return { id: 'integrantes', valores: nomes, criado_em: atual ? atual.criado_em : ctx.agora, atualizado_em: ctx.agora };
 }
 
+/**
+ * Lista "pessoas" (F10): todas as pessoas ativas, de qualquer unidade, para a equipe de planejamento da demanda
+ * (demandante, técnico, requisitante). Mesmo formato de opcoesIntegrantes.
+ */
+function opcoesPessoas(ctx, atual) {
+  const nomes = todosUsuarios(ctx).filter(function (u) { return u.ativo; }).map(function (u) { return u.nome; }).sort(function (a, b) { return a.localeCompare(b); });
+  if (atual && JSON.stringify(atual.valores) === JSON.stringify(nomes)) return null;
+  return { id: 'pessoas', valores: nomes, criado_em: atual ? atual.criado_em : ctx.agora, atualizado_em: ctx.agora };
+}
+
+/**
+ * Confere e limpa os dados de cadastro da pessoa (F10). Devolve { erro } ou os campos prontos. Campo que não veio no
+ * pedido mantém o valor atual (ex.: o CPF, que só o Administrador vê e envia).
+ */
+function cadastroDaPessoa(ctx, dados, id, atual) {
+  const valor = function (c) { return dados[c] === undefined ? (atual && atual[c]) || '' : dados[c]; };
+  const texto = function (t, max) { return String(t || '').trim().replace(/\s+/g, ' ').slice(0, max); };
+  const nomeCompleto = texto(valor('nome_completo'), 120);
+  const email = texto(valor('email'), 120).toLowerCase();
+  const unidade = texto(valor('unidade'), 80);
+  const siape = String(valor('siape')).replace(/\D/g, '');
+  const cpf = String(valor('cpf')).replace(/\D/g, '');
+  const integrante = String(valor('integrante'));
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { erro: 'E-mail inválido.' };
+  if (siape && !/^\d{5,8}$/.test(siape)) return { erro: 'SIAPE inválido: use de 5 a 8 números.' };
+  if (cpf && !cpfValido(cpf)) return { erro: 'CPF inválido. Confira os números.' };
+  if (['', 'SIM', 'NAO'].indexOf(integrante) === -1) return { erro: 'Escolha se a pessoa pode ser integrante administrativo.' };
+  const outro = acharUsuario(ctx, function (u) { return u.id !== id && ((cpf && u.cpf === cpf) || (siape && u.siape === siape)); });
+  if (outro) return { erro: (cpf && outro.u.cpf === cpf ? 'Este CPF' : 'Este SIAPE') + ' já está em ' + outro.u.nome + '.' };
+  return { nome_completo: nomeCompleto, email: email, unidade: unidade, siape: siape, cpf: cpf, integrante: integrante };
+}
+
 /** Cria (sem id) ou altera um usuário. Ao criar, devolve a senha provisória (mostrada UMA vez ao administrador). */
 function salvarUsuario(ctx, autor, dados) {
   if (!gerencia(autor)) return negar();
@@ -424,16 +487,28 @@ function salvarUsuario(ctx, autor, dados) {
   const login = normalizarLogin(dados.login);
   let nivel = String(dados.nivel || '');
   const areas = (dados.areas || []).filter(function (a, i, l) { return AREAS.indexOf(a) !== -1 && l.indexOf(a) === i; });
-  if (nome.length < 3) return negar('Informe o nome.');
-  if (nome.length > 80) return negar('Nome longo demais (máximo de 80 caracteres).');
-  if (!/^[a-z0-9._-]{3,40}$/.test(login)) return negar('Usuário inválido: use letras, números, ponto ou hífen (ex.: o início do e-mail institucional).');
-  if (NIVEIS.indexOf(nivel) === -1) return negar('Nível inválido.');
   const alvo = dados.id ? acharUsuario(ctx, function (u) { return u.id === dados.id; }) : null;
+  // Sem "sem_acesso" no pedido: continua como está
+  const semAcesso = dados.sem_acesso === undefined ? !!(alvo && alvo.u.acesso === 'NAO') : dados.sem_acesso === true;
+  if (nome.length < 3) return negar('Informe o vocativo (o nome usado nas telas).');
+  if (nome.length > 80) return negar('Vocativo longo demais (máximo de 80 caracteres).');
+  if (login || !semAcesso) {
+    if (!/^[a-z0-9._-]{3,40}$/.test(login)) return negar('Usuário inválido: use letras, números, ponto ou hífen (ex.: o início do e-mail institucional).');
+  }
+  if (semAcesso) nivel = 'servidor'; // sem acesso: o nível não vale
+  if (NIVEIS.indexOf(nivel) === -1) return negar('Nível inválido.');
+  const cadastro = cadastroDaPessoa(ctx, dados, dados.id || '', alvo && alvo.u);
+  if (cadastro.erro) return negar(cadastro.erro);
+  if (semAcesso && !areas.length && !cadastro.unidade) return negar('Escolha a área da CCA ou a unidade da pessoa.');
+  const mudouCadastro = function (u) {
+    return ['nome_completo', 'email', 'unidade', 'siape', 'cpf', 'integrante'].filter(function (c) { return (u[c] || '') !== cadastro[c]; })
+      .map(function (c) { return { nome_completo: 'nome completo', email: 'e-mail', unidade: 'unidade', siape: 'SIAPE', cpf: 'CPF', integrante: 'integrante' }[c]; });
+  };
   if (nivel === 'administrador' && !(alvo && alvo.u.nivel === 'administrador')) {
     return negar('Só existe um administrador. Para ausências, use a delegação (em breve).');
   }
 
-  const repetido = acharUsuario(ctx, function (u) { return u.login === login && u.id !== dados.id; });
+  const repetido = login && acharUsuario(ctx, function (u) { return u.login === login && u.id !== dados.id; });
   if (repetido) return negar('Já existe um usuário "' + login + '".');
 
   // O integrante da demanda e o autor da observação são o NOME do usuário: não pode repetir (29/11/2026)
@@ -443,12 +518,15 @@ function salvarUsuario(ctx, autor, dados) {
   if (!dados.id) {
     const novo = {
       id: ctx.cripto.aleatorioHex(16), login: login, nome: nome, nivel: nivel, areas: areas, ativo: true,
-      erros: 0, bloqueado_ate: '', criado_em: ctx.agora, atualizado_em: ctx.agora,
+      erros: 0, bloqueado_ate: '', criado_em: ctx.agora, atualizado_em: ctx.agora, acesso: semAcesso ? 'NAO' : '',
     };
-    const senha = definirProvisoria(ctx, novo);
+    Object.keys(cadastro).forEach(function (c) { novo[c] = cadastro[c]; });
+    const senha = semAcesso ? '' : definirProvisoria(ctx, novo);
     gravarUsuario(ctx, -1, novo);
-    auditar(ctx, autor.login, 'usuario_criado', login, ROTULO_NIVEL[nivel] + ' · ' + areas.join(', '));
-    return { ok: true, usuario: usuarioPublico(novo, ctx.agora, ctx), senha_provisoria: senha };
+    auditar(ctx, autor.login, 'usuario_criado', login || nome, semAcesso ? 'sem acesso · ' + (cadastro.unidade || areas.join(', ')) : ROTULO_NIVEL[nivel] + ' · ' + areas.join(', '));
+    const r = { ok: true, usuario: pessoaDaLista(novo, ctx, autor) };
+    if (senha) r.senha_provisoria = senha;
+    return r;
   }
 
   const achado = alvo;
@@ -461,8 +539,13 @@ function salvarUsuario(ctx, autor, dados) {
     }
     nivel = u.nivel;
     dados.ativo = true;
+    if (semAcesso) return negar('O administrador e o delegado precisam ter acesso ao sistema.');
   }
   if (u.id === autor.id && dados.ativo === false) return negar('Você não pode desativar a sua própria conta.');
+  if (u.id === autor.id && semAcesso) return negar('Você não pode tirar o seu próprio acesso.');
+  const tirouAcesso = semAcesso && u.acesso !== 'NAO';
+  const deuAcesso = !semAcesso && u.acesso === 'NAO';
+  const mudancasCadastro = mudouCadastro(u);
   const antes = ROTULO_NIVEL[u.nivel] + ' · ' + u.areas.join(', ') + (u.ativo ? '' : ' · desativado');
   const desativou = u.ativo && dados.ativo === false;
   u.nome = nome;
@@ -470,15 +553,29 @@ function salvarUsuario(ctx, autor, dados) {
   u.nivel = nivel;
   u.areas = areas;
   u.ativo = dados.ativo !== false;
-  if (desativou) {
+  Object.keys(cadastro).forEach(function (c) { u[c] = cadastro[c]; });
+  u.acesso = semAcesso ? 'NAO' : '';
+  if (desativou || tirouAcesso) {
     u.sessoes_desde = ctx.agora;
-    u.substituto_ate = ''; // desativado não exerce função temporária
+    u.substituto_ate = ''; // desativado (ou sem acesso) não exerce função temporária
     u.delegado_ate = '';
   }
+  if (tirouAcesso) {
+    // Sem acesso: a senha deixa de existir (para voltar, o administrador gera uma provisória)
+    u.senha_sal = '';
+    u.senha_hash = '';
+    u.provisoria = '';
+    u.provisoria_expira = '';
+  }
+  const senha = deuAcesso ? definirProvisoria(ctx, u) : '';
   u.atualizado_em = ctx.agora;
   gravarUsuario(ctx, achado.i, u);
-  auditar(ctx, autor.login, 'usuario_alterado', login, antes + ' → ' + ROTULO_NIVEL[nivel] + ' · ' + areas.join(', ') + (u.ativo ? '' : ' · desativado'));
-  return { ok: true, usuario: usuarioPublico(u, ctx.agora, ctx) };
+  const depois = semAcesso ? 'sem acesso' : ROTULO_NIVEL[nivel] + ' · ' + areas.join(', ');
+  // A auditoria diz QUE o CPF ou o SIAPE mudou, nunca o número
+  auditar(ctx, autor.login, 'usuario_alterado', login || nome, antes + ' → ' + depois + (u.ativo ? '' : ' · desativado') + (mudancasCadastro.length ? ' · ' + mudancasCadastro.join(', ') : ''));
+  const r = { ok: true, usuario: pessoaDaLista(u, ctx, autor) };
+  if (senha) r.senha_provisoria = senha;
+  return r;
 }
 
 function resetarSenha(ctx, autor, id) {
@@ -486,11 +583,12 @@ function resetarSenha(ctx, autor, id) {
   const achado = acharUsuario(ctx, function (u) { return u.id === id; });
   if (!achado) return negar('Usuário não encontrado.');
   if (achado.u.nivel === 'administrador') return negar('A senha do administrador só é recuperada pelo editor do Apps Script.');
+  if (achado.u.acesso === 'NAO') return negar('Esta pessoa não tem acesso ao sistema. Para dar acesso, ligue "Tem acesso ao sistema" e salve.');
   if (protegido(achado.u, ctx)) return negar('Ninguém pode alterar quem está com a delegação de administrador.');
   const senha = definirProvisoria(ctx, achado.u);
   gravarUsuario(ctx, achado.i, achado.u);
   auditar(ctx, autor.login, 'senha_resetada', achado.u.login);
-  return { ok: true, usuario: usuarioPublico(achado.u, ctx.agora, ctx), senha_provisoria: senha };
+  return { ok: true, usuario: pessoaDaLista(achado.u, ctx, autor), senha_provisoria: senha };
 }
 
 function encerrarSessoesDe(ctx, autor, id) {
@@ -629,7 +727,7 @@ function definirSubstituto(ctx, autor, id, ate) {
   const fim = ate ? String(ate) : SEM_PRAZO;
   if (id && fim !== SEM_PRAZO && !dataValida(fim, ctx.hoje)) return negar('A data de término precisa ser hoje ou depois.');
   const alvo = id ? acharUsuario(ctx, (u) => u.id === id) : null;
-  if (id && (!alvo || !alvo.u.ativo)) return negar('Usuário não encontrado ou desativado.');
+  if (id && (!alvo || !alvo.u.ativo || alvo.u.acesso === 'NAO')) return negar('Usuário não encontrado, desativado ou sem acesso ao sistema.');
   if (alvo && alvo.u.nivel === 'coordenacao') return negar('Quem já é da Coordenação não precisa ser substituto.');
   // Um substituto por vez: desliga o anterior
   todosUsuarios(ctx).forEach((u) => {
@@ -657,7 +755,7 @@ function definirSubstituto(ctx, autor, id, ate) {
 function delegarAdministrador(ctx, autor, id, ate) {
   if (autor.nivel !== 'administrador' || !gerencia(autor)) return negar('Só o Administrador, com o modo administrador ligado, delega a função.');
   const alvo = id ? acharUsuario(ctx, (u) => u.id === id) : null;
-  if (id && (!alvo || !alvo.u.ativo)) return negar('Usuário não encontrado ou desativado.');
+  if (id && (!alvo || !alvo.u.ativo || alvo.u.acesso === 'NAO')) return negar('Usuário não encontrado, desativado ou sem acesso ao sistema.');
   if (alvo && alvo.u.nivel === 'administrador') return negar('O administrador não delega para si mesmo.');
   if (alvo && !dataValida(ate, ctx.hoje)) return negar('Informe a data de término da delegação (hoje ou depois).');
   todosUsuarios(ctx).forEach((u) => {
@@ -769,6 +867,6 @@ if (typeof module !== 'undefined') {
     usuarioPublico: usuarioPublico, poderes: poderes, SEM_PRAZO: SEM_PRAZO,
     definirSenhaAdmin: definirSenhaAdmin, entrarModoAdmin: entrarModoAdmin, sairModoAdmin: sairModoAdmin,
     definirSubstituto: definirSubstituto, delegarAdministrador: delegarAdministrador,
-    opcoesIntegrantes: opcoesIntegrantes, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
+    opcoesIntegrantes: opcoesIntegrantes, opcoesPessoas: opcoesPessoas, pessoaDaLista: pessoaDaLista, cpfValido: cpfValido, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
   };
 }

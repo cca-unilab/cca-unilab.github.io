@@ -163,6 +163,16 @@ Todas as demais pessoas entram como **visitantes**.
 - **Senha provisória usada** (entrou e não criou a senha): só um reset resolve (uso único).
 - **Tela Usuários**: o Administrador cadastra, altera nível/áreas, desativa, gera nova provisória e encerra sessões;
   a Coordenação vê a lista e só encerra sessões. O nível Administrador não pode ser dado a ninguém pela tela.
+  - **Desde 03/12/2026 (F10), é o cadastro de todas as pessoas**, de qualquer unidade: Vocativo (o nome usado nas telas e
+    nas fichas), Nome completo, E-mail, Unidade (lista de Cadastros → Unidades), SIAPE, CPF, "pode ser integrante
+    administrativo" (pela área, sim ou não), e, para quem entra no sistema, Usuário (separado do e-mail), nível e áreas.
+  - **Pessoa sem acesso** (ex.: integrante de outra unidade): só cadastro, sem usuário nem senha; não entra. Pode ganhar
+    acesso depois (aí recebe a senha provisória); tirar o acesso apaga a senha e derruba as sessões.
+  - **Só o Administrador** (modo administrador ou delegado) cadastra e altera pessoas. **CPF: só o Administrador vê**
+    (a Coordenação não precisa; a DAPC não tem acesso). **SIAPE**: visível a quem vê a tela. CPF e SIAPE ficam só na aba
+    Usuarios (nunca baixados pelos aparelhos) e a auditoria diz que mudaram, nunca o número.
+  - Filtro por unidade e busca (nome, e-mail, SIAPE). Os **nomes das fichas que não são de nenhuma pessoa** (troca pelo
+    integrante certo) ficam aqui, para quem coordena.
 - Fica para a **Etapa 2B**: modo administrador com senha separada, coordenador substituto, delegação, "Ver como…".
 
 ### Construído na Etapa 2B (27/11/2026)
@@ -343,8 +353,8 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
 - **Observações**: qualquer área inclui (até 500 letras); cada pessoa edita e retira **as suas**; a Coordenação, todas. A versão
   anterior fica guardada.
 - **Dados da DAPC**: **síntese do objeto** (nova), **valor de pesquisa** e **suplente** — DAPC e Coordenação editam.
-- **Integrante (titular e suplente) = nome do usuário.** A lista são os usuários **ativos da CCA e da DAPC**, com o ajuste da
-  tela Cadastros (seção 6). Dois usuários não podem ter o mesmo nome. O titular é indicado em Demandas (Coordenação).
+- **Integrante (titular e suplente) = nome do usuário.** A lista são os usuários **ativos da CCA e da DAPC**, com o ajuste
+  "pode ser integrante administrativo" da tela Usuários (F10). Dois usuários não podem ter o mesmo nome. O titular é indicado em Demandas (Coordenação).
 - **Filtro**: abre **sempre** nas demandas de que a pessoa que entrou é titular, **inclusive a Coordenação** (30/11/2026); quem
   não é titular de nenhuma vê todas. Opções: titular ou suplente, outro integrante, sem titular, todos, unidade. A escolha vale só até sair da tela. Demanda sem titular só aparece em "todos" ou
   "sem titular".
@@ -715,13 +725,19 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
 | Administração | Usuários (Coordenação também) · Funções temporárias · Auditoria · Ver como… · Modo administrador · Planilha e backups |
 | Rodapé | Sincronização · Ajustes · nome e Sair |
 
+#### Equipe de planejamento da demanda — construída em 03/12/2026 (F10)
+- Bloco **Equipe de planejamento** no painel da demanda (Demandas) e no painel da Linha de produção (e Acompanhamento da DAPC).
+- Papéis: **Administrativo** (a DAPC fornece; continua na ficha: `integrante_titular` e `integrante_suplente`), **Demandante**,
+  **Técnico** e **Requisitante** (outras unidades; raramente a DAPC é Demandante), cada um com **vários titulares e suplentes**.
+- As pessoas vêm da lista **pessoas** (todas as ativas da tela Usuários). **Coordenação e DAPC** incluem e tiram; todos veem.
+  Tirar não apaga: o registro fica como "retirado". Mudar o vocativo de alguém atualiza as equipes.
+- Aba **Equipes** (só o servidor grava; ação "linha", operações `equipe_incluir` e `equipe_retirar`, em
+  `backend/linha_nucleo.js`). Tela: `app/src/ui/paineis/BlocoEquipe.tsx`. Testes: `app/src/sync/equipe.test.ts`.
+
 #### Tela Cadastros — decidido e construído em 30/11/2026
-- **Integrantes**: são os usuários. A Coordenação marca "pode ser integrante" (pela área, sim ou não) e guarda **SIAPE** (usado no
-  CheckList) e **CPF** (usado pela Coordenação e pelo Administrador para criar ETP, mapa de riscos e TR no Compras.gov).
-  - CPF e SIAPE: **só quem coordena vê**; ficam só na planilha (aba Usuarios), não são baixados pela sincronização, a lista esconde
-    parte do CPF e a auditoria nunca registra o número. **Trazer SIAPE e CPF do PCA** só preenche o que está vazio.
-  - Mostra de quantas demandas em andamento cada um é titular e suplente, e os **nomes das fichas que não são de nenhum
-    usuário**, com a troca pelo integrante certo. Dois usuários não podem ter o mesmo nome.
+- **Integrantes**: em 03/12/2026 (F10) passaram para a tela **Usuários** (cadastro das pessoas, SIAPE e CPF, "pode ser
+  integrante", nomes das fichas sem usuário). O botão "Trazer SIAPE e CPF do PCA" saiu (a importação já foi feita).
+  Cadastros ficou com Unidades e Modalidades.
 - **Unidades** e **Modalidades**: começam com a lista do PCA (uma vez; depois o PCA não as muda). Nada é apagado: o item fica
   **inativo**, sai das listas e continua nas fichas. **Renomear** atualiza as fichas, com aviso de quantas. Cada modalidade tem o(s)
   **caminho(s)** da Linha de produção; mudar o caminho não mexe nos processos que já têm um.

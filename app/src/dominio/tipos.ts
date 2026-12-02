@@ -309,15 +309,29 @@ export interface PcaMantido extends Registro {
   usuario: string;
 }
 
+/** F10: papéis da equipe de planejamento (o integrante Administrativo fica na ficha). */
+export const PAPEIS_EQUIPE = { demandante: 'Demandante', tecnico: 'Técnico', requisitante: 'Requisitante' } as const;
+export type PapelEquipe = keyof typeof PAPEIS_EQUIPE;
+
+/** F10: uma pessoa na equipe de planejamento da demanda. Só o servidor grava (equipe_incluir / equipe_retirar). */
+export interface IntegranteEquipe extends Registro {
+  contratacao: string;
+  papel: PapelEquipe;
+  funcao: 'titular' | 'suplente';
+  pessoa: string;
+  situacao: 'ativo' | 'retirado';
+  usuario: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */
 export const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const satisfies readonly Entidade[];
 
 /** "Recomeçar dados de trabalho" (modo de teste): o que se apaga. Usuários, cadastros, feriados, SEI e PNCP ficam. */
-export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos'] as const satisfies readonly Entidade[];
+export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes'] as const satisfies readonly Entidade[];
 
 /* ---------------- Infraestrutura ---------------- */
 

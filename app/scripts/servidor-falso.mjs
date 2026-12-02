@@ -222,9 +222,6 @@ function atender(req) {
     if (salvo.ok && antes && antes !== salvo.usuario.nome) salvo.fichas = cadastros.renomearIntegrante({ banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), agora: ctx.agora }, antes, salvo.usuario.nome);
     return salvo;
   }
-  if (req.acao === 'integrantes') {
-    return cadastros.executarIntegrantes(ctx, u, acesso.usuariosParaCadastro(ctx), req, () => [{ login: 'servidora', vocativo: 'Servidor A', siape: '1234567', cpf: '52998224725' }]);
-  }
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
   if (req.acao === 'recomecar') {
@@ -263,6 +260,8 @@ function atender(req) {
   const bIntegrantes = nucleo.bancoDeTabelas(tabelas, ctx.agora);
   const integrantes = acesso.opcoesIntegrantes(ctx, bIntegrantes.listar('opcoes').find((o) => o.id === 'integrantes'));
   if (integrantes) bIntegrantes.gravar('opcoes', integrantes);
+  const pessoas = acesso.opcoesPessoas(ctx, bIntegrantes.listar('opcoes').find((o) => o.id === 'pessoas'));
+  if (pessoas) bIntegrantes.gravar('opcoes', pessoas);
   if (req.acao === 'cadastro') {
     return cadastros.executarCadastro(
       {

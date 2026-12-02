@@ -1,8 +1,7 @@
-// Tela Cadastros: unidades, modalidades e integrantes — regras puras (sem APIs do Google). Roda no Apps Script (cadastros.js)
+// Tela Cadastros: unidades e modalidades (os integrantes passaram para a tela Usuários, F10) — regras puras (sem APIs do Google). Roda no Apps Script (cadastros.js)
 // e nos testes do app. Regras: ESPECIFICACAO.md, seção 6 ("Tela Cadastros").
 //
-// Nada é apagado: o item fica inativo. Renomear atualiza as fichas. CPF e SIAPE ficam só na aba Usuarios (só do servidor):
-// vão para a tela de quem coordena, quando ela é aberta, e nunca para a sincronização dos aparelhos.
+// Nada é apagado: o item fica inativo. Renomear atualiza as fichas.
 
 const TIPOS_CADASTRO = { unidade: { opcao: 'unidades', campo: 'ud', nome: 'unidade' }, modalidade: { opcao: 'modalidades', campo: 'modalidade', nome: 'modalidade' } };
 const MAX_NOME_CADASTRO = 80;
@@ -57,11 +56,14 @@ function trocarNasFichas(ctx, campos, de, para) {
   return total;
 }
 
-/** O usuário mudou de nome: as fichas (titular e suplente) e as observações que ele escreveu acompanham. */
+/** O usuário mudou de nome: as fichas (titular e suplente), a equipe de planejamento (F10) e as observações acompanham. */
 function renomearIntegrante(ctx, de, para) {
   if (!de || de === para) return 0;
   ctx.banco.listar('linha_historico').forEach(function (h) {
     if (h.tipo === 'anotacao' && h.usuario === de) ctx.banco.gravar('linha_historico', copiaCadastro(h, { usuario: para, atualizado_em: ctx.agora }));
+  });
+  ctx.banco.listar('equipes').forEach(function (e) {
+    if (e.pessoa === de) ctx.banco.gravar('equipes', copiaCadastro(e, { pessoa: para, atualizado_em: ctx.agora }));
   });
   return trocarNasFichas(ctx, ['integrante_titular', 'integrante_suplente'], de, para);
 }
@@ -142,85 +144,6 @@ const OPERACOES_CADASTRO = {
   },
 };
 
-/* ---------------- Integrantes: CPF e SIAPE (aba Usuarios, só do servidor) ---------------- */
-
-function cpfValido(cpf) {
-  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
-  const digito = function (n) {
-    let soma = 0;
-    for (let i = 0; i < n; i++) soma += Number(cpf.charAt(i)) * (n + 1 - i);
-    return ((soma * 10) % 11) % 10;
-  };
-  return digito(9) === Number(cpf.charAt(9)) && digito(10) === Number(cpf.charAt(10));
-}
-
-/** Só o que vai para a tela de quem coordena. */
-function integranteDaTela(u) {
-  return { id: u.id, nome: u.nome, login: u.login, areas: u.areas || [], ativo: !!u.ativo, integrante: u.integrante || '', siape: u.siape || '', cpf: u.cpf || '' };
-}
-
-/**
- * Ação "integrantes" { op } (op vazio = listar). Só quem coordena. ctx = o de acesso_nucleo.js; usuarios: { todos(), gravar(u) }.
- * lerPca() → [{ login, vocativo, siape, cpf }] (aba Integrantes do PCA, só leitura).
- */
-function executarIntegrantes(ctx, autor, usuarios, req, lerPca) {
-  if (!autor.poderes || !autor.poderes.coordena) return erroCadastro('Só a Coordenação e o Administrador veem estes dados.', 403);
-  const lista = function () { return { ok: true, integrantes: usuarios.todos().map(integranteDaTela).sort(function (a, b) { return a.nome.localeCompare(b.nome); }) }; };
-  if (!req.op) return lista();
-
-  if (req.op === 'salvar') {
-    const u = usuarios.todos().filter(function (x) { return x.id === req.id; })[0];
-    if (!u) return erroCadastro('Usuário não encontrado.');
-    const siape = String(req.siape || '').replace(/\D/g, '');
-    const cpf = String(req.cpf || '').replace(/\D/g, '');
-    if (siape && !/^\d{5,8}$/.test(siape)) return erroCadastro('SIAPE inválido: use de 5 a 8 números.');
-    if (cpf && !cpfValido(cpf)) return erroCadastro('CPF inválido. Confira os números.');
-    if (['', 'SIM', 'NAO'].indexOf(String(req.integrante || '')) === -1) return erroCadastro('Escolha se a pessoa pode ser integrante.');
-    const outro = usuarios.todos().filter(function (x) { return x.id !== u.id && ((cpf && x.cpf === cpf) || (siape && x.siape === siape)); })[0];
-    if (outro) return erroCadastro((cpf && outro.cpf === cpf ? 'Este CPF' : 'Este SIAPE') + ' já está em ' + outro.nome + '.');
-    const mudou = [];
-    if ((u.siape || '') !== siape) mudou.push('SIAPE');
-    if ((u.cpf || '') !== cpf) mudou.push('CPF');
-    if ((u.integrante || '') !== String(req.integrante || '')) mudou.push('pode ser integrante');
-    if (mudou.length) {
-      u.siape = siape;
-      u.cpf = cpf;
-      u.integrante = String(req.integrante || '');
-      u.atualizado_em = ctx.agora;
-      usuarios.gravar(u);
-      usuarios.auditar(autor.login, 'integrante_alterado', u.login, mudou.join(', ')); // nunca o número
-    }
-    return lista();
-  }
-
-  if (req.op === 'trazer_pca') {
-    // Acha a pessoa pelo início do e-mail (login) e, na falta, pelo vocativo. Só preenche o que está vazio.
-    const doPca = lerPca();
-    let total = 0;
-    usuarios.todos().forEach(function (u) {
-      const p = doPca.filter(function (x) { return x.login && x.login === u.login; })[0] ||
-        doPca.filter(function (x) { return x.vocativo && comparavelCadastro(x.vocativo) === comparavelCadastro(u.nome); })[0];
-      if (!p) return;
-      const siape = String(p.siape || '').replace(/\D/g, '');
-      let cpf = String(p.cpf || '').replace(/\D/g, '');
-      if (cpf.length > 8 && cpf.length < 11) cpf = ('000' + cpf).slice(-11); // a planilha antiga come o zero da frente
-      const usado = function (campo, valor) { return usuarios.todos().some(function (x) { return x.id !== u.id && x[campo] === valor; }); };
-      let mudou = false;
-      if (!u.siape && /^\d{5,8}$/.test(siape) && !usado('siape', siape)) { u.siape = siape; mudou = true; }
-      if (!u.cpf && cpfValido(cpf) && !usado('cpf', cpf)) { u.cpf = cpf; mudou = true; }
-      if (!mudou) return;
-      u.atualizado_em = ctx.agora;
-      usuarios.gravar(u);
-      total++;
-    });
-    if (total) usuarios.auditar(autor.login, 'integrantes_do_pca', '', total + ' usuários');
-    const r = lista();
-    r.quantidade = total;
-    return r;
-  }
-  return erroCadastro('Operação desconhecida.');
-}
-
 if (typeof module !== 'undefined') {
-  module.exports = { executarCadastro: executarCadastro, executarIntegrantes: executarIntegrantes, renomearIntegrante: renomearIntegrante, cpfValido: cpfValido };
+  module.exports = { executarCadastro: executarCadastro, renomearIntegrante: renomearIntegrante };
 }

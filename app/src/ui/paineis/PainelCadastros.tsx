@@ -1,12 +1,10 @@
-// Painéis da tela Cadastros: unidade ou modalidade (PainelCadastro) e integrante (PainelIntegrante). O servidor confere tudo.
+// Painel da tela Cadastros: unidade ou modalidade (PainelCadastro). O servidor confere tudo. (F10: pessoas, em PainelUsuario.)
 import { useEffect, useState } from 'preact/hooks';
 import { editaTudo } from '../../dominio/acesso';
-import { formatarCpf } from '../../dominio/cadastros';
 import { CAMINHOS, LISTA_CAMINHOS } from '../../dominio/linha';
 import type { Cadastro, Caminho } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
-import { salvarCadastro, salvarIntegrante, useIntegrantes, type Integrante } from '../acoes/cadastros';
-import { copiarTexto } from '../copiar';
+import { salvarCadastro } from '../acoes/cadastros';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
 import { usePedido } from './usePedido';
@@ -84,84 +82,6 @@ export function PainelCadastro({ tipo, id }: { tipo: Cadastro['tipo']; id: strin
             {ocupado ? 'Salvando…' : 'Salvar'}
           </button>
         )}
-      </div>
-    </form>
-  );
-}
-
-const OPCOES: { valor: Integrante['integrante']; rotulo: string }[] = [
-  { valor: '', rotulo: 'Pela área' },
-  { valor: 'SIM', rotulo: 'Sim' },
-  { valor: 'NAO', rotulo: 'Não' },
-];
-
-export function PainelIntegrante({ id }: { id: string }) {
-  const { fecharPainel, avisar } = useEstado();
-  const coord = editaTudo(useUsuario());
-  const { integrantes } = useIntegrantes(coord);
-  const i = integrantes?.find((x) => x.id === id);
-  const { erro, ocupado, executar } = usePedido();
-  const [form, setForm] = useState<Pick<Integrante, 'siape' | 'cpf' | 'integrante'> | null>(null);
-  useEffect(() => {
-    if (i && !form) setForm({ siape: i.siape, cpf: formatarCpf(i.cpf), integrante: i.integrante });
-  }, [i]);
-  if (!coord) return <p class="dica">Só a Coordenação e o Administrador veem estes dados.</p>;
-  if (!i || !form) return <p class="dica">Carregando…</p>;
-
-  async function copiar() {
-    const ok = await copiarTexto(i!.cpf);
-    avisar({ texto: ok ? 'CPF copiado' : 'Não consegui copiar. Selecione o número e copie.' });
-  }
-  async function salvar(e: Event) {
-    e.preventDefault();
-    if (await executar(async () => void (await salvarIntegrante({ id, ...form! })), `${i!.nome}: salvo`)) fecharPainel();
-  }
-
-  return (
-    <form class="formulario" onSubmit={salvar}>
-      <ul class="info-lista">
-        <li>
-          <span>Nome</span>
-          <strong>{i.nome}</strong>
-        </li>
-        <li>
-          <span>Áreas</span>
-          <strong>{i.areas.join(', ') || '—'}</strong>
-        </li>
-      </ul>
-      <div class="rotulo">
-        Pode ser integrante (titular ou suplente)
-        <div class="segmentado" role="radiogroup" aria-label="Pode ser integrante">
-          {OPCOES.map((o) => (
-            <button key={o.valor} type="button" role="radio" aria-checked={form.integrante === o.valor} disabled={ocupado} onClick={() => setForm({ ...form, integrante: o.valor })}>
-              {o.rotulo}
-            </button>
-          ))}
-        </div>
-        <small>Pela área: quem é da CCA ou da DAPC pode.</small>
-      </div>
-      <label class="rotulo">
-        SIAPE
-        <input class="campo" inputMode="numeric" maxLength={10} autoComplete="off" value={form.siape} disabled={ocupado} onInput={(e) => setForm({ ...form, siape: e.currentTarget.value })} />
-      </label>
-      <label class="rotulo">
-        CPF
-        <input class="campo" inputMode="numeric" maxLength={14} autoComplete="off" placeholder="000.000.000-00" value={form.cpf} disabled={ocupado} onInput={(e) => setForm({ ...form, cpf: e.currentTarget.value })} />
-        <small>Usado para criar ETP, mapa de riscos e TR no Compras.gov. Só a Coordenação e o Administrador veem.</small>
-      </label>
-      {i.cpf && (
-        <button type="button" class="botao" onClick={() => void copiar()}>
-          Copiar CPF
-        </button>
-      )}
-      {erro && <p class="erros" role="alert">{erro}</p>}
-      <div class="acoes-form">
-        <button type="button" class="botao" onClick={fecharPainel}>
-          Cancelar
-        </button>
-        <button type="submit" class="botao primario" disabled={ocupado}>
-          {ocupado ? 'Salvando…' : 'Salvar'}
-        </button>
       </div>
     </form>
   );

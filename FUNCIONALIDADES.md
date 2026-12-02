@@ -21,6 +21,7 @@ Situações possíveis:
 | F07 | Linha de produção: marcar item sem esperar o servidor | Implementada em 02/12/2026 (aguarda publicação) |
 | F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
 | F09 | Botões sem espera em todo o sistema (observações, Concluir etapa, Prazos, Cadastros…) | Implementada em 03/12/2026 |
+| F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | A definir |
 
 ---
 
@@ -304,3 +305,65 @@ _Pedida em 03/12/2026. Continuação da F07 (que resolveu só o "Marcar")._
   - Telas: o formulário fecha ao clicar em `PainelLinha.tsx`, `HistoricoLinha.tsx` e `PainelPrazos.tsx`.
   - Testes: `app/src/sync/alterados.test.ts`.
   - Ficaram como estavam: Cópia do PCA, Recomeçar e Sincronizar PNCP (raros, do Administrador).
+
+## F10 — Usuários: cadastro completo das pessoas e equipe de planejamento
+_Pedida em 03/12/2026._
+
+- **O que o usuário pediu:**
+  1. Levar os dados da aba **Integrantes** (tela Cadastros) para **Administração → Usuários**. O botão "Trazer SIAPE e CPF do PCA"
+     **sai** (a importação já foi feita).
+  2. Cada pessoa com: **Nome completo, Vocativo, Usuário (para entrar), E-mail, CPF, SIAPE** e o que a tela Usuários já tem
+     (nível, áreas, ativo, senha provisória, sessões).
+  3. **CPF**: no pedido, Coordenação e Administrador; na decisão final, **só o Administrador** (ver abaixo). **SIAPE**: não é
+     sensível, pode ser visto por todos.
+  4. Cadastrar também **pessoas de outras unidades** (escolhidas na lista de **Unidades** do Cadastro), sem o destaque que as
+     áreas da CCA têm. Essas pessoas são **integrantes** de demandas.
+  5. **Papéis na equipe de planejamento:** a DAPC fornece o **Integrante Administrativo** (raramente, o Demandante); as outras
+     unidades fornecem **Integrante Demandante**, **Técnico** ou **Requisitante**, podendo haver **vários titulares e vários
+     suplentes**.
+- **Como está hoje (conferido no código):**
+  - Usuários: Nome, Usuário (início do e-mail), Nível, Áreas da CCA, Ativo. CPF e SIAPE ficam na mesma aba Usuarios (só no
+    servidor), mas são editados em Cadastros → Integrantes, que todos veem (os números, só quem coordena).
+  - A ficha tem **um titular e um suplente** (`integrante_titular`, `integrante_suplente`): é o integrante **administrativo** da
+    DAPC. Esses dois campos alimentam o Acompanhamento, o filtro "minhas demandas", o limite de 4 processos dos Prazos e a
+    comparação com o PCA (coluna "Integrante administrativo do planejamento").
+  - Não existe registro dos integrantes demandante, técnico e requisitante.
+- **Proposta (a confirmar):**
+  - **Tela Usuários vira "Pessoas"** (ou continua "Usuários"): uma lista só, com filtro por unidade. Painel da pessoa: Nome
+    completo, Vocativo (o nome usado nas telas e nas fichas, como hoje), Unidade, E-mail, Usuário (para entrar), SIAPE, CPF
+    (só Coordenação/Administrador; escondido na lista), e, para quem entra no sistema, nível, áreas, ativo e senha.
+  - **Pessoa de outra unidade sem acesso ao sistema:** cadastrada só como integrante (sem senha). Pode ganhar acesso depois
+    (ex.: telas de visitantes e gestão superior, já previstas).
+  - A ferramenta "nomes das fichas que não são de nenhum usuário" (troca pelo integrante certo) vai junto para Usuários.
+    Cadastros fica só com Unidades e Modalidades.
+  - **Equipe de planejamento da demanda:** bloco novo no painel da demanda (e no Acompanhamento da DAPC), com uma linha por
+    pessoa: papel (Administrativo, Demandante, Técnico, Requisitante), titular ou suplente, e a pessoa. Os campos atuais da ficha
+    continuam sendo o **Administrativo** titular e suplente (para não quebrar o PCA, os Prazos e o Acompanhamento); os outros
+    papéis ficam numa aba nova (**Equipes**).
+- **Decidido pelo usuário (03/12/2026):**
+  1. Pessoas de outras unidades **não entram no sistema**: ficam só cadastradas como integrantes (sem senha). Podem ganhar
+     acesso depois.
+  2. A equipe de planejamento é registrada no **painel da demanda** (e no Acompanhamento da DAPC), escolhendo as pessoas na lista.
+  3. **E-mail e Usuário (para entrar) são campos separados**; para quem é da Unilab, o Usuário é sugerido a partir do e-mail.
+  4. **Só o Administrador cadastra e altera pessoas** (dando ou não acesso ao sistema). A Coordenação não cadastra: escolhe o
+     integrante na demanda.
+  5. **CPF: só o Administrador vê.** A Coordenação não precisa (não cria os documentos principais do planejamento); a DAPC
+     usaria, mas não terá acesso. Se a regra de negócio mudar, conversa-se de novo. A Coordenação vê a lista (com SIAPE, sem
+     CPF) só para consulta.
+- **Status:** **Implementada em 03/12/2026.**
+- **O que foi feito:**
+  - **Usuários** (`backend/acesso_nucleo.js`): campos novos `nome_completo`, `email`, `unidade`, `acesso` ('NAO' = sem acesso);
+    `pessoaDaLista` (CPF só para quem gerencia), `cadastroDaPessoa` (confere e-mail, SIAPE, CPF; campo que não vem mantém o valor),
+    `opcoesPessoas` (lista "pessoas"); `salvarUsuario` aceita pessoa sem acesso (sem usuário nem senha) e dar ou tirar o acesso;
+    `entrar` e `resetarSenha` recusam quem não tem acesso. `cpfValido` veio de `cadastros_nucleo.js`.
+  - `backend/acesso.js`: `atualizarIntegrantes` grava também a lista "pessoas"; saiu a ação "integrantes".
+  - `backend/cadastros_nucleo.js` e `backend/cadastros.js`: saíram `executarIntegrantes`, `atenderIntegrantes` e
+    `lerIntegrantesDoPca`; `renomearIntegrante` também atualiza as equipes.
+  - **Equipe**: entidade `equipes` (aba Equipes) em `backend/nucleo.js`; operações `equipe_incluir` e `equipe_retirar` em
+    `backend/linha_nucleo.js`; no app, `incluirNaEquipe` e `retirarDaEquipe` em `app/src/ui/acoes/linha.ts`, o bloco
+    `app/src/ui/paineis/BlocoEquipe.tsx` (em `PainelLinha.tsx` e `PainelDemanda.tsx`), tipos em `app/src/dominio/tipos.ts`
+    (`IntegranteEquipe`, `PAPEIS_EQUIPE`) e a loja `equipes` no banco do aparelho (`app/src/dados/db.ts`, versão 11).
+  - **Telas**: `TelaUsuarios.tsx` (filtro por unidade, busca, SIAPE, "Sem acesso", nomes das fichas sem usuário),
+    `PainelUsuario.tsx` (formulário completo, interruptor "Tem acesso ao sistema", CPF e Copiar CPF só para o Administrador);
+    `TelaCadastros.tsx` e `PainelCadastros.tsx` ficaram só com Unidades e Modalidades.
+  - Testes: `app/src/dominio/cadastros.test.ts` (pessoas, CPF e SIAPE) e `app/src/sync/equipe.test.ts`.

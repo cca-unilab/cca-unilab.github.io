@@ -1,6 +1,9 @@
-// Painel lateral de um usuário: cadastro/edição (administrador) e encerrar sessões (administrador e Coordenação).
+// Painel lateral de uma pessoa: cadastro/edição (só o administrador) e encerrar sessões (administrador e Coordenação).
+// F10 (03/12/2026): pessoas com ou sem acesso ao sistema; CPF só para o administrador; SIAPE visível a quem vê a tela.
 import { useEffect, useState } from 'preact/hooks';
-import { AREAS, gerenciaUsuarios, NIVEIS, rotuloNivel, type Area, type Nivel } from '../../dominio/acesso';
+import { AREAS, gerenciaUsuarios, NIVEIS, rotuloNivel, type Area, type Nivel, type Usuario } from '../../dominio/acesso';
+import { formatarCpf } from '../../dominio/cadastros';
+import { copiarTexto } from '../copiar';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
 import { useEntidade } from '../../dados/ganchos';
@@ -9,7 +12,24 @@ import { encerrarSessoes, resetarSenha, salvarUsuario, useUsuarios, type DadosUs
 import { enviarFilaSeHouver } from '../acoes/servidor';
 import { situacao } from '../telas/TelaUsuarios';
 
-const VAZIO: DadosUsuario = { nome: '', login: '', nivel: 'servidor', areas: [], ativo: true };
+const VAZIO: DadosUsuario = {
+  nome: '', login: '', nivel: 'servidor', areas: [], ativo: true, sem_acesso: false, nome_completo: '', email: '', unidade: '', siape: '', integrante: '', cpf: '',
+};
+
+const INTEGRANTE: { valor: DadosUsuario['integrante']; rotulo: string }[] = [
+  { valor: '', rotulo: 'Pela área' },
+  { valor: 'SIM', rotulo: 'Sim' },
+  { valor: 'NAO', rotulo: 'Não' },
+];
+
+function doUsuario(u: Usuario): DadosUsuario {
+  return {
+    id: u.id, nome: u.nome, login: u.login, nivel: u.nivel, areas: u.areas, ativo: u.ativo, sem_acesso: !!u.sem_acesso,
+    nome_completo: u.nome_completo ?? '', email: u.email ?? '', unidade: u.unidade ?? '', siape: u.siape ?? '', integrante: u.integrante ?? '',
+    // Sem o CPF na resposta, o campo não vai no pedido e o servidor mantém o número
+    cpf: u.cpf === undefined ? undefined : formatarCpf(u.cpf),
+  };
+}
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function PainelUsuario({ id }: { id: string }) {
@@ -18,16 +38,18 @@ export function PainelUsuario({ id }: { id: string }) {
   const { usuarios } = useUsuarios();
   const existente = usuarios?.find((u) => u.id === id);
   const fichas = useEntidade('fichas');
+  const equipes = useEntidade('equipes');
+  const unidades = useEntidade('opcoes').find((o) => o.id === 'unidades')?.valores ?? [];
   const [form, setForm] = useState<DadosUsuario>(VAZIO);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    setForm(existente ? { id: existente.id, nome: existente.nome, login: existente.login, nivel: existente.nivel, areas: existente.areas, ativo: existente.ativo } : VAZIO);
+    setForm(existente ? doUsuario(existente) : VAZIO);
     setErro('');
   }, [id, existente?.id]);
 
-  if (id && !existente) return <p class="dica">Usuário não encontrado.</p>;
+  if (id && !existente) return <p class="dica">Pessoa não encontrada.</p>;
   const admin = gerenciaUsuarios(eu);
   const ehAdminPrincipal = existente?.nivel === 'administrador';
   const souEu = existente?.id === eu?.id;
@@ -61,7 +83,9 @@ export function PainelUsuario({ id }: { id: string }) {
     const mudou = !!antigo && antigo !== novoNome;
     if (mudou) {
       const n = fichas.filter((f) => f.integrante_titular === antigo || f.integrante_suplente === antigo).length;
-      const ok = !n || (await perguntar(`Mudar o nome de ${antigo} para ${novoNome}?`, [{ valor: 'sim', rotulo: 'Mudar o nome', estilo: 'primario' }], `O nome muda também em ${n} ${n === 1 ? 'ficha' : 'fichas'} (titular ou suplente) e nas observações dessa pessoa.`));
+      const e = new Set(equipes.filter((x) => x.pessoa === antigo && x.situacao === 'ativo').map((x) => x.contratacao)).size;
+      const onde = [n && `${n} ${n === 1 ? 'ficha' : 'fichas'} (titular ou suplente)`, e && `${e} ${e === 1 ? 'equipe' : 'equipes'} de planejamento`].filter(Boolean).join(', em ');
+      const ok = !onde || (await perguntar(`Mudar o nome de ${antigo} para ${novoNome}?`, [{ valor: 'sim', rotulo: 'Mudar o nome', estilo: 'primario' }], `O nome muda também em ${onde} e nas observações dessa pessoa.`));
       if (!ok) return;
     }
     return executar(async () => {
@@ -69,6 +93,7 @@ export function PainelUsuario({ id }: { id: string }) {
       const r = await salvarUsuario(form);
       if (mudou) void sincronizar(); // as fichas com o nome novo chegam em segundo plano (F09)
       if (r.senha_provisoria) {
+        // Pessoa nova com acesso, ou quem passou a ter acesso agora
         abrirPainel({ tipo: 'usuario', id: r.usuario.id });
         await mostrarSenha(r.usuario.nome, r.senha_provisoria);
       } else {
@@ -105,14 +130,18 @@ export function PainelUsuario({ id }: { id: string }) {
     return (
       <div class="formulario">
         <ul class="info-lista">
-          <li><span>Nome</span><strong>{existente!.nome}</strong></li>
-          <li><span>Usuário</span><strong>{existente!.login}</strong></li>
-          <li><span>Nível</span><strong>{rotuloNivel(existente!.nivel)}</strong></li>
+          <li><span>Vocativo</span><strong>{existente!.nome}</strong></li>
+          <li><span>Nome completo</span><strong>{existente!.nome_completo || '—'}</strong></li>
+          <li><span>E-mail</span><strong>{existente!.email || '—'}</strong></li>
+          <li><span>Unidade</span><strong>{existente!.unidade || '—'}</strong></li>
           <li><span>Áreas</span><strong>{existente!.areas.join(', ') || '—'}</strong></li>
+          <li><span>SIAPE</span><strong>{existente!.siape || '—'}</strong></li>
+          {!existente!.sem_acesso && <li><span>Usuário</span><strong>{existente!.login}</strong></li>}
+          {!existente!.sem_acesso && <li><span>Nível</span><strong>{rotuloNivel(existente!.nivel)}</strong></li>}
           <li><span>Situação</span><strong>{s?.texto}</strong></li>
         </ul>
         {erro && <p class="erros">{erro}</p>}
-        {!ehAdminPrincipal && (
+        {!ehAdminPrincipal && !existente!.sem_acesso && (
           <button class="botao perigo" disabled={ocupado} onClick={aoEncerrar}>
             Encerrar sessões
           </button>
@@ -123,10 +152,66 @@ export function PainelUsuario({ id }: { id: string }) {
 
   return (
     <form class="formulario" onSubmit={aoSalvar}>
+      {!ehAdminPrincipal && !souEu && (
+        <label class="interruptor">
+          <span>
+            Tem acesso ao sistema
+            <small> — sem acesso: só cadastro (ex.: integrante de outra unidade), sem usuário nem senha</small>
+          </span>
+          <input type="checkbox" checked={!form.sem_acesso} onChange={(e) => mudar({ sem_acesso: !e.currentTarget.checked })} />
+        </label>
+      )}
       <label class="rotulo">
-        Nome
+        Vocativo
         <input class="campo" value={form.nome} onInput={(e) => mudar({ nome: e.currentTarget.value })} required />
+        <small>O nome usado nas telas e nas listas de integrantes (ex.: Maria Souza).</small>
       </label>
+      <label class="rotulo">
+        Nome completo
+        <input class="campo" value={form.nome_completo} onInput={(e) => mudar({ nome_completo: e.currentTarget.value })} />
+      </label>
+      <label class="rotulo">
+        E-mail
+        <input class="campo" type="email" value={form.email} autoCapitalize="off" spellcheck={false} onInput={(e) => mudar({ email: e.currentTarget.value })} />
+      </label>
+      <label class="rotulo">
+        Unidade
+        <select class="campo" value={form.unidade} onChange={(e) => mudar({ unidade: e.currentTarget.value })}>
+          <option value="">—</option>
+          {form.unidade && !unidades.includes(form.unidade) && <option>{form.unidade}</option>}
+          {unidades.map((u) => (
+            <option key={u}>{u}</option>
+          ))}
+        </select>
+      </label>
+      <label class="rotulo">
+        SIAPE
+        <input class="campo" inputMode="numeric" maxLength={10} autoComplete="off" value={form.siape} onInput={(e) => mudar({ siape: e.currentTarget.value })} />
+      </label>
+      {form.cpf !== undefined && (
+        <label class="rotulo">
+          CPF
+          <input class="campo" inputMode="numeric" maxLength={14} autoComplete="off" placeholder="000.000.000-00" value={form.cpf} onInput={(e) => mudar({ cpf: e.currentTarget.value })} />
+          <small>Usado para criar ETP, mapa de riscos e TR no Compras.gov. Só o Administrador vê.</small>
+        </label>
+      )}
+      {existente?.cpf && (
+        <button type="button" class="botao" onClick={() => void copiarTexto(existente.cpf!).then((ok) => avisar({ texto: ok ? 'CPF copiado' : 'Não consegui copiar. Selecione o número e copie.' }))}>
+          Copiar CPF
+        </button>
+      )}
+      <div class="rotulo">
+        Pode ser integrante administrativo (titular ou suplente)
+        <div class="segmentado" role="radiogroup" aria-label="Pode ser integrante administrativo">
+          {INTEGRANTE.map((o) => (
+            <button key={o.valor} type="button" role="radio" aria-checked={form.integrante === o.valor} onClick={() => mudar({ integrante: o.valor })}>
+              {o.rotulo}
+            </button>
+          ))}
+        </div>
+        <small>Pela área: quem é da CCA ou da DAPC pode.</small>
+      </div>
+      {!form.sem_acesso && (
       <label class="rotulo">
         Usuário (para entrar)
         <input
@@ -140,6 +225,8 @@ export function PainelUsuario({ id }: { id: string }) {
           required
         />
       </label>
+      )}
+      {!form.sem_acesso && (
       <label class="rotulo">
         Nível de acesso
         {ehAdminPrincipal ? (
@@ -154,8 +241,9 @@ export function PainelUsuario({ id }: { id: string }) {
           </select>
         )}
       </label>
+      )}
       <div class="rotulo">
-        Áreas
+        Áreas da CCA
         <div class="chips">
           {AREAS.map((a) => (
             <button key={a} type="button" class="chip" aria-pressed={form.areas.includes(a)} onClick={() => alternarArea(a)}>
@@ -171,8 +259,8 @@ export function PainelUsuario({ id }: { id: string }) {
       {existente && !ehAdminPrincipal && !souEu && (
         <label class="interruptor">
           <span>
-            Acesso ativo
-            <small> — desativar desconecta e impede novos logins</small>
+            Cadastro ativo
+            <small> — desativar desconecta, impede novos logins e tira a pessoa das listas</small>
           </span>
           <input type="checkbox" checked={form.ativo} onChange={(e) => mudar({ ativo: e.currentTarget.checked })} />
         </label>
@@ -182,7 +270,7 @@ export function PainelUsuario({ id }: { id: string }) {
           <li><span>Situação</span><strong>{situacao(existente).texto}</strong></li>
         </ul>
       )}
-      {existente && !ehAdminPrincipal && (
+      {existente && !ehAdminPrincipal && !existente.sem_acesso && (
         <div class="linha">
           <button type="button" class="botao" disabled={ocupado} onClick={aoResetar}>
             Gerar nova senha provisória
@@ -198,7 +286,7 @@ export function PainelUsuario({ id }: { id: string }) {
           Cancelar
         </button>
         <button type="submit" class="botao primario" disabled={ocupado}>
-          {ocupado ? 'Salvando…' : existente ? 'Salvar' : 'Cadastrar e gerar senha'}
+          {ocupado ? 'Salvando…' : existente ? 'Salvar' : form.sem_acesso ? 'Cadastrar' : 'Cadastrar e gerar senha'}
         </button>
       </div>
     </form>

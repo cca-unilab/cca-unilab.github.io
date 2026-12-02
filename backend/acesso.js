@@ -104,11 +104,15 @@ function registroVazio(entidade, novo) {
   return null;
 }
 
-/** A lista de integrantes acompanha os usuários do sistema (opcoesIntegrantes, em acesso_nucleo.js). */
+/** As listas de integrantes e de pessoas (F10) acompanham o cadastro de pessoas (acesso_nucleo.js). */
 function atualizarIntegrantes(tabelas, ctx) {
   const banco = bancoDeTabelas(tabelas, ctx.agora);
-  const nova = opcoesIntegrantes(ctx, banco.listar('opcoes').filter(function (o) { return o.id === 'integrantes'; })[0]);
-  if (nova) banco.gravar('opcoes', nova);
+  const opcoes = banco.listar('opcoes');
+  const atual = function (id) { return opcoes.filter(function (o) { return o.id === id; })[0]; };
+  const integrantes = opcoesIntegrantes(ctx, atual('integrantes'));
+  if (integrantes) banco.gravar('opcoes', integrantes);
+  const pessoas = opcoesPessoas(ctx, atual('pessoas'));
+  if (pessoas) banco.gravar('opcoes', pessoas);
 }
 
 /** Ações que exigem login válido (doPost já conferiu a sessão). */
@@ -138,7 +142,6 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     }
     return salvo;
   }
-  if (req.acao === 'integrantes') return atenderIntegrantes(ctx, u, req);
   if (req.acao === 'resetar_senha') return resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return encerrarSessoesDe(ctx, u, req.id);
 

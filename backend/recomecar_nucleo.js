@@ -2,7 +2,7 @@
 // Apaga o que foi registrado nos testes; mantém usuários, cadastros, feriados, links e leituras do SEI, o plano do PNCP e a auditoria.
 
 /** O que se apaga (igual a ENTIDADES_TRABALHO, em app/src/dominio/tipos.ts; um teste garante). */
-const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos'];
+const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes'];
 const PALAVRA_RECOMECAR = 'RECOMEÇAR';
 
 /** '' = pode; senão, o motivo da recusa. u.poderes.gerencia = modo administrador ligado (ou delegado, que não basta). */

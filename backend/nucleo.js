@@ -172,6 +172,17 @@ const ESQUEMA = {
     somenteServidor: true,
     campos: [['id', 's'], ['valores', 'j'], ['criado_em', 's'], ['atualizado_em', 's']],
   },
+  // F10 (03/12/2026): equipe de planejamento da demanda (Demandante, Técnico, Requisitante; titulares e suplentes).
+  // O integrante Administrativo continua na ficha (integrante_titular / integrante_suplente). Só o servidor grava,
+  // pela ação "linha" (equipe_incluir, equipe_retirar). Ninguém é apagado: quem sai fica com situacao "retirado".
+  equipes: {
+    aba: 'Equipes',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['papel', 's'], ['funcao', 's'], ['pessoa', 's'], ['situacao', 's'], ['usuario', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
 };
 
 const COLUNA_RECEBIDO = '_recebido_em';

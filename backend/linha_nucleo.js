@@ -371,6 +371,11 @@ function avancarSozinha(ctx, l) {
 /* ---------------- Ações ---------------- */
 
 const DO_HISTORICO_LINHA = ['hist_editar', 'hist_retirar', 'hist_anotar'];
+// Não precisam de a demanda estar na linha (cada uma confere quem pede)
+const SEM_LINHA = ['registrar', 'dados_dapc', 'equipe_incluir', 'equipe_retirar'].concat(DO_HISTORICO_LINHA);
+// F10: papéis da equipe de planejamento (o Administrativo fica na ficha)
+const PAPEIS_EQUIPE = ['demandante', 'tecnico', 'requisitante'];
+const FUNCOES_EQUIPE = ['titular', 'suplente'];
 const SO_COORDENACAO_LINHA = ['pular', 'caminho', 'corrigir_data', 'corrigir_etapa', 'acertar_status'];
 
 /**
@@ -381,7 +386,7 @@ function executarLinha(ctx, req) {
   if (!Object.prototype.hasOwnProperty.call(OPERACOES_LINHA, String(req.op))) return erroLinha('Operação desconhecida.');
   if (!ctx.coordena && !ctx.areas.length) return erroLinha('Você não tem permissão para isso.', 403);
   // Estas não precisam da linha: cada uma confere quem pede
-  if (req.op === 'registrar' || req.op === 'dados_dapc' || DO_HISTORICO_LINHA.indexOf(req.op) !== -1) return OPERACOES_LINHA[req.op](ctx, req);
+  if (SEM_LINHA.indexOf(req.op) !== -1) return OPERACOES_LINHA[req.op](ctx, req);
   if (SO_COORDENACAO_LINHA.indexOf(req.op) !== -1 && !ctx.coordena) return erroLinha('Só a Coordenação pode fazer isso.', 403);
   const l = acharLinhaPor(ctx, 'linhas', req.id);
   if (!l) return erroLinha('Processo não encontrado na linha de produção.');
@@ -678,6 +683,38 @@ const OPERACOES_LINHA = {
       ctx.banco.gravar('dapc', { id: ficha.id, ano: ficha.ano, sintese: sintese, usuario: ctx.usuario, criado_em: antes ? antes.criado_em : ctx.agora, atualizado_em: ctx.agora });
     }
     return { ok: true };
+  },
+
+  /** F10: inclui uma pessoa na equipe de planejamento da demanda. Coordenação ou DAPC. A pessoa vem da lista "pessoas". */
+  equipe_incluir: function (ctx, req) {
+    if (!atuaNaLinha(ctx, ['DAPC'])) return erroLinha('Quem monta a equipe é a Coordenação ou a DAPC.', 403);
+    const c = acharLinhaPor(ctx, 'contratacoes', req.contratacao);
+    if (!c) return erroLinha('Demanda não encontrada.');
+    if (PAPEIS_EQUIPE.indexOf(String(req.papel)) === -1) return erroLinha('Escolha o papel (Demandante, Técnico ou Requisitante).');
+    if (FUNCOES_EQUIPE.indexOf(String(req.funcao)) === -1) return erroLinha('Escolha titular ou suplente.');
+    const pessoa = textoLinha(req.pessoa);
+    const lista = acharLinhaPor(ctx, 'opcoes', 'pessoas');
+    if (!pessoa || !lista || lista.valores.indexOf(pessoa) === -1) return erroLinha('Escolha a pessoa na lista.');
+    const ja = ctx.banco.listar('equipes').some(function (e) {
+      return e.contratacao === c.id && e.papel === req.papel && e.pessoa === pessoa && e.situacao !== 'retirado';
+    });
+    if (ja) return erroLinha('Esta pessoa já está neste papel.');
+    const novo = {
+      id: ctx.novoId(), contratacao: c.id, papel: req.papel, funcao: req.funcao, pessoa: pessoa, situacao: 'ativo',
+      usuario: ctx.usuario, criado_em: ctx.agora, atualizado_em: ctx.agora,
+    };
+    ctx.banco.gravar('equipes', novo);
+    return { ok: true, equipe: novo };
+  },
+
+  /** F10: tira uma pessoa da equipe (o registro fica guardado, como "retirado"). Coordenação ou DAPC. */
+  equipe_retirar: function (ctx, req) {
+    if (!atuaNaLinha(ctx, ['DAPC'])) return erroLinha('Quem monta a equipe é a Coordenação ou a DAPC.', 403);
+    const e = acharLinhaPor(ctx, 'equipes', req.equipe);
+    if (!e || e.situacao === 'retirado') return erroLinha('Integrante não encontrado na equipe.');
+    const novo = copiaComLinha(e, { situacao: 'retirado', usuario: ctx.usuario, atualizado_em: ctx.agora });
+    ctx.banco.gravar('equipes', novo);
+    return { ok: true, equipe: novo };
   },
 
   /** Coloca a demanda na linha (Iniciar Abertura, ou a etapa em que um processo em andamento está). Só a Coordenação. */

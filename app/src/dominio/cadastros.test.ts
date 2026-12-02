@@ -145,7 +145,7 @@ describe('nomes das fichas e usuários', () => {
   });
 });
 
-describe('CPF e SIAPE', () => {
+describe('pessoas (F10): CPF e SIAPE na tela Usuários', () => {
   const CPF = '52998224725'; // número de exemplo, com dígitos válidos
   const ctx = () => {
     const auditoria: string[][] = [];
@@ -154,26 +154,31 @@ describe('CPF e SIAPE', () => {
       cripto: { sha256: (t: string) => t, aleatorioHex: (k: number) => Math.random().toString(16).slice(2).padEnd(k, '0').slice(0, k) },
     };
   };
-  const coord = { id: 'a', login: 'coord', poderes: { coordena: true, gerencia: true } };
+  const admin = { id: 'a', login: 'admin', poderes: { coordena: true, gerencia: true } };
+  const coord = { id: 'c', login: 'coord', poderes: { coordena: true, gerencia: false } };
   const preparar = () => {
     const x = ctx();
-    const criar = (nome: string, login: string, areas: string[]) => acesso.salvarUsuario(x, coord, { nome, login, nivel: 'servidor', areas });
+    const criar = (nome: string, login: string, areas: string[]) => acesso.salvarUsuario(x, admin, { nome, login, nivel: 'servidor', areas });
     const ana = criar('Ana', 'ana', ['DAPC']);
     const davi = criar('Davi', 'davi', ['DILIC']).usuario;
-    const pedir = (req: object, quem: object = coord, pca: object[] = []) => acesso && cad.executarIntegrantes(x, quem, acesso.usuariosParaCadastro(x), req, () => pca);
-    return { x, ana: ana.usuario, senha: ana.senha_provisoria, davi, pedir };
+    const salvar = (dados: object, quem: object = admin) => acesso.salvarUsuario(x, quem, dados);
+    return { x, ana: ana.usuario, senha: ana.senha_provisoria, davi, salvar };
   };
 
-  it('só quem coordena vê e altera; ninguém mais recebe o CPF', () => {
-    const { x, ana, senha, pedir } = preparar();
-    for (const poderes of [undefined, { coordena: false, gerencia: true }]) for (const op of ['', 'salvar', 'trazer_pca']) expect(pedir({ op, id: ana.id }, { ...coord, poderes }).codigo).toBe(403);
-    expect(pedir({ op: 'salvar', id: ana.id, cpf: '529.982.247-25', siape: '1234567', integrante: '' }).integrantes[0]).toMatchObject({ nome: 'Ana', cpf: CPF, siape: '1234567' });
-    const tudo = JSON.stringify([acesso.listarUsuarios(x, coord), acesso.entrar(x, 'ana', senha), acesso.salvarUsuario(x, coord, { ...ana, nome: 'Ana' }), x.auditoria]);
-    expect(tudo).not.toContain(CPF);
-    expect(tudo).not.toContain('1234567');
-    expect(pedir({}).integrantes[0].cpf).toBe(CPF); // salvar o usuário não apaga o CPF
-    expect(x.auditoria.at(-1)).not.toContain(CPF);
-    expect(x.auditoria.some((l) => l.includes('integrante_alterado'))).toBe(true);
+  it('só o Administrador vê o CPF; a Coordenação vê o SIAPE; nada vaza no login nem na auditoria', () => {
+    const { x, ana, senha, salvar } = preparar();
+    expect(salvar({ ...ana, cpf: '529.982.247-25', siape: '1234567' }, coord).codigo).toBe(403);
+    expect(salvar({ ...ana, cpf: '529.982.247-25', siape: '1234567' }).usuario).toMatchObject({ cpf: CPF, siape: '1234567', tem_cpf: true });
+    const daCoordenacao = acesso.listarUsuarios(x, coord).usuarios.find((u: { id: string }) => u.id === ana.id);
+    expect(daCoordenacao.siape).toBe('1234567');
+    expect(daCoordenacao.cpf).toBeUndefined();
+    expect(JSON.stringify(acesso.listarUsuarios(x, coord))).not.toContain(CPF);
+    expect(acesso.listarUsuarios(x, admin).usuarios.find((u: { id: string }) => u.id === ana.id).cpf).toBe(CPF);
+    expect(JSON.stringify([acesso.entrar(x, 'ana', senha), x.auditoria])).not.toContain(CPF);
+    // Salvar sem mandar o CPF (ex.: só desativar) não apaga o número
+    salvar({ id: ana.id, nome: 'Ana', login: 'ana', nivel: 'servidor', areas: ['DAPC'] });
+    expect(acesso.listarUsuarios(x, admin).usuarios.find((u: { id: string }) => u.id === ana.id).cpf).toBe(CPF);
+    expect(x.auditoria.some((l) => l.join(' ').includes('CPF'))).toBe(true); // diz QUE mudou, nunca o número
   });
 
   it('não são dados que o aparelho baixa', () => {
@@ -182,36 +187,48 @@ describe('CPF e SIAPE', () => {
     expect(campos).not.toContain('siape');
   });
 
-  it('confere os números e não repete', () => {
-    const { ana, davi, pedir } = preparar();
-    const s = (d: object) => pedir({ op: 'salvar', id: ana.id, integrante: '', siape: '', cpf: '', ...d });
+  it('confere os números, o e-mail, e não repete', () => {
+    const { ana, davi, salvar } = preparar();
+    const s = (d: object) => salvar({ ...ana, ...d });
     expect(s({ cpf: '52998224724' }).ok).toBe(false);
     expect(s({ cpf: '111.111.111-11' }).ok).toBe(false);
     expect(s({ cpf: '123' }).ok).toBe(false);
     expect(s({ siape: '12' }).ok).toBe(false);
+    expect(s({ email: 'sem-arroba' }).ok).toBe(false);
     expect(s({ integrante: 'x' }).ok).toBe(false);
-    expect(pedir({ op: 'salvar', id: 'nao' }).ok).toBe(false);
-    expect(s({ cpf: CPF, siape: '1234567' }).ok).toBe(true);
-    expect(pedir({ op: 'salvar', id: davi.id, cpf: CPF, siape: '', integrante: '' }).erro).toContain('Ana');
-    expect(s({}).integrantes[0]).toMatchObject({ cpf: '', siape: '' });
+    expect(s({ cpf: CPF, siape: '1234567', email: 'Ana@Unilab.edu.br' }).usuario).toMatchObject({ email: 'ana@unilab.edu.br' });
+    expect(salvar({ ...davi, cpf: CPF }).erro).toContain('Ana');
+    expect(salvar({ ...davi, siape: '1234567' }).erro).toContain('Ana');
+    expect(s({ cpf: '', siape: '' }).usuario).toMatchObject({ cpf: '', siape: '', tem_cpf: false });
+  });
+
+  it('pessoa de outra unidade: sem acesso, sem senha, não entra; está na lista de pessoas', () => {
+    const { x, salvar } = preparar();
+    expect(salvar({ nome: 'Beto', sem_acesso: true, nivel: '', areas: [] }).erro).toMatch(/unidade/);
+    const r = salvar({ nome: 'Beto', nome_completo: 'Roberto Lima', sem_acesso: true, nivel: '', areas: [], unidade: 'PROAD' });
+    expect(r.ok).toBe(true);
+    expect(r.senha_provisoria).toBeUndefined();
+    expect(r.usuario).toMatchObject({ sem_acesso: true, unidade: 'PROAD', nome_completo: 'Roberto Lima' });
+    expect(acesso.entrar(x, 'beto', 'x').ok).toBe(false);
+    expect(acesso.resetarSenha(x, admin, r.usuario.id).ok).toBe(false);
+    expect(acesso.opcoesPessoas(x).valores).toEqual(['Ana', 'Beto', 'Davi']);
+    expect(acesso.opcoesIntegrantes(x).valores).toEqual(['Ana']); // administrativo: CCA e DAPC
+    // Dar acesso depois: precisa de usuário e gera a provisória
+    expect(salvar({ ...r.usuario, sem_acesso: false, login: '', nivel: 'servidor' }).ok).toBe(false);
+    const comAcesso = salvar({ ...r.usuario, sem_acesso: false, login: 'beto', nivel: 'servidor' });
+    expect(comAcesso.senha_provisoria).toBeTruthy();
+    expect(acesso.entrar(x, 'beto', comAcesso.senha_provisoria).ok).toBe(true);
+    // Tirar o acesso apaga a senha e derruba as sessões
+    salvar({ ...comAcesso.usuario, sem_acesso: true });
+    expect(acesso.entrar(x, 'beto', comAcesso.senha_provisoria).ok).toBe(false);
   });
 
   it('"pode ser integrante" muda a lista dos formulários', () => {
-    const { x, ana, davi, pedir } = preparar();
+    const { x, ana, davi, salvar } = preparar();
     expect(acesso.opcoesIntegrantes(x).valores).toEqual(['Ana']);
-    pedir({ op: 'salvar', id: davi.id, integrante: 'SIM' });
-    pedir({ op: 'salvar', id: ana.id, integrante: 'NAO' });
+    salvar({ ...davi, integrante: 'SIM' });
+    salvar({ ...ana, integrante: 'NAO' });
     expect(acesso.opcoesIntegrantes(x).valores).toEqual(['Davi']);
-  });
-
-  it('traz do PCA só o que está vazio, pelo login ou pelo vocativo, com o zero da frente', () => {
-    const { ana, davi, pedir } = preparar();
-    pedir({ op: 'salvar', id: ana.id, siape: '7654321', cpf: '', integrante: '' });
-    const r = pedir({ op: 'trazer_pca' }, coord, [{ login: 'ana', vocativo: 'X', siape: '1111111', cpf: '529.982.247-25' }, { login: '', vocativo: 'davi', siape: '2222222', cpf: '1234567890' }, { login: 'zz', vocativo: 'Zé', siape: '3', cpf: '' }]);
-    expect(r.quantidade).toBe(2);
-    expect(r.integrantes.find((i: { id: string }) => i.id === ana.id)).toMatchObject({ siape: '7654321', cpf: CPF });
-    expect(r.integrantes.find((i: { id: string }) => i.id === davi.id)).toMatchObject({ siape: '2222222', cpf: '01234567890' });
-    expect(pedir({ op: 'trazer_pca' }, coord, []).quantidade).toBe(0);
   });
 
   it('na tela, a lista esconde parte do CPF', () => {

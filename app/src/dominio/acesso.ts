@@ -33,6 +33,19 @@ export interface Usuario {
   admin_senha_definida?: boolean;
   /** Calculados pelo servidor (Etapa 2B). */
   poderes?: Poderes;
+  /* F10 (03/12/2026): cadastro da pessoa (só na tela Usuários; nunca guardado nos aparelhos). */
+  nome_completo?: string;
+  email?: string;
+  /** Unidade da pessoa (lista de Cadastros > Unidades). */
+  unidade?: string;
+  /** Só cadastro, sem login nem senha (ex.: pessoa de outra unidade que é integrante de uma equipe). */
+  sem_acesso?: boolean;
+  siape?: string;
+  /** Pode ser integrante administrativo: '' = pela área (CCA ou DAPC). */
+  integrante?: '' | 'SIM' | 'NAO';
+  tem_cpf?: boolean;
+  /** Só vem para o Administrador. */
+  cpf?: string;
 }
 
 export interface Poderes {

@@ -1,20 +1,18 @@
-// Tela Cadastros (ESPECIFICACAO.md, seção 6): integrantes (os usuários), unidades e modalidades. Todos veem; a Coordenação
-// altera. CPF e SIAPE só aparecem para a Coordenação e o Administrador.
-import { useMemo, useState } from 'preact/hooks';
+// Tela Cadastros (ESPECIFICACAO.md, seção 6): unidades e modalidades. Todos veem; a Coordenação altera.
+// F10 (03/12/2026): as pessoas (integrantes, SIAPE, CPF) passaram para a tela Usuários.
+import { useState } from 'preact/hooks';
 import { editaTudo } from '../../dominio/acesso';
-import { nomesSemUsuario, ocultarCpf, usoDosIntegrantes } from '../../dominio/cadastros';
 import { normalizar } from '../../dominio/contratacoes';
 import { CAMINHOS } from '../../dominio/linha';
 import type { Cadastro } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
-import { copiarCadastroDoPca, trazerIntegrantesDoPca, trocarNomeNasFichas, useIntegrantes } from '../acoes/cadastros';
+import { copiarCadastroDoPca } from '../acoes/cadastros';
 import { useEstado } from '../estado';
 import { usePedido } from '../paineis/usePedido';
 import { useUsuario } from '../sessao';
 
-type Aba = 'integrantes' | Cadastro['tipo'];
+type Aba = Cadastro['tipo'];
 const ABAS: { id: Aba; rotulo: string }[] = [
-  { id: 'integrantes', rotulo: 'Integrantes' },
   { id: 'unidade', rotulo: 'Unidades' },
   { id: 'modalidade', rotulo: 'Modalidades' },
 ];
@@ -22,14 +20,14 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 export function TelaCadastros() {
   const { abrirPainel } = useEstado();
   const coord = editaTudo(useUsuario());
-  const [aba, setAba] = useState<Aba>('integrantes');
+  const [aba, setAba] = useState<Aba>('unidade');
   return (
     <>
       <header class="cabecalho cabecalho-acoes">
         <div>
           <h1>Cadastros</h1>
         </div>
-        {coord && aba !== 'integrantes' && (
+        {coord && (
           <button class="botao primario" onClick={() => abrirPainel({ tipo: aba, id: '' })}>
             {aba === 'unidade' ? 'Nova unidade' : 'Nova modalidade'}
           </button>
@@ -45,113 +43,9 @@ export function TelaCadastros() {
             ))}
           </div>
         </div>
-        {aba === 'integrantes' ? <AbaIntegrantes coord={coord} /> : <AbaLista key={aba} tipo={aba} coord={coord} />}
+        <AbaLista key={aba} tipo={aba} coord={coord} />
       </div>
     </>
-  );
-}
-
-function AbaIntegrantes({ coord }: { coord: boolean }) {
-  const { abrirPainel, painel, perguntar, avisar } = useEstado();
-  const fichas = useEntidade('fichas');
-  const nomes = useEntidade('opcoes').find((o) => o.id === 'integrantes')?.valores ?? [];
-  const { integrantes, erro: erroLista } = useIntegrantes(coord);
-  const { erro, ocupado, executar } = usePedido();
-  const uso = useMemo(() => usoDosIntegrantes(fichas), [fichas]);
-  const semUsuario = useMemo(() => nomesSemUsuario(fichas, nomes), [fichas, nomes]);
-  const linhas = integrantes ?? nomes.map((nome) => ({ id: '', nome, login: '', areas: [], ativo: true, integrante: '' as const, siape: '', cpf: '' }));
-
-  const descreverUso = (nome: string) => {
-    const u = uso.get(nome);
-    return u ? `titular de ${u.titular} · suplente de ${u.suplente}` : 'em nenhuma demanda';
-  };
-
-  async function aoTrazer() {
-    const ok = await perguntar('Trazer SIAPE e CPF do PCA?', [{ valor: 'sim', rotulo: 'Trazer', estilo: 'primario' }], 'Só preenche o que está vazio, achando a pessoa pelo e-mail ou pelo vocativo. A planilha do PCA só é lida.');
-    if (!ok) return;
-    let n = 0;
-    if (await executar(async () => void (n = (await trazerIntegrantesDoPca()).quantidade ?? 0))) avisar({ texto: n ? `${n} ${n === 1 ? 'pessoa preenchida' : 'pessoas preenchidas'}` : 'Nada a preencher' });
-  }
-
-  return (
-    <>
-      {coord && nomes.length > 0 && semUsuario.length > 0 && (
-        <section class="alerta nomes-sem-usuario">
-          <strong>Nomes das fichas que não são de nenhum usuário</strong>
-          <p>Quem sai da lista (ou nunca teve usuário) continua na ficha. Troque pelo integrante certo, ou deixe como está.</p>
-          {semUsuario.map((s) => (
-            <TrocarNome key={s.nome} nome={s.nome} fichas={s.fichas} nomes={nomes} ocupado={ocupado} executar={executar} />
-          ))}
-        </section>
-      )}
-      {(erro || erroLista) && (
-        <p class="erros" role="alert">
-          {erro || erroLista}
-        </p>
-      )}
-      {coord && !integrantes && !erroLista && <p class="dica">Carregando…</p>}
-      <div class="lista-usuarios lista-cadastros">
-        {linhas.map((i) => {
-          const naLista = nomes.includes(i.nome);
-          const conteudo = (
-            <>
-              <span class="nome">
-                <strong>{i.nome}</strong>
-                <small>{i.login ? `${i.login} · ${i.areas.join(', ') || 'sem área'}` : descreverUso(i.nome)}</small>
-              </span>
-              <span class="nivel">
-                {i.login ? descreverUso(i.nome) : ''}
-                {i.login && <small>{[i.siape && `SIAPE ${i.siape}`, i.cpf && `CPF ${ocultarCpf(i.cpf)}`].filter(Boolean).join(' · ') || 'sem SIAPE e CPF'}</small>}
-              </span>
-              <span class={`selo-situacao ${naLista ? 'ok' : 'inativo'}`}>{naLista ? 'Integrante' : i.ativo ? 'Fora da lista' : 'Desativado'}</span>
-            </>
-          );
-          return i.id ? (
-            <button key={i.id} class="linha-usuario" aria-current={painel?.tipo === 'integrante' && painel.id === i.id} onClick={() => abrirPainel({ tipo: 'integrante', id: i.id })}>
-              {conteudo}
-            </button>
-          ) : (
-            <div key={i.nome} class="linha-usuario">
-              {conteudo}
-            </div>
-          );
-        })}
-      </div>
-      <p class="dica" style={{ marginTop: '16px' }}>
-        Os integrantes são os usuários ativos da CCA e da DAPC. Nome, login e áreas mudam na tela Usuários.
-        {coord && ' CPF e SIAPE só aparecem para a Coordenação e o Administrador e não ficam guardados nos aparelhos.'}
-      </p>
-      {coord && integrantes && (
-        <button class="botao" disabled={ocupado} onClick={() => void aoTrazer()}>
-          Trazer SIAPE e CPF do PCA
-        </button>
-      )}
-    </>
-  );
-}
-
-function TrocarNome({ nome, fichas, nomes, ocupado, executar }: { nome: string; fichas: number; nomes: string[]; ocupado: boolean; executar: ReturnType<typeof usePedido>['executar'] }) {
-  const { perguntar } = useEstado();
-  const [para, setPara] = useState('');
-  async function trocar() {
-    const ok = await perguntar(`Trocar ${nome} por ${para}?`, [{ valor: 'sim', rotulo: 'Trocar', estilo: 'primario' }], `Muda o titular ou suplente em ${fichas} ${fichas === 1 ? 'ficha' : 'fichas'}, inclusive concluídas.`);
-    if (ok) await executar(async () => void (await trocarNomeNasFichas(nome, para)), 'Nome trocado nas fichas');
-  }
-  return (
-    <div class="linha">
-      <span>
-        <strong>{nome}</strong> em {fichas} {fichas === 1 ? 'ficha' : 'fichas'}
-      </span>
-      <select class="campo" aria-label={`Trocar ${nome} por`} value={para} disabled={ocupado} onChange={(e) => setPara(e.currentTarget.value)}>
-        <option value="">Trocar por…</option>
-        {nomes.map((n) => (
-          <option key={n}>{n}</option>
-        ))}
-      </select>
-      <button type="button" class="botao" disabled={ocupado || !para} onClick={() => void trocar()}>
-        Trocar
-      </button>
-    </div>
   );
 }
 
