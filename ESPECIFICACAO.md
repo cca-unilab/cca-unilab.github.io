@@ -378,7 +378,7 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
   `backend/acesso.js` (`atualizarIntegrantes`), `backend/dapc_nucleo.js` (`importarDapc`).
   Testes: `app/src/dominio/acompanhamento.test.ts` e `app/src/sync/linha.test.ts`.
 
-#### Tela CheckList da DAPC — decidido e construído em 03/12/2026 (modo de teste)
+#### Tela CheckList da DAPC — decidido e construído em 03/12/2026; blocos SAD, Ata e DCCA em 04/12/2026; aprovada pelo usuário em 04/12/2026
 _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de verificação do planejamento de cada demanda._
 
 **Decidido pelo usuário:**
