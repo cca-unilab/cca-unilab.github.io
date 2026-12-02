@@ -384,8 +384,10 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
 - **Nomes genéricos** dos processos antigos ("Estudo" → ETP, "Matriz" → mapa de riscos, "Minuta"/"Termo" → TR minuta) viram
   **sugestão com dúvida**, nunca preenchimento automático.
 - **Escolher no SEI**: em cada item, a lista de todos os documentos lidos (com busca) para apontar o certo quando nada foi
-  reconhecido. Dos não reconhecidos o sistema guarda só número, **categoria** (a primeira palavra do tipo, de uma lista fixa,
-  ou "Outro documento"), datas, unidade e link: nunca o tipo por extenso (LGPD). Até 150 documentos.
+  reconhecido. A lista é enxuta ("1581993 - DFD", sem datas), mostra 8 e tem **"Ver todos"** e busca (03/12/2026). O **nome
+  mostrado é o do SEI** ("Anexo 47/2026", "Manifestação Técnica"), guardado só até a primeira palavra fora do vocabulário de
+  documentos do sistema (números curtos valem): nome de pessoa, fornecedor, e-mail ou CPF nunca entram (LGPD). Tipo que não
+  começa por uma categoria conhecida vira "Outro documento". Até 150 documentos não reconhecidos.
 - **Marcar sem esperar** (F07): a marca aparece na hora e o servidor confirma em seguida (uma ida em vez de três); se recusar,
   a tela volta ao que era e mostra o motivo.
 - **Conexões** (F02/F03): ao abrir o sistema, a tela Início diz se o **PNCP** e o **SEI público** estão no ar ("PNCP e SEI
@@ -863,7 +865,7 @@ uma camada adicional de proteção).
   pistas: "Mapa" sem complemento (o de riscos chama-se **Mapa de Riscos** ou **Matriz de Gerenciamento de Riscos**, 28/11/2026), solicitação de dotação, Decisão da Autoridade, Despacho (AGU), parecer referencial.
 - **Guarda só** (aba **SEI_Leituras**, uma linha por demanda, só o servidor grava): data, quem leu, tipo do processo,
   quantidade de documentos e, dos reconhecidos, a pista, o número, as datas (do documento e de inclusão), a unidade e o link. **Nunca** o texto da página nem os
-  andamentos (LGPD). Dos não reconhecidos, só a **categoria** do tipo (02/12/2026). Documentos sem link (restritos) são lidos e
+  andamentos (LGPD). De cada documento, só o **nome seguro** do tipo (categoria + palavras do vocabulário e números; 03/12/2026). Documentos sem link (restritos) são lidos e
   contados, mas nunca preenchidos sozinhos (02/12/2026). Trocar o link invalida a leitura.
 - As regras foram calibradas com a lista real de **um** processo (007674/2026-69, 99 documentos) e as anotações de 5.6;
   falta conferir com dispensas, inexigibilidades e atas.

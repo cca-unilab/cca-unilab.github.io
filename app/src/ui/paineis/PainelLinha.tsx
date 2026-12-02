@@ -181,6 +181,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
   const [marcando, setMarcando] = useState('');
   const [escolhendo, setEscolhendo] = useState('');
   const [filtroDoc, setFiltroDoc] = useState('');
+  const [verTodos, setVerTodos] = useState(false);
 
   const def = ETAPAS[l.etapa];
   const caminho = CAMINHOS[l.caminho];
@@ -200,6 +201,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
     setMarcando('');
     setEscolhendo('');
     setFiltroDoc('');
+    setVerTodos(false);
     setErro('');
   };
   const enviar = async (pedido: () => Promise<unknown>, aviso: string) => {
@@ -393,28 +395,50 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
     );
   }
 
-  /** "Escolher no SEI": todos os documentos lidos, com busca, para a pessoa apontar qual é o do item. */
+  /**
+   * "Escolher no SEI": os documentos lidos, mais recentes primeiro, em lista enxuta ("1581993 - DFD"). Mostra poucos;
+   * "Ver todos" ou a busca trazem o resto (03/12/2026).
+   */
   function EscolherDocumento({ i }: { i: ItemMarcado }) {
+    const POUCOS = 8;
     const busca = filtroDoc.trim().toLowerCase();
     const doOutro = i.chave === 'tr' ? l.itens.tr_final?.documento : i.chave === 'tr_final' ? l.itens.tr?.documento : '';
     const todos = todosOsDocumentos(leitura!).filter((d) => d.numero !== doOutro);
     const achados = todos.filter((d) => !busca || `${nomeDocumento(d)} ${d.numero} ${d.unidade}`.toLowerCase().includes(busca));
+    const mostrados = busca || verTodos ? achados : achados.slice(0, POUCOS);
     return (
       <li class="sugestao-sei">
         <p>
-          <strong>{i.rotulo}</strong>: escolha o documento na lista do SEI ({todos.length} lidos).
+          <strong>{i.rotulo}</strong>: escolha o documento na lista do SEI.
         </p>
-        <input class="campo" type="search" placeholder="Buscar pelo tipo, número ou unidade" value={filtroDoc} onInput={(e) => setFiltroDoc(e.currentTarget.value)} />
-        {achados.slice(0, 30).map((d) => (
-          <div key={d.numero} class="linha">
-            <LinkDocumento d={d} />
-            <button type="button" class="botao" disabled={ocupado} onClick={() => marcar(i, 'feito', `${i.rotulo}: feito`, { documento: d.numero, incluido: d.inclusao })}>
-              É este
-            </button>
-          </div>
-        ))}
-        {achados.length > 30 && <p class="dica">Mostrando 30 de {achados.length}. Use a busca para achar os demais.</p>}
+        <input class="campo" type="search" placeholder="Buscar pelo nome ou número" value={filtroDoc} onInput={(e) => setFiltroDoc(e.currentTarget.value)} />
+        {mostrados.map((d) => {
+          const href = linkDocumentoSei(d);
+          const texto = `${d.numero} - ${nomeDocumento(d)}`;
+          return (
+            <div key={d.numero} class="linha">
+              {href ? (
+                <a class="link-documento" href={href} target="_blank" rel="noopener noreferrer" title="Abrir no SEI">
+                  {texto} ↗
+                </a>
+              ) : (
+                <span class="link-documento" title="Sem acesso público no SEI">
+                  {texto}
+                </span>
+              )}
+              <button type="button" class="botao" disabled={ocupado} onClick={() => marcar(i, 'feito', `${i.rotulo}: feito`, { documento: d.numero, incluido: d.inclusao })}>
+                É este
+              </button>
+            </div>
+          );
+        })}
+        {!busca && !verTodos && achados.length > POUCOS && (
+          <button type="button" class="link" onClick={() => setVerTodos(true)}>
+            Ver todos os {achados.length} documentos
+          </button>
+        )}
         {!achados.length && <p class="dica">Nenhum documento encontrado.</p>}
+        {!leitura!.outros && <p class="dica">Esta leitura é antiga e só tem os documentos reconhecidos. Use “Conferir de novo no SEI” para ver todos.</p>}
         <button type="button" class="botao" onClick={() => abrir(null)}>
           Fechar
         </button>

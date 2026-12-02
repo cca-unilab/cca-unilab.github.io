@@ -109,8 +109,16 @@ export function todosOsDocumentos(leitura: LeituraSei): DocumentoSei[] {
   return [...leitura.docs.filter((d) => d.numero), ...(leitura.outros ?? [])].sort((a, b) => quando(b).localeCompare(quando(a)) || b.numero.localeCompare(a.numero));
 }
 
-/** Nome do documento na tela: o da pista, com o nome do SEI quando é genérico ou não reconhecido. */
-export const nomeDocumento = (d: DocumentoSei) => (d.pista && !d.generico ? (ROTULO_PISTA[d.pista] ?? d.pista) : d.generico ? `${d.tipo} (${ROTULO_PISTA[d.pista] ?? d.pista}?)` : (d.tipo ?? 'Documento'));
+/**
+ * Nome do documento na tela: o do SEI, sem dados pessoais (lido desde 03/12/2026: "Anexo 47/2026", "Manifestação Técnica").
+ * Leituras antigas ou nome não reconhecido: o da pista. Nome genérico: com a pista sugerida ("Estudo (ETP?)").
+ */
+export function nomeDocumento(d: DocumentoSei): string {
+  const daPista = d.pista ? (ROTULO_PISTA[d.pista] ?? d.pista) : '';
+  const doSei = d.tipo && d.tipo !== 'Outro documento' ? d.tipo : '';
+  if (d.generico) return `${doSei || 'Documento'} (${daPista}?)`;
+  return doSei || daPista || d.tipo || 'Documento';
+}
 
 /**
  * Etapa sugerida: a mais adiantada do caminho com algum documento. Se todos os itens dela (que têm pista) já têm

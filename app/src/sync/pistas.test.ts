@@ -1,7 +1,7 @@
 // Testes do "Conferir no SEI": leitura da lista (backend/sei_nucleo.js), sugestões (dominio/pistas.ts) e confirmação no servidor.
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, regraDoItem, ROTULO_PISTA } from '../dominio/pistas';
+import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, nomeDocumento, regraDoItem, ROTULO_PISTA } from '../dominio/pistas';
 import { CAMINHOS, COLUNAS, itensDaEtapa } from '../dominio/linha';
 import type { Caminho, HistoricoLinha, LeituraSei, LinhaProducao } from '../dominio/tipos';
 
@@ -49,7 +49,7 @@ describe('leitura da lista', () => {
     const l = ler([['Estudo Técnico Preliminar', 'DAPC', '09/07/2026', '11/07/2026']]);
     expect(l).toEqual({
       tipo_processo: 'Licitação: Pregão Eletrônico', total: 1, lidos: 1, sem_link: 0, outros: [],
-      docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', inclusao: '2026-07-11', unidade: 'DAPC', depois: false, link: 'abc-_0' },
+      docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', inclusao: '2026-07-11', unidade: 'DAPC', depois: false, link: 'abc-_0', tipo: 'Estudo Técnico Preliminar' },
         { pista: 'geracao', numero: '', data: '2026-05-27', inclusao: '2026-05-27', unidade: '', depois: false, link: '' }],
     });
     expect(linkDocumentoSei(l.docs[0])).toBe('https://sei.unilab.edu.br/sei/modulos/pesquisa/md_pesq_documento_consulta_externa.php?abc-_0');
@@ -172,6 +172,22 @@ describe('nomes genéricos e documentos sem link (F06)', () => {
     const l = ler([['Estudo', 'DAPC'], ['Matriz', 'DAPC'], ['Minuta', 'DAPC']]);
     expect(l.docs.filter((d) => d.generico).map((d) => d.pista).sort()).toEqual(['etp', 'mapa', 'tr']);
     expect(docsDoItem(l, 'etp', 'licitacao').docs).toHaveLength(1);
+  });
+
+  it('o nome do SEI é guardado até a primeira palavra desconhecida (sem nomes de pessoas nem CPF)', () => {
+    const nome = sei.nomeDoTipoSei;
+    expect(nome('Anexo 47/2026')).toBe('Anexo 47/2026');
+    expect(nome('Manifestação Técnica')).toBe('Manifestação Técnica');
+    expect(nome('Parecer Nº 03312/2026/NLC/ELIC/PGF/AGU')).toBe('Parecer Nº 03312/2026/NLC/ELIC/PGF/AGU');
+    expect(nome('Termo de Referência - Elevadores')).toBe('Termo de Referência');
+    expect(nome('Proposta Fulano de Tal ME')).toBe('Proposta');
+    expect(nome('Anexo CPF 123.456.789-00')).toBe('Anexo');
+    expect(nome('Contrato 12/2026 EMPRESA XYZ LTDA')).toBe('Contrato 12/2026');
+    expect(nome('Fulano de Tal')).toBe('Outro documento');
+    const l = ler([['Anexo 47/2026', 'DAPC'], ['Manifestação Técnica', 'CCA']]);
+    expect(nomeDocumento(l.outros![0])).toBe('Anexo 47/2026');
+    expect(nomeDocumento(l.docs.find((d) => d.pista === 'manifestacao')!)).toBe('Manifestação Técnica');
+    expect(nomeDocumento({ ...l.docs.find((d) => d.pista === 'manifestacao')!, tipo: undefined })).toBe(ROTULO_PISTA.manifestacao); // leitura antiga
   });
 
   it('os não reconhecidos guardam só a categoria (sem nomes) e cabem na planilha', () => {

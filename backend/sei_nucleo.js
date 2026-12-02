@@ -178,7 +178,7 @@ function celulasSei(tr) {
  * PRIMEIRA palavra, e só se ela estiver nesta lista escrita pelo sistema; fora dela, "Outro documento".
  */
 const CATEGORIAS_SEI = [
-  'Anexo', 'Análise', 'Aprovação', 'Ata', 'Atestado', 'Autorização', 'Aviso', 'Certidão', 'Certificado', 'Comprovante',
+  'Anexo', 'Análise', 'Aprovação', 'Ata', 'Atestado', 'Ato', 'DFD', 'ETP', 'Autorização', 'Aviso', 'Certidão', 'Certificado', 'Comprovante',
   'Contrato', 'Cotação', 'Declaração', 'Decisão', 'Despacho', 'Documento', 'Edital', 'E-mail', 'Estudo', 'Extrato', 'Formulário',
   'Indicação', 'Informação', 'Lista', 'Manifestação', 'Mapa', 'Matriz', 'Memorando', 'Minuta', 'Nota', 'Ofício', 'Orçamento',
   'Parecer', 'Planilha', 'Portaria', 'Projeto', 'Proposta', 'Publicação', 'Recibo', 'Relatório', 'Requerimento', 'Resumo',
@@ -188,6 +188,43 @@ const sem = function (t) { return String(t).normalize('NFD').replace(/[̀-ͯ]/g,
 function categoriaDoTipoSei(tipo) {
   const primeira = sem(String(tipo || '').trim().split(/[\s:(]/)[0]);
   return CATEGORIAS_SEI.filter(function (c) { return sem(c) === primeira; })[0] || 'Outro documento';
+}
+
+/**
+ * Nome do documento o mais perto possível do SEI ("Anexo 47/2026", "Manifestação Técnica", "Minuta - Contrato"), sem
+ * dados pessoais (03/12/2026). Começa pela categoria (lista acima) e segue palavra por palavra enquanto cada uma for
+ * do vocabulário de documentos (escrito pelo sistema) ou um número curto ("47/2026", "Nº 03312/2026/NLC/AGU"). Para na
+ * primeira palavra desconhecida: nome de pessoa, fornecedor, e-mail ou CPF nunca entram.
+ */
+const VOCABULARIO_SEI = (
+  'a ao aos as o os e de do da dos das para por sobre com sem em no na nos nas - n nº no° n° ' +
+  'tecnica tecnico tecnicos tecnicas preliminar referencia riscos risco gerenciamento formalizacao demanda demandas preco precos pesquisa ' +
+  'responsabilidade contrato contratos ata atas registro edital aviso dotacao orcamentaria orcamentario indicacao autorizacao etp tr dfd ' +
+  'verificacao lista conformidade homologacao julgamento sessao realizacao publicacao diario oficial uniao dou pncp pregao eletronico ' +
+  'servico servicos material materiais aquisicao compra compras contratacao contratacoes proposta comercial nota empenho despacho comum ' +
+  'oficio memorando circular mapa matriz comparativo planilha custos formacao termo minuta anexo parecer manifestacao analise aprovacao ' +
+  'motivada autoridade competente decisao relatorio extrato portaria projeto basico executivo plano trabalho declaracao disponibilidade ' +
+  'certidao e-mail email informacao solicitacao requerimento resumo documento recibo comprovante atestado certificado cotacao orcamento ' +
+  'capacidade vistoria visita cronograma fisico-financeiro especificacao especificacoes quantitativo quantitativos justificativa estimativa ' +
+  'valor gestao gestor fiscal fiscais fiscalizacao designacao equipe planejamento consulta resposta impugnacao recurso esclarecimento ' +
+  'reitoria proadi proad proex prograd propae prope sgp sad dilic dcca dapc cca dconfe uis agu pgf pj unilab referencial juridico juridica ' +
+  'versao final revisada revisado retificacao retificado inicial complementar instrucao normativa lei dispensa inexigibilidade ' +
+  'concorrencia licitacao eletronica direta adesao carona srp modelo'
+).split(' ');
+const NUMERO_SEI = /^([nN][º°oO]?\.?|\d{1,6}(\/\d{4})?([\/\-][A-Za-z]{2,10})*|[IVXL]{1,6})$/; // "47/2026", "Nº", "VII"
+const FINAL_FRACO_SEI = /^(a|ao|aos|as|o|os|e|de|do|da|dos|das|para|por|sobre|com|sem|em|no|na|nos|nas|-|n|nº|n°)$/i;
+function nomeDoTipoSei(tipo) {
+  const categoria = categoriaDoTipoSei(tipo);
+  if (categoria === 'Outro documento') return categoria;
+  const palavras = String(tipo || '').trim().replace(/[()]/g, ' ').split(/\s+/);
+  const nome = [categoria];
+  for (let i = 1; i < palavras.length && nome.length < 10; i++) {
+    const p = palavras[i].replace(/[,;:]+$/, '');
+    if (!p || !(VOCABULARIO_SEI.indexOf(sem(p)) >= 0 || NUMERO_SEI.test(p))) break;
+    nome.push(p);
+  }
+  while (nome.length > 1 && FINAL_FRACO_SEI.test(nome[nome.length - 1])) nome.pop();
+  return nome.join(' ').slice(0, 60);
 }
 
 /**
@@ -221,12 +258,13 @@ function lerDocumentosSei(html) {
     };
     if (regra) {
       doc.pista = regra.pista;
-      if (regra.generico) { doc.generico = true; doc.tipo = categoriaDoTipoSei(colunas[2]); }
+      doc.tipo = nomeDoTipoSei(colunas[2]);
+      if (regra.generico) doc.generico = true;
       docs.push(doc);
       if (regra.pista === 'parecer') depois = true;
     } else {
       doc.pista = '';
-      doc.tipo = categoriaDoTipoSei(colunas[2]);
+      doc.tipo = nomeDoTipoSei(colunas[2]);
       outros.push(doc);
     }
   });
@@ -271,6 +309,7 @@ if (typeof module !== 'undefined') {
     pistaDoDocumentoSei: pistaDoDocumentoSei,
     regraDoDocumentoSei: regraDoDocumentoSei,
     categoriaDoTipoSei: categoriaDoTipoSei,
+    nomeDoTipoSei: nomeDoTipoSei,
     lerDocumentosSei: lerDocumentosSei,
     leituraSei: leituraSei,
     seiVazio: seiVazio,

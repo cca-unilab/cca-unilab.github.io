@@ -209,6 +209,11 @@ _Pedida em 02/12/2026. Exemplo: demanda **23/2026 (Elevadores Auroras)**, proces
   `categoriaDoTipoSei`, `lerDocumentosSei` com `sem_link` e `outros`) e `backend/linha_nucleo.js` (`docSeguroSei`: sem link ou
   genérico nunca preenche sozinho); D em `app/src/ui/paineis/PainelLinha.tsx` (`EscolherDocumento`, botão "Escolher no SEI").
   Colunas novas na aba SEI_Leituras: `sem_link` e `outros` (criadas sozinhas). Testes: `app/src/sync/pistas.test.ts`.
+- **Ajuste pedido em 03/12/2026 (caso 62/2026: mapa de riscos cadastrado como "Anexo 47/2026"):** lista do "Escolher no SEI"
+  enxuta ("1581993 - DFD", sem data de inclusão), com 8 documentos e **"Ver todos"**; o nome mostrado é o do SEI
+  (`nomeDoTipoSei` em `backend/sei_nucleo.js`, `nomeDocumento` em `app/src/dominio/pistas.ts`), cortado na primeira palavra
+  fora do vocabulário de documentos, para não guardar nomes de pessoas. Leituras antigas mostram o nome da pista e um aviso
+  para conferir de novo no SEI.
 
 ## F07 — Linha de produção: marcar item sem esperar o servidor
 _Pedida em 02/12/2026._
