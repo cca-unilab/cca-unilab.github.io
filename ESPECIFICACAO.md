@@ -519,7 +519,7 @@ As duas continuam, com papéis diferentes (resolve a dúvida da seção 6):
 | Acompanhamento | **Pontos de atenção** | Prazos atrasados (exceto os 90 dias), divergência PNCP × ficha, limite de 4 processos, cadastro incompleto e planejamento parado. **Construída em 02/12/2026** (ver abaixo) |
 | — | **Início** | "Com a sua área" (chegando para você): **construído em 28/11/2026**. Falta: prazos vencendo da área |
 
-#### Tela Pontos de atenção — decidido e construído em 02/12/2026
+#### Tela Pontos de atenção — decidido, construído e aprovado pelo usuário em 02/12/2026
 **Decidido pelo usuário:**
 - **Alertas**: prazos atrasados, limite de 4 processos e divergências PNCP × ficha (os da especificação) e, além deles,
   **cadastro incompleto** e **planejamento parado**. "Processo sem link do SEI" ficou de fora.
