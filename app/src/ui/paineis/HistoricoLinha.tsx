@@ -46,7 +46,7 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
     setTexto(textoInicial);
     setErro('');
   };
-  const enviar = async (pedido: () => Promise<void>, aviso: string) => {
+  const enviar = async (pedido: () => Promise<unknown>, aviso: string) => {
     if (await executar(pedido, aviso)) abrir(null);
   };
   const botoes = (rotulo: string, pronto: boolean, aoConfirmar: () => unknown) => (

@@ -57,6 +57,8 @@ export function regraDoItem(chave: string, caminho: Caminho): RegraItem | null {
       return regra([chave], 'antes');
     case 'minuta_contrato':
       return regra([caminho === 'srp' ? 'minuta_ata' : 'minuta_contrato'], 'antes');
+    case 'contrato_srp':
+      return regra(['minuta_contrato'], 'antes');
     case 'manifestacao':
       return regra([chave], 'depois');
     case 'minutas_revistas':
@@ -92,8 +94,23 @@ export function docsDoItem(leitura: LeituraSei, chave: string, caminho: Caminho)
     const primeira = docs.reduce((a, b) => (quando(b) <= quando(a) ? b : a));
     docs = docs.filter((d) => d !== primeira);
   }
-  return { docs: docs.slice(0, 3), confira: docs.length ? (CONFIRA[chave] ?? '') : '' };
+  const mostrados = docs.slice(0, 3);
+  const extra = mostrados.some((d) => d.generico)
+    ? 'o nome no SEI é genérico; abra e veja se é este.'
+    : mostrados.some((d) => !d.link)
+      ? 'o SEI não libera o documento na pesquisa pública; confira no processo.'
+      : '';
+  return { docs: mostrados, confira: [CONFIRA[chave], extra].filter(Boolean).join(' ') };
 }
+
+/** Todos os documentos lidos (reconhecidos e não reconhecidos), do mais recente ao mais antigo: "Escolher documento do SEI". */
+export function todosOsDocumentos(leitura: LeituraSei): DocumentoSei[] {
+  const quando = (d: DocumentoSei) => d.inclusao || d.data;
+  return [...leitura.docs.filter((d) => d.numero), ...(leitura.outros ?? [])].sort((a, b) => quando(b).localeCompare(quando(a)) || b.numero.localeCompare(a.numero));
+}
+
+/** Nome do documento na tela: o da pista, com o nome do SEI quando é genérico ou não reconhecido. */
+export const nomeDocumento = (d: DocumentoSei) => (d.pista && !d.generico ? (ROTULO_PISTA[d.pista] ?? d.pista) : d.generico ? `${d.tipo} (${ROTULO_PISTA[d.pista] ?? d.pista}?)` : (d.tipo ?? 'Documento'));
 
 /**
  * Etapa sugerida: a mais adiantada do caminho com algum documento. Se todos os itens dela (que têm pista) já têm

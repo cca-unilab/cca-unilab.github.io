@@ -6,6 +6,7 @@ import { IconeLista, IconeRepetir, IconeTarefas } from '../icones';
 import { BotaoSincronizarPncp, InfoUltimaSincronizacao } from '../componentes/SincronizacaoPncp';
 import { CartaoMinhaMesa } from '../componentes/CartaoMinhaMesa';
 import { SeloStatusPca } from '../componentes/SeloStatusPca';
+import { AvisoConexoes } from '../componentes/AvisoConexoes';
 
 const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -24,6 +25,7 @@ export function TelaInicio() {
         <span class="sub">{fmtDataLonga.format(new Date())}</span>
       </header>
       <div class="conteudo">
+        <AvisoConexoes />
         <div class="colunas">
           <CartaoMinhaMesa />
           <section class="cartao">

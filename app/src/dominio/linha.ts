@@ -100,9 +100,11 @@ export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
         // Registro de preços não tem dotação orçamentária (29/11/2026)
       ].filter((i) => i.chave !== 'dotacao' || caminho !== 'srp');
     case 3:
+      // No registro de preços, a chave minuta_contrato é a minuta da ATA; a do contrato é opcional (02/12/2026)
       return [
         ...(disputa ? [item('minuta_edital', 'Minuta do edital ou aviso', DILIC_SAD)] : []),
         item('minuta_contrato', caminho === 'srp' ? 'Minuta da ata' : 'Minuta do contrato', ['DCCA']),
+        ...(caminho === 'srp' ? [item('contrato_srp', 'Minuta do contrato', ['DCCA'], false, { opcional: true })] : []),
       ];
     case 4:
       return [item('parecer', 'Parecer da AGU ou Atestado de Conformidade', ['CCA'], true)];
@@ -206,6 +208,13 @@ export function areasQueFaltam(l: LinhaProducao): Area[] {
   const agora = faltam.filter((i) => i.chave !== 'modalidade' || l.itens.etp);
   return [...new Set((agora.length ? agora : faltam).flatMap((i) => i.areas))];
 }
+
+/** Texto que o servidor grava no histórico da conclusão automática (F05; igual a MOTIVO_AUTOMATICA em linha_nucleo.js). */
+export const MOTIVO_AUTOMATICA = 'Concluída automaticamente: todos os itens atendidos';
+
+/** Só falta definir o caminho (modalidade) para o Planejamento concluir sozinho. */
+export const soFaltaCaminho = (l: LinhaProducao) =>
+  l.caminho === 'a_definir' && l.etapa === 2 && itensDaLinha(l).every((i) => i.opcional || i.chave === 'modalidade' || (i.marca && (!i.essencial || i.marca.situacao === 'feito')));
 
 export const prontaParaConcluir = (l: LinhaProducao) =>
   l.etapa !== CONCLUIDA &&
@@ -375,7 +384,9 @@ export function descreverHistoricoLinha(h: HistoricoLinha, caminho: Caminho): st
     case 'reinicio':
       return `Recomeçou em ${nomeEtapa(h.etapa_para)} (estava em ${nomeEtapa(h.etapa_de)})`;
     case 'conclusao':
-      return `${nomeEtapa(h.etapa_de)} concluída → ${nomeEtapa(h.etapa_para)}`;
+      return `${nomeEtapa(h.etapa_de)} concluída${h.motivo === MOTIVO_AUTOMATICA ? ' automaticamente' : ''} → ${nomeEtapa(h.etapa_para)}`;
+    case 'desfazer':
+      return `Conclusão automática desfeita: voltou para ${nomeEtapa(h.etapa_para)}`;
     case 'volta':
       return `Voltou de ${nomeEtapa(h.etapa_de)} para ${nomeEtapa(h.etapa_para)}`;
     case 'pulo':

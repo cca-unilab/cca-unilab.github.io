@@ -1,0 +1,257 @@
+# Funcionalidades desejadas — Sistema CCA
+
+Lista das funcionalidades pedidas pelo usuário, para planejar antes de implementar.
+**Só se implementa um item quando o usuário mandar de forma expressa.**
+
+Situações possíveis:
+- **Desejada**: o pedido foi registrado, mas ainda não foi detalhado.
+- **A definir**: depende de uma decisão, de um estudo ou de outra tela.
+- **Pronta para implementar**: as regras estão claras e falta só a ordem do usuário.
+- **Implementada**: já está no sistema (informar a data).
+- **Descartada**: o usuário desistiu do pedido (fica registrado o motivo).
+
+| Nº | Nome | Situação |
+|---|---|---|
+| F01 | Abrir sempre no Início (inclusive no F5) | Descartada |
+| F02 | Verificar as conexões ao abrir o sistema | Implementada em 02/12/2026 (aguarda publicação; posição na tela acompanha o novo Início) |
+| F03 | Botão "Verificar conexões agora" (Administrador) | Implementada em 02/12/2026 (aguarda publicação) |
+| F04 | Estudo: vale a pena usar o Compras.gov além do PNCP? | A definir |
+| F05 | Linha de produção: concluir a etapa sozinha quando tudo estiver atendido | Implementada em 02/12/2026 (aguarda publicação) |
+| F06 | Linha de produção: mostrar os documentos do SEI em todos os itens (caso 23/2026) | Implementada em 02/12/2026 (aguarda publicação) |
+| F07 | Linha de produção: marcar item sem esperar o servidor | Implementada em 02/12/2026 (aguarda publicação) |
+| F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
+
+---
+
+## F01 — Abrir sempre no Início (inclusive no F5) — DESCARTADA
+_Pedida e descartada em 02/12/2026._
+
+> **Descartada.** Mandar todo carregamento para o Início também desviaria os links para telas específicas, e
+> o sistema terá telas próprias para **visitantes** e para a **gestão superior**, que serão abertas por link.
+> **Fica como está hoje:** o endereço normal e o app instalado abrem no Início; o F5 mantém a tela atual; um link
+> para uma tela abre essa tela.
+
+Registro do pedido original:
+
+- **O que faz:** sempre que o sistema é carregado, ele abre na tela **Início**. Isso vale para:
+  - o endereço normal e o app instalado (já funciona assim hoje);
+  - o **F5** (atualizar a página): hoje ele mantém a tela atual; passará a levar ao Início;
+  - links que apontam para uma tela (favoritos, links enviados por alguém): também levarão ao Início. Para o
+    navegador, o F5 e abrir um link são o mesmo evento (a página é carregada do zero), por isso a regra vale para os dois.
+- **Quem usa:** todos.
+- **Tela:** todas (é a regra de entrada no sistema).
+- **Depende de:** nada.
+- **Efeito colateral aceito pelo usuário:** quem aperta F5 no meio de um trabalho perde o lugar e precisa navegar de novo.
+- **Observação técnica:** a navegação fica em `app/src/ui/rotas.ts` (`lerTela`, `useTela`). A troca de telas pelo menu
+  continua igual; só a primeira tela após o carregamento muda.
+
+## F02 — Verificar as conexões ao abrir o sistema
+_Pedida em 02/12/2026._
+
+- **O que faz:** ao abrir o sistema, ele verifica sozinho se consegue falar com os serviços externos e mostra
+  uma mensagem curta na tela Início. A verificação **não atrasa nem bloqueia** o uso: o sistema abre normalmente e
+  a mensagem aparece quando a verificação termina.
+- **O que é verificado:**
+  1. **Servidor do sistema** (Google Apps Script e a planilha);
+  2. **PNCP**;
+  3. **SEI — pesquisa pública**;
+  4. (**Compras.gov**, só se o estudo F04 decidir que ele entra no sistema.)
+  - O PNCP e o SEI são verificados **pelo servidor**, porque o navegador não consegue falar com eles diretamente
+    (ESPECIFICACAO.md, seção 5A). Por isso, se o servidor do sistema não responde, não dá para testar os outros dois.
+  - O teste usa uma consulta **rápida** de cada serviço (nunca a consulta lenta de ~45 s do PNCP) e desiste após cerca de 15 segundos.
+- **O que mostrar (proposta do Claude, a pedido do usuário):** uma linha na tela Início, com ícone e cor:
+  - Verificando: "Verificando conexões…"
+  - Tudo certo (verde): "PNCP e SEI público conectados · verificado às 8h12"
+  - Um serviço com problema (amarelo): "Problema de conexão com o PNCP. Verifique novamente mais tarde."
+    (o mesmo texto para o SEI, ou "com o PNCP e o SEI" se forem os dois)
+  - Servidor do sistema fora do ar (vermelho): "Sem conexão com o servidor do sistema. Você está vendo os dados
+    guardados neste aparelho; o que você alterar será enviado quando a conexão voltar."
+  - Sem internet no aparelho: "Sem internet neste aparelho." (sem testar os demais)
+  - **Detalhes só para o Administrador:** ao tocar na mensagem, ele vê cada serviço com: situação, hora da
+    verificação, tempo de resposta e, se houver, o erro recebido.
+- **Quem usa:** todos veem a mensagem; os detalhes ficam com o Administrador.
+- **Tela:** Início.
+- **Depende de:** o **novo desenho da tela Início**, que está sendo feito no chat de Layout. O lugar e a aparência
+  da mensagem seguem esse desenho; as regras acima não mudam.
+- **Decidido na implementação (02/12/2026):** o resultado fica no aparelho enquanto a aba estiver aberta (verifica uma vez
+  por abertura) e o servidor o guarda por 5 minutos, para muitas pessoas abrindo ao mesmo tempo não repetirem as consultas.
+  O botão do Administrador ignora essa guarda. Sem histórico de falhas por enquanto. O tempo de resposta mostrado é o total
+  das duas consultas (feitas ao mesmo tempo).
+- **Implementada em 02/12/2026:** `backend/conexoes_nucleo.js` (`avaliarConexao`, `resumoConexoes`), `backend/conexoes.js`
+  (`verificarConexoes`), ação `conexoes` em `backend/acesso.js`; `app/src/ui/acoes/conexoes.ts`,
+  `app/src/ui/componentes/AvisoConexoes.tsx` (na `TelaInicio.tsx`). Testes: `app/src/sync/conexoes.test.ts`.
+
+## F03 — Botão "Verificar conexões agora" (Administrador)
+_Pedida em 02/12/2026._
+
+- **O que faz:** refaz na hora a verificação da F02 e atualiza a mensagem e os detalhes.
+- **Quem usa:** só o **Administrador** (os outros usuários não veem o botão).
+- **Tela:** Início, junto da mensagem de conexão (o lugar exato segue o novo desenho do Início).
+- **Depende de:** F02.
+- **Implementada em 02/12/2026** (no mesmo componente da F02, `AvisoConexoes.tsx`; o servidor só aceita a verificação forçada
+  do Administrador).
+
+## F04 — Estudo: vale a pena usar o Compras.gov além do PNCP?
+_Pedida em 02/12/2026._
+
+- **O que faz:** não é uma tela. É um **estudo** para comparar o que o Compras.gov (dados abertos) entrega com o que
+  já temos do PNCP e decidir se vale acrescentar essa API ao sistema.
+- **Quem usa:** a decisão é do usuário; o resultado afeta a CCA, a DILIC/SAD e a DCCA.
+- **O que já se sabe** (testes de 26/11/2026, ESPECIFICACAO.md, seção 7):
+  - **Licitações:** o Compras.gov é **rápido** (menos de 1 s), filtra direto pela UASG 158565 e traz nº do processo SEI,
+    valores estimado e homologado. O PNCP é a fonte oficial, mas a consulta de lista é **lenta** (~45 s).
+  - **Contratos:** o Compras.gov é rápido, mas estava **defasado** (último registro em 02/09/2026; faltavam os contratos
+    26 a 30/2026). Tem uma consulta pronta por **fim de vigência**, útil para os alertas da DCCA, que inclui contratos
+    antigos (2021–2022) que talvez não estejam no PNCP.
+- **O que falta comparar:** campo a campo, o que um traz e o outro não; atraso de cada um; se a defasagem dos contratos
+  continua; se os contratos antigos (Lei 8.666) estão no PNCP; estabilidade de cada serviço.
+- **Depende de:** nada para começar. O resultado decide se o Compras.gov entra na F02 e nas telas da DCCA (Vigências).
+- **Resultado esperado:** um quadro comparativo e uma recomendação (usar / não usar / usar só para alguma parte).
+
+## F05 — Linha de produção: concluir a etapa sozinha quando tudo estiver atendido
+_Pedida em 02/12/2026. **Regras 1 a 9 aprovadas pelo usuário em 02/12/2026.**_
+
+- **O que faz:** quando um processo tiver **todos os itens obrigatórios da etapa** atendidos (marcados ou "Não se aplica",
+  conforme o caminho), o sistema **conclui a etapa sozinho** e leva o processo para a **etapa seguinte**, sem ninguém
+  apertar "Concluir etapa".
+- **Quem usa:** todas as áreas da linha (CCA, DAPC, DILIC/SAD, DCCA); a Coordenação continua podendo tudo à mão.
+- **Tela:** Linha de produção (e o mesmo painel usado no Acompanhamento da DAPC).
+- **O que já existe hoje** (ESPECIFICACAO.md, 5.4): quando todos os itens estão marcados, **qualquer área da etapa**
+  conclui à mão. Ao concluir, a data sugerida é a do último documento obrigatório. Mudar a etapa já ajusta o Status
+  sozinho, e a etapa seguinte já aparece no Início de quem recebe ("Com a sua área").
+- **⚠️ Conflito com regra decidida:** a ESPECIFICACAO.md diz que a conferência no SEI **"nunca conclui etapa nem muda o
+  Status"** (5.4, 29/11/2026) e que a sugestão do SEI **"nunca muda a etapa sozinha"** (5.6). Esta funcionalidade muda
+  essas regras: **só com o acordo do usuário** a especificação será alterada.
+- **Regras (aprovadas em 02/12/2026):**
+  1. Vale tanto para itens marcados **por uma pessoa** quanto para os preenchidos **pela conferência do SEI**. Os itens
+     "com dúvida" do SEI (portaria, TR final, homologação, contrato…) só contam depois que alguém confirma "É este".
+  2. **Data da conclusão** = a do último documento obrigatório da etapa (a regra que já existe para a data sugerida).
+  3. **Em sequência:** se a etapa seguinte também já estiver completa (comum em processos antigos conferidos no SEI),
+     o sistema avança de novo, até parar numa etapa incompleta. Cada passagem fica no histórico.
+  4. **Formalização → Concluída** (Status 4) também é automática.
+  5. **Para e avisa** quando não dá para saber a etapa seguinte: caminho "A definir" (ex.: dispensa sem a escolha
+     "com contrato" ou "só com empenho") → "Defina o caminho para o processo seguir".
+  6. **Não vale** para processos suspensos, cancelados, sem etapa ou no Status 0.
+  7. **Histórico:** "Etapa concluída automaticamente (todos os itens atendidos)", com quem marcou o último item.
+  8. **Aviso na tela:** "Planejamento concluído. O processo foi para Preparação." com o botão **Desfazer** por alguns
+     segundos (sem motivo). Depois disso, só pelo "Voltar etapa" (com motivo), como hoje.
+  9. Concluir a etapa **não inicia nem encerra prazos** (regra atual, mantida).
+- **Depende de:** ao implementar, atualizar as regras 5.4 e 5.6 da ESPECIFICACAO.md (o usuário aprovou a mudança); combinar com o chat da Linha de
+  produção, que cuida dessa tela.
+- **Implementada em 02/12/2026:** `backend/linha_nucleo.js` (`avancarSozinha`, `problemaParaConcluir`,
+  `dataDeConclusaoLinha`, op `desfazer`), `app/src/ui/acoes/linha.ts` (`desfazerConclusao`), `app/src/ui/paineis/PainelLinha.tsx`
+  (aviso com **Desfazer**), `app/src/ui/paineis/BlocoConferirSei.tsx` (`textoAvanco`), `app/src/dominio/linha.ts`
+  (`soFaltaCaminho`). O **Desfazer** vale por até **10 minutos**, só para quem marcou e só para o último item. ESPECIFICACAO.md 5.4 e 5.6
+  atualizadas. Testes: `app/src/sync/linha.test.ts` ("conclusão automática").
+
+## F06 — Linha de produção: mostrar os documentos do SEI em todos os itens
+_Pedida em 02/12/2026. Exemplo: demanda **23/2026 (Elevadores Auroras)**, processo 23282.005434/2024-68, caminho Registro de preços, etapa Planejamento._
+
+- **O problema:** na 23/2026, os itens do Planejamento (ETP, mapa de riscos, pesquisa, TR minuta…) aparecem sem nenhuma
+  sugestão de documento do SEI, embora os documentos existam no processo. Na 52/2026 as sugestões aparecem, com o número
+  SEI e o botão **É este**.
+- **Como funciona hoje (conferido no código):**
+  - As sugestões aparecem embaixo de **qualquer item não marcado**, se a última leitura do SEI tiver um documento que
+    combine com ele (`PainelLinha.tsx`, `Sugestoes`; `pistas.ts`, `docsDoItem`).
+  - Itens **sem dúvida** (ETP, mapa, pesquisa, dotação, TR minuta…) normalmente nem chegam a mostrar sugestão: ao
+    **Conferir no SEI**, o servidor já os marca sozinho, com o número do documento.
+  - Na 23/2026 o ETP aparece como "registrado por Iristenio" (à mão), e não "preenchido ao conferir no SEI". Isso indica que
+    a leitura do SEI **não encontrou** os documentos.
+- **Causas possíveis (a confirmar):**
+  1. a 23/2026 ainda não tem **link do SEI** gravado, ou não foi **conferida** depois que o link foi gravado (a leitura só
+     vale para o link atual);
+  2. **processo antigo (2024):** os documentos podem ter **nomes diferentes** dos que o sistema reconhece (ex.: outro nome
+     para o ETP ou o mapa de riscos) ou unidade diferente;
+  3. **"antes ou depois do parecer":** se o processo tem um parecer antigo no começo da lista, o sistema acha que os
+     documentos vieram **depois** do parecer e não os oferece como 1ª versão;
+  4. a página pública pode não ter trazido **todos os documentos** (processos grandes).
+- **O que se quer:** em todo item que tenha documento parecido no SEI, mostrar o número e o botão **É este**, como na 52/2026.
+- **Diagnóstico (02/12/2026, só leitura, página pública baixada e lida com as mesmas regras do sistema):**
+  1. **Causa principal: o SEI não libera nenhum documento da 23/2026 na pesquisa pública.** A página lista os 121
+     documentos (número, tipo, datas e unidade), mas **nenhum tem link para abrir** (só 3 têm cadeado de informação
+     pessoal; os outros 118 aparecem sem link e sem motivo). Para comparar: o processo 23282.007674/2026-69 mostra os 99
+     documentos com link. Como o sistema só usa documentos com link, não sobra nada para sugerir ou preencher.
+  2. **Mensagem enganosa:** essas linhas sem link têm o HTML malformado (falta um fechamento de célula), e o leitor do
+     sistema se perde: conta "3 documentos" e diz que a leitura está **incompleta**. Na verdade a página veio inteira;
+     o que falta é o acesso aos documentos.
+  3. **Nomes genéricos (documentos de 2024):** vários tipos aparecem só como **"Estudo"** (o ETP, 01/08/2024, PROADI),
+     **"Matriz"** (o mapa de riscos), **"Minuta"**, **"Termo"**, **"Lista"**, **"Resumo"**. As regras atuais exigem o nome
+     completo ("Estudo Técnico Preliminar", "Matriz de riscos"), então mesmo com link eles não seriam reconhecidos.
+     Os mais novos vêm com nome completo (Termo de Responsabilidade sobre Pesquisa de Preço, Autorização do ETP e/ou do TR,
+     DFD, Portaria PROADI nº 208/2024, Parecer da AGU, Minutas de ata e de contrato…).
+- **Esclarecimento do usuário e nova leitura (02/12/2026):** a unidade demandante tinha colocado o **processo** como de
+  acesso restrito; com isso, todos os documentos ficam sem link, mesmo sem estarem classificados. O usuário (que pode
+  alterar isso quando o processo passa pela DAPC) mudou o acesso. **Nova leitura: 118 de 121 documentos com link**
+  (os 3 restantes são informação pessoal), e a leitura veio completa (121 de 121).
+  - **Agora o sistema reconhece:** DFD, portaria, pesquisa de preços (2), autorização do ETP/TR, autorização da
+    contratação, lista de verificação, minutas de edital, contrato e ata, e o parecer da AGU.
+  - **Ainda não reconhece (nomes genéricos, inclusive em documentos de 2026):** "Estudo" (ETP: 01/08/2024 PROADI e
+    18/09/2026 DGEST), "Matriz" (mapa de riscos: 01/08/2024 PROADI e 22/04/2026 DGEST), "Minuta" sem complemento
+    (provavelmente o TR minuta: 20/09/2024 e 10/01/2025 PROADI; 22/04/2026 e 20/05/2026 DGEST) e "Termo" (17/09/2026, DGEST).
+    Ou seja, **ETP, mapa de riscos e TR** continuam sem sugestão nesse processo. Isso reforça a solução C.
+  - **Lição:** processo com acesso restrito no SEI deixa o sistema "cego". Vale um aviso claro na tela (solução B) e,
+    talvez, orientar as unidades a não restringir o processo inteiro.
+- **Soluções (A, B, C e D aprovadas pelo usuário em 02/12/2026):**
+  - **A.** Ler também os documentos **sem link**: número, tipo, data e unidade. A ESPECIFICACAO.md (5.6) já permite mostrar
+    número e tipo de documento restrito, sem exibir o conteúdo. Eles viram sugestão com **É este**, só sem o "Abrir".
+    Por segurança, documentos sem link **não são preenchidos sozinhos**: sempre pedem confirmação.
+  - **B.** Corrigir a leitura das linhas malformadas e trocar a mensagem por uma clara, por exemplo: "O SEI não libera os
+    documentos deste processo na pesquisa pública (0 de 121 com acesso). O sistema mostra número, tipo e data para você
+    confirmar."
+  - **C.** Reconhecer os **nomes genéricos** dos processos antigos como sugestão com dúvida: "Estudo" → ETP, "Matriz" →
+    mapa de riscos, "Minuta" → minutas (edital, contrato ou ata).
+  - **D.** Botão **"Escolher documento do SEI"** em cada item, com a lista completa dos documentos lidos, para quando nada
+    for reconhecido.
+- **Pergunta respondida:** o SEI não liberava os documentos porque o processo estava com acesso restrito (ver acima).
+- **Quem usa:** todas as áreas da linha. **Tela:** Linha de produção e Acompanhamento da DAPC (mesmo painel).
+- **Depende de:** nada. Relaciona-se com a F05 (com mais itens preenchidos, mais etapas concluem sozinhas).
+- **Implementada em 02/12/2026:** A, B e C em `backend/sei_nucleo.js` (`celulasSei`, `regraDoDocumentoSei`,
+  `categoriaDoTipoSei`, `lerDocumentosSei` com `sem_link` e `outros`) e `backend/linha_nucleo.js` (`docSeguroSei`: sem link ou
+  genérico nunca preenche sozinho); D em `app/src/ui/paineis/PainelLinha.tsx` (`EscolherDocumento`, botão "Escolher no SEI").
+  Colunas novas na aba SEI_Leituras: `sem_link` e `outros` (criadas sozinhas). Testes: `app/src/sync/pistas.test.ts`.
+
+## F07 — Linha de produção: marcar item sem esperar o servidor
+_Pedida em 02/12/2026._
+
+- **O problema:** ao marcar um item (caixa → data → **Marcar**), o sistema demora muito para gravar.
+- **Causa (conferida no código, `app/src/ui/acoes/linha.ts`, função `pedir`):** cada marcação faz **três idas ao servidor,
+  uma depois da outra**: (1) envia o que estiver pendente, (2) grava o item, (3) busca tudo de novo. Cada ida ao Google
+  Apps Script leva alguns segundos, e a tela fica esperando as três.
+- **O que fazer (como nos outros aplicativos):**
+  1. **Mostrar a marcação na hora** (o item já aparece marcado, com um sinal discreto de "gravando…") e gravar em segundo
+     plano. Se o servidor recusar, a marcação é desfeita na tela e aparece o motivo.
+  2. **Uma ida ao servidor em vez de três:** o servidor devolve o processo já atualizado na resposta; a etapa (1) só
+     acontece se houver algo pendente; a atualização geral (3) vai para segundo plano.
+  3. Medir o tempo antes e depois, e ver se o servidor pode ler só as abas necessárias.
+- **Vale também para** as outras ações da Linha (Não se aplica, Concluir etapa, É este…), que usam o mesmo caminho.
+- **Cuidado:** o servidor continua sendo quem confere e grava (regra de segurança). Se outra pessoa mudou a etapa nesse
+  meio-tempo, a recusa continua valendo, e a tela volta ao estado certo.
+- **Quem usa:** todas as áreas. **Tela:** Linha de produção e Acompanhamento da DAPC.
+- **Depende de:** nada.
+- **Implementada em 02/12/2026** (itens 1 e 2): `app/src/ui/acoes/linha.ts` (`pedir`, `marcarItem`), `backend/linha_nucleo.js`
+  (as operações devolvem o processo atualizado). **Fica para depois** (item 3): o servidor ainda lê todas as abas a cada
+  pedido (`tabelasDaPlanilha`, `backend/api.js`); ler só as necessárias deixaria cada ida mais rápida.
+
+## F08 — Registro de preços: minuta do contrato também na Preparação
+_Pedida em 02/12/2026._
+
+- **O problema:** no caminho **Registro de preços**, a etapa **Preparação** pede só **Minuta do edital** (DILIC/SAD) e
+  **Minuta da ata** (DCCA). Mas um registro de preços também pode ter **minuta de contrato**.
+- **Exemplo real:** a 23/2026 (Pregão SRP, Elevadores Auroras) tem no SEI tanto "Minuta - Ata de Registro de Preços" quanto
+  "Minuta - Contrato" (30/06/2026 CCA, 01/09/2026 SAD, 09/10 e 16/10/2026 DCCA).
+- **Como está hoje (código):** em `backend/linha_nucleo.js`, `itensDaEtapa` (etapa 3) troca o rótulo do item para "Minuta da
+  ata" quando o caminho é SRP, e `regraDoItemSei` procura só minuta de **ata** nesse caminho. A minuta de contrato do
+  SEI é ignorada no SRP.
+- **ESPECIFICACAO.md (5.1):** a Preparação já diz "minuta do contrato/ata (DCCA), **quando houver**". Não há conflito; é
+  ajuste de regra.
+- **Regras (aprovadas em 02/12/2026):**
+  1. No SRP, a Preparação passa a ter **dois itens da DCCA**: **Minuta da ata** (como hoje) e **Minuta do contrato**.
+  2. A Minuta do contrato no SRP é **opcional** (decidido pelo usuário em 02/12/2026): é preenchida quando existir, mas
+     **não impede** concluir a etapa (nem a conclusão automática da F05).
+  3. A conferência no SEI preenche cada uma com o documento certo ("Minuta - Ata…" na ata; "Minuta - Contrato…" no contrato).
+  4. Em **Ajustes finais**, "Minutas revistas" já aceita as duas (sem mudança).
+  5. O fim do caminho continua sendo a **Ata assinada** (decidido: o SRP termina com a ata, gere ela contratos ou não).
+- **Quem usa:** DCCA (marca), Coordenação. **Tela:** Linha de produção.
+- **Depende de:** nada. Afeta a F05 (o que conta como "tudo atendido" na Preparação do SRP).
+- **Implementada em 02/12/2026:** item `contrato_srp` (opcional) em `itensDaEtapa` de `backend/linha_nucleo.js` e
+  `app/src/dominio/linha.ts`; regra do SEI em `regraDoItemSei` e `app/src/dominio/pistas.ts`. ESPECIFICACAO.md 5.1 atualizada.

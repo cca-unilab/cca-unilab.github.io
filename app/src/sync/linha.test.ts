@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
   acabouDeChegar, areasQueFaltam, CAMINHOS, caminhoSugerido, caminhosDaModalidade, COLUNAS, dataDeConclusao, descreverHistoricoLinha, diasNaEtapa, ETAPAS, itensDaEtapa, LISTA_CAMINHOS, minhaMesa,
-  montarQuadro, prazoMaisUrgente, prontaParaConcluir, rotuloAreas, statusDiverge, statusEscolhiveis,
+  montarQuadro, MOTIVO_AUTOMATICA, prazoMaisUrgente, prontaParaConcluir, rotuloAreas, statusDiverge, statusEscolhiveis,
 } from '../dominio/linha';
 import { STATUS_PCA } from '../dominio/contratacoes';
 import { demandasDoAno, fichaPadrao, reposicionar } from '../dominio/fichas';
@@ -47,8 +47,11 @@ function ambiente(status = '1 - Em planejamento') {
   /** Pede sobre a linha atual (id e etapa certos). */
   const pedir = (quem: Quem, op: string, dados: object = {}) => pedirComo(quem, op, { id: 'c1#1', etapa: l().etapa, ...dados });
   const marcarTudo = (quem: Quem = 'coordenacao') => itensDaEtapa(l().caminho, l().etapa).forEach((i) => pedir(quem, 'marcar', { item: i.chave, situacao: 'feito' }));
+  /** Grava os itens marcados direto na planilha (sem passar pelo servidor, logo sem conclusão automática). */
+  const gravarItens = (chaves: string[] = itensDaEtapa(l().caminho, l().etapa).map((i) => i.chave)) =>
+    banco.gravar('linhas', { ...l(), itens: { ...l().itens, ...Object.fromEntries(chaves.map((k) => [k, { situacao: 'feito', em: HOJE, por: 'x', motivo: '' }])) } });
   const status_ = (s: string) => banco.gravar('fichas', { ...f(), status: s });
-  return { tabelas, banco, c, pedirComo, pedir, registrar, marcarTudo, l, f, historico, mudarStatus: status_ };
+  return { tabelas, banco, c, pedirComo, pedir, registrar, marcarTudo, gravarItens, l, f, historico, mudarStatus: status_ };
 }
 
 /* ---------------- Definições ---------------- */
@@ -203,8 +206,7 @@ describe('lista do obrigatório e conclusão', () => {
     const a = ambiente();
     a.registrar('licitacao', 3);
     expect(a.pedir(['SAD'], 'concluir', { data: HOJE }).erro).toMatch(/Falta marcar: Minuta do edital ou aviso; Minuta do contrato/);
-    a.pedir(['SAD'], 'marcar', { item: 'minuta_edital', situacao: 'feito' });
-    a.pedir(['DCCA'], 'marcar', { item: 'minuta_contrato', situacao: 'feito' });
+    a.gravarItens(['minuta_edital', 'minuta_contrato']);
     expect(prontaParaConcluir(a.l())).toBe(true);
     expect(a.pedir(['SAD'], 'concluir', { data: '2026-11-20' }).ok).toBe(true);
     expect(a.l()).toMatchObject({ etapa: 4, desde: '2026-11-20' });
@@ -214,7 +216,7 @@ describe('lista do obrigatório e conclusão', () => {
   it('data da conclusão: nem futura, nem antes da entrada na etapa', () => {
     const a = ambiente();
     a.registrar('licitacao', 1, '2026-11-10');
-    a.marcarTudo();
+    a.gravarItens();
     expect(a.pedir('coordenacao', 'concluir', { data: '2026-11-29' }).erro).toMatch(/futura/);
     expect(a.pedir('coordenacao', 'concluir', { data: '2026-11-09' }).erro).toMatch(/10\/11\/2026/);
     expect(a.pedir('coordenacao', 'concluir', {}).ok).toBe(false);
@@ -267,6 +269,73 @@ describe('lista do obrigatório e conclusão', () => {
   });
 });
 
+describe('conclusão automática (F05, 02/12/2026)', () => {
+  it('ao marcar o último item, conclui sozinha, com o motivo no histórico e a data de hoje', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 3);
+    a.pedir(['SAD'], 'marcar', { item: 'minuta_edital', situacao: 'feito' });
+    expect(a.l().etapa).toBe(3);
+    const r = a.pedir(['DCCA'], 'marcar', { item: 'minuta_contrato', situacao: 'feito' });
+    expect(r).toMatchObject({ ok: true, automaticas: [{ de: 3, para: 4 }] });
+    expect(r.linha).toMatchObject({ etapa: 4 });
+    expect(a.l()).toMatchObject({ etapa: 4, desde: HOJE });
+    expect(a.historico().at(-1)).toMatchObject({ tipo: 'conclusao', usuario: 'DCCA', etapa_de: 3, etapa_para: 4, dia: HOJE, motivo: MOTIVO_AUTOMATICA });
+    expect(descreverHistoricoLinha(a.historico().at(-1)!, 'licitacao')).toContain('automaticamente');
+  });
+
+  it('só com o Status em andamento (1 a 3); suspensa não avança', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 3);
+    a.mudarStatus('5 - Suspenso');
+    a.marcarTudo();
+    expect(a.l().etapa).toBe(3);
+  });
+
+  it('caminho a definir para no Planejamento até haver modalidade', () => {
+    const a = ambiente();
+    a.registrar('a_definir', 2);
+    a.marcarTudo();
+    expect(a.l().etapa).toBe(2);
+  });
+
+  it('desfazer: volta a etapa e desmarca o item; só quem marcou, só o último item, em 10 minutos', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 3);
+    a.pedir(['SAD'], 'marcar', { item: 'minuta_edital', situacao: 'feito' });
+    a.pedir(['DCCA'], 'marcar', { item: 'minuta_contrato', situacao: 'feito' });
+    expect(a.pedir(['SAD'], 'desfazer', { item: 'minuta_contrato' }).ok).toBe(false); // outra pessoa
+    expect(a.pedir(['DCCA'], 'desfazer', { item: 'minuta_edital' }).ok).toBe(false); // outro item
+    const r = a.pedir(['DCCA'], 'desfazer', { item: 'minuta_contrato' });
+    expect(r.ok).toBe(true);
+    expect(a.l()).toMatchObject({ etapa: 3, desde: '2026-11-02' });
+    expect(a.l().itens.minuta_contrato).toBeUndefined();
+    expect(a.l().itens.minuta_edital).toBeTruthy();
+    expect(a.historico().some((h) => h.tipo === 'desfazer')).toBe(true);
+    expect(a.pedir(['DCCA'], 'desfazer', { item: 'minuta_contrato' }).ok).toBe(false); // nada mais a desfazer
+  });
+
+  it('desfazer depois de 10 minutos é recusado', () => {
+    const a = ambiente();
+    a.registrar('licitacao', 3);
+    a.pedir(['SAD'], 'marcar', { item: 'minuta_edital', situacao: 'feito' });
+    a.pedir(['DCCA'], 'marcar', { item: 'minuta_contrato', situacao: 'feito' });
+    for (const h of a.historico()) a.banco.gravar('linha_historico', { ...h, data: '2026-11-28T11:00:00.000Z' });
+    expect(a.pedir(['DCCA'], 'desfazer', { item: 'minuta_contrato' }).ok).toBe(false);
+    expect(a.l().etapa).toBe(4);
+  });
+
+  it('Minuta do contrato no registro de preços: opcional (F08)', () => {
+    const itens = itensDaEtapa('srp', 3);
+    expect(itens.map((i) => i.chave)).toContain('contrato_srp');
+    expect(itens.find((i) => i.chave === 'contrato_srp')).toMatchObject({ opcional: true });
+    expect(itensDaEtapa('licitacao', 3).map((i) => i.chave)).not.toContain('contrato_srp');
+    const a = ambiente();
+    a.registrar('srp', 3);
+    itens.filter((i) => !i.opcional).forEach((i) => a.pedir('coordenacao', 'marcar', { item: i.chave, situacao: 'feito' }));
+    expect(a.l().etapa).toBe(4);
+  });
+});
+
 describe('caminhos', () => {
   /** Etapas por onde o processo passa, concluindo tudo desde a Abertura. */
   function percorrer(caminho: Caminho) {
@@ -276,8 +345,9 @@ describe('caminhos', () => {
     const passos: [number, string][] = [];
     while (a.l().etapa !== 9) {
       passos.push([a.l().etapa, a.f().status.charAt(0)]);
-      a.marcarTudo();
-      expect(a.pedir('coordenacao', 'concluir', { data: HOJE })).toMatchObject({ ok: true });
+      const antes = a.l().etapa;
+      a.marcarTudo(); // a etapa conclui sozinha
+      expect(a.l().etapa, `${caminho} ${antes}`).not.toBe(antes);
     }
     expect(a.f().status).toBe('4 - Concluído');
     expect(a.pedir('coordenacao', 'concluir', { data: HOJE }).ok).toBe(false);
@@ -307,7 +377,7 @@ describe('caminhos', () => {
     a.registrar('a_definir', 2);
     itensDaEtapa('a_definir', 2).filter((i) => i.chave !== 'dotacao').forEach((i) => a.pedir('coordenacao', 'marcar', { item: i.chave, situacao: 'feito' }));
     a.pedir('coordenacao', 'modalidade', { modalidade: 'Pregão (SRP)', caminho: 'srp' });
-    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
+    expect(a.l().etapa).toBe(3); // concluiu sozinha
   });
 
   it('trocar o caminho no meio (caso 40): fica na etapa, ou vai para a seguinte do novo', () => {
@@ -626,9 +696,7 @@ describe('caminho a definir', () => {
     expect(a.pedir('coordenacao', 'pular', { motivo: MOTIVO }).erro).toMatch(/modalidade/);
     expect(a.l().etapa).toBe(2);
     definir(a, 'coordenacao', 'Pregão (SRP)', 'srp');
-    expect(prontaParaConcluir(a.l())).toBe(true);
-    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
-    expect(a.l()).toMatchObject({ etapa: 3, caminho: 'srp' });
+    expect(a.l()).toMatchObject({ etapa: 3, caminho: 'srp' }); // concluiu sozinha
   });
 
   it('desmarcar a modalidade volta para a definir (só no Planejamento); marcar direto é recusado', () => {
@@ -669,7 +737,7 @@ describe('edição do histórico', () => {
   function comPassagem() {
     const a = ambiente();
     a.registrar('licitacao', 1, '2026-11-02');
-    a.marcarTudo();
+    a.gravarItens();
     a.pedir('coordenacao', 'concluir', { data: '2026-11-10' });
     const de = (tipo: string) => a.historico().filter((h) => h.tipo === tipo).at(-1)!;
     const edicoes = () => a.banco.listar('linha_edicoes');
@@ -740,11 +808,16 @@ describe('itens da DAPC', () => {
     expect(a.pedir(['DCCA'], 'marcar', { item: 'portaria', situacao: 'feito' }).codigo).toBe(403);
     expect(a.pedir(['DAPC'], 'marcar', { item: 'dfd', situacao: 'feito' }).ok).toBe(true);
     expect(a.pedir(['DAPC'], 'marcar', { item: 'dfd', situacao: '' }).ok).toBe(true);
-    expect(a.pedir(['DAPC'], 'marcar', { item: 'portaria', situacao: 'feito' }).ok).toBe(true);
+    a.gravarItens(['portaria']);
     expect(areasQueFaltam(a.l())).toEqual([]);
     expect(prontaParaConcluir(a.l())).toBe(true);
     expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).codigo).toBe(403);
     expect(a.pedir(['CCA'], 'concluir', { data: HOJE }).ok).toBe(true);
+    // Marcando pelo servidor, a Abertura conclui sozinha (mesmo marcada pela DAPC)
+    const b = ambiente();
+    b.registrar('a_definir', 1);
+    expect(b.pedir(['DAPC'], 'marcar', { item: 'portaria', situacao: 'feito' }).ok).toBe(true);
+    expect(b.l().etapa).toBe(2);
   });
 
   it('só o DFD não conclui a Abertura', () => {
@@ -771,7 +844,7 @@ describe('itens da DAPC', () => {
     a.pedir(['DCCA'], 'marcar', { item: 'minutas_revistas', situacao: 'na', motivo: MOTIVO });
     expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).erro).toContain('TR final');
     expect(a.pedir(['DAPC'], 'marcar', { item: 'tr_final', situacao: 'feito' }).ok).toBe(true);
-    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
+    expect(a.l().etapa).toBe(6); // concluiu sozinha
   });
 
   it('TR final marcado como "não se aplica" antes da regra: pede para remarcar', () => {
@@ -785,13 +858,12 @@ describe('itens da DAPC', () => {
   it('Análise da instrução: realizada ou dispensada (motivo opcional); sem uma delas o Planejamento não conclui', () => {
     const a = ambiente();
     a.registrar('licitacao', 2);
-    a.marcarTudo();
-    a.pedir(['DAPC'], 'marcar', { item: 'analise', situacao: '' });
+    a.gravarItens(itensDaEtapa('licitacao', 2).map((i) => i.chave).filter((k) => k !== 'analise'));
     expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).erro).toContain('Análise');
-    expect(a.pedir(['DAPC'], 'marcar', { item: 'analise', situacao: 'na' }).ok).toBe(true);
     expect(a.pedir(['DAPC'], 'marcar', { item: 'analise', situacao: 'na', motivo: 'x'.repeat(501) }).ok).toBe(false);
-    expect(descreverHistoricoLinha(a.historico().at(-1)!, 'licitacao')).toBe('Análise dispensada');
-    expect(a.pedir(['DAPC'], 'concluir', { data: HOJE }).ok).toBe(true);
+    expect(a.pedir(['DAPC'], 'marcar', { item: 'analise', situacao: 'na' }).ok).toBe(true);
+    expect(descreverHistoricoLinha(a.historico().find((h) => h.item === 'analise')!, 'licitacao')).toBe('Análise dispensada');
+    expect(a.l().etapa).toBe(3); // concluiu sozinha
   });
 
   it('a data do documento pode ser informada ao marcar (e mudada depois); futura ou inválida é recusada', () => {

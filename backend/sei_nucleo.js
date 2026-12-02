@@ -89,10 +89,14 @@ function seiComTeste(registro, analise, agora) {
 const LINK_DOCUMENTO_SEI = /md_pesq_documento_consulta_externa\.php\?([A-Za-z0-9_\-.~=&%;]+)/;
 const MAX_POR_PISTA_SEI = 3;
 const MAX_PISTAS_SEI = 110;
+/** Documentos não reconhecidos guardados para "Escolher documento do SEI" (os mais recentes) e o limite da célula. */
+const MAX_OUTROS_SEI = 150;
+const MAX_JSON_OUTROS_SEI = 40000;
 
 /**
  * Tipo do documento → pista. tipo já sem acentos e em minúsculas. unidade (opcional): só vale se o documento for dela.
  * A primeira regra que servir vale. "Solicitação de dotação", "Decisão da Autoridade" e "Despacho (AGU)" não são pistas.
+ * generico: nome genérico, comum em processos antigos ("Estudo", "Matriz", "Minuta"): só sugere, nunca preenche (02/12/2026).
  */
 const REGRAS_PISTAS_SEI = [
   { pista: 'minuta_edital', tipo: /^minuta.*(edital|aviso)/ },
@@ -121,6 +125,10 @@ const REGRAS_PISTAS_SEI = [
   { pista: 'extrato', tipo: /^(extrato|publicacao)\b/, unidade: /^DCCA\b/ },
   { pista: 'contrato', tipo: /^contrato\b/, unidade: /^DCCA\b/ },
   { pista: 'ata', tipo: /^ata\b/, unidade: /^DCCA\b/ },
+  // Nomes genéricos (processos antigos e algumas unidades): só sugestão, nunca preenchidos sozinhos
+  { pista: 'etp', tipo: /^estudo$/, generico: true },
+  { pista: 'mapa', tipo: /^matriz$/, generico: true },
+  { pista: 'tr', tipo: /^(minuta|termo)$/, generico: true },
 ];
 
 /** Texto de um pedaço de HTML: sem marcas, com os acentos e espaços arrumados. */
@@ -146,42 +154,85 @@ function tabelaSei(html, id) {
   return html.slice(inicio, fim === -1 ? html.length : fim);
 }
 
-/** Tipo + unidade → pista ('' = não interessa). */
-function pistaDoDocumentoSei(tipo, unidade) {
+/** Regra que reconhece o documento (tipo + unidade), ou null. */
+function regraDoDocumentoSei(tipo, unidade) {
   const t = String(tipo).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const u = String(unidade).toUpperCase().trim();
-  const regra = REGRAS_PISTAS_SEI.filter(function (r) { return r.tipo.test(t) && (!r.unidade || r.unidade.test(u)); })[0];
+  return REGRAS_PISTAS_SEI.filter(function (r) { return r.tipo.test(t) && (!r.unidade || r.unidade.test(u)); })[0] || null;
+}
+
+/** Tipo + unidade → pista ('' = não interessa). */
+function pistaDoDocumentoSei(tipo, unidade) {
+  const regra = regraDoDocumentoSei(tipo, unidade);
   return regra ? regra.pista : '';
 }
 
+/** Células de uma linha da tabela. Divide em cada "<td": o SEI deixa de fechar a célula do número nos documentos sem link. */
+function celulasSei(tr) {
+  return String(tr).split(/<td\b/i).slice(1).map(function (c) { return textoHtmlSei('<td' + c); });
+}
+
 /**
- * Página do processo → { tipo_processo, total, lidos, docs: [{ pista, numero, data, inclusao, unidade, depois, link }] } ou { erro }.
+ * Categoria do documento, só para mostrar em "Escolher documento do SEI". LGPD: a coluna do SEI junta o tipo com o
+ * "nome na árvore", que pode ter nome de pessoa ou fornecedor ("Proposta Fulano de Tal ME"). Por isso guardamos só a
+ * PRIMEIRA palavra, e só se ela estiver nesta lista escrita pelo sistema; fora dela, "Outro documento".
+ */
+const CATEGORIAS_SEI = [
+  'Anexo', 'Análise', 'Aprovação', 'Ata', 'Atestado', 'Autorização', 'Aviso', 'Certidão', 'Certificado', 'Comprovante',
+  'Contrato', 'Cotação', 'Declaração', 'Decisão', 'Despacho', 'Documento', 'Edital', 'E-mail', 'Estudo', 'Extrato', 'Formulário',
+  'Indicação', 'Informação', 'Lista', 'Manifestação', 'Mapa', 'Matriz', 'Memorando', 'Minuta', 'Nota', 'Ofício', 'Orçamento',
+  'Parecer', 'Planilha', 'Portaria', 'Projeto', 'Proposta', 'Publicação', 'Recibo', 'Relatório', 'Requerimento', 'Resumo',
+  'Solicitação', 'Termo',
+];
+const sem = function (t) { return String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+function categoriaDoTipoSei(tipo) {
+  const primeira = sem(String(tipo || '').trim().split(/[\s:(]/)[0]);
+  return CATEGORIAS_SEI.filter(function (c) { return sem(c) === primeira; })[0] || 'Outro documento';
+}
+
+/**
+ * Página do processo → { tipo_processo, total, lidos, sem_link, docs, outros } ou { erro }.
+ * docs: os documentos reconhecidos [{ pista, numero, data, inclusao, unidade, depois, link, generico?, tipo? }].
+ * outros: os não reconhecidos, para a pessoa escolher [{ numero, tipo, data, inclusao, unidade, depois, link }].
  * depois = está na lista depois do primeiro parecer/atestado (separa a 1ª versão dos Ajustes finais).
- * Documentos sem link (restritos) ficam de fora. Só os mais recentes de cada pista.
+ * link '' = o SEI não libera o documento na pesquisa pública (restrito, ou o processo inteiro com acesso restrito):
+ * aparece com número, tipo e data (ESPECIFICACAO.md, 5.6), mas nunca é preenchido sozinho (02/12/2026).
  */
 function lerDocumentosSei(html) {
   const texto = String(html || '');
   const tabela = tabelaSei(texto, 'tblDocumentos');
   const linhas = tabela.match(/<tr[\s\S]*?<\/tr>/g) || [];
   const docs = [];
+  const outros = [];
   let lidos = 0;
+  let semLink = 0;
   let depois = false;
   linhas.forEach(function (tr) {
-    const colunas = (tr.match(/<td[\s\S]*?<\/td>/g) || []).map(textoHtmlSei);
+    const colunas = celulasSei(tr);
     if (colunas.length < 6 || !/^\d{5,9}$/.test(colunas[1])) return;
     lidos++;
-    const link = tr.match(LINK_DOCUMENTO_SEI);
-    const pista = pistaDoDocumentoSei(colunas[2], colunas[5]);
-    if (!pista || !link) return;
-    docs.push({
-      pista: pista, numero: colunas[1], data: dataSei(colunas[3]), inclusao: dataSei(colunas[4]) || dataSei(colunas[3]),
-      unidade: /^[A-Za-z0-9\-\/ ]{1,30}$/.test(colunas[5]) ? colunas[5] : '', depois: depois, link: link[1].replace(/&amp;/g, '&'),
-    });
-    if (pista === 'parecer') depois = true;
+    const achado = tr.match(LINK_DOCUMENTO_SEI);
+    const link = achado ? achado[1].replace(/&amp;/g, '&') : '';
+    if (!link) semLink++;
+    const regra = regraDoDocumentoSei(colunas[2], colunas[5]);
+    const doc = {
+      numero: colunas[1], data: dataSei(colunas[3]), inclusao: dataSei(colunas[4]) || dataSei(colunas[3]),
+      unidade: /^[A-Za-z0-9\-\/ ]{1,30}$/.test(colunas[5]) ? colunas[5] : '', depois: depois, link: link,
+    };
+    if (regra) {
+      doc.pista = regra.pista;
+      if (regra.generico) { doc.generico = true; doc.tipo = categoriaDoTipoSei(colunas[2]); }
+      docs.push(doc);
+      if (regra.pista === 'parecer') depois = true;
+    } else {
+      doc.pista = '';
+      doc.tipo = categoriaDoTipoSei(colunas[2]);
+      outros.push(doc);
+    }
   });
   if (!lidos) return { erro: 'Não encontrei a lista de documentos na página. O SEI pode ter mudado o formato.' };
-  // De cada pista (antes e depois do parecer): o primeiro documento (1ª versão) e os mais recentes; do fim para o começo
-  const chave = function (d) { return d.pista + (d.depois ? '+' : ''); };
+  // De cada pista (antes e depois do parecer; genéricos e sem link à parte): o primeiro (1ª versão) e os mais recentes
+  const chave = function (d) { return d.pista + (d.depois ? '+' : '') + (d.generico ? '?' : '') + (d.link ? '' : '!'); };
   const primeiro = {};
   docs.forEach(function (d) { if (!primeiro[chave(d)]) primeiro[chave(d)] = d; });
   const conta = {};
@@ -189,13 +240,16 @@ function lerDocumentosSei(html) {
     conta[chave(d)] = (conta[chave(d)] || 0) + 1;
     return conta[chave(d)] < MAX_POR_PISTA_SEI || d === primeiro[chave(d)];
   }).slice(0, MAX_PISTAS_SEI);
+  // Outros: os mais recentes, dentro do limite da célula da planilha
+  let demais = outros.reverse().slice(0, MAX_OUTROS_SEI);
+  while (demais.length && JSON.stringify(demais).length > MAX_JSON_OUTROS_SEI) demais = demais.slice(0, demais.length - 10);
   const registros = tabela.match(/Lista de Protocolos \((\d+)/);
   const cabecalhoSei = textoHtmlSei(tabelaSei(texto, 'tblCabecalho'));
   // Abertura do processo: entra como a pista "geracao" (não é documento: sem número nem link)
   const geracao = cabecalhoSei.match(/Data de Gera[^:]{1,12}:\s*(\d{2}\/\d{2}\/\d{4})/);
   if (geracao) guardados.push({ pista: 'geracao', numero: '', data: dataSei(geracao[1]), inclusao: dataSei(geracao[1]), unidade: '', depois: false, link: '' });
   const tipo = cabecalhoSei.match(/Tipo:\s*(.{1,120}?)\s*Data de Gera/);
-  return { tipo_processo: tipo ? tipo[1] : '', total: registros ? Number(registros[1]) : lidos, lidos: lidos, docs: guardados };
+  return { tipo_processo: tipo ? tipo[1] : '', total: registros ? Number(registros[1]) : lidos, lidos: lidos, sem_link: semLink, docs: guardados, outros: demais };
 }
 
 /** Registro da leitura (entidade sei_leituras). */
@@ -203,6 +257,7 @@ function leituraSei(registro, lida, quem, agora, anterior) {
   return {
     id: registro.id, ano: registro.ano, link: registro.link, lido_em: agora, lido_por: quem, tipo_processo: lida.tipo_processo,
     total: lida.total, lidos: lida.lidos, docs: lida.docs, criado_em: anterior ? anterior.criado_em : agora, atualizado_em: agora,
+    sem_link: lida.sem_link || 0, outros: lida.outros || [],
   };
 }
 
@@ -214,6 +269,8 @@ if (typeof module !== 'undefined') {
     processoDaPaginaSei: processoDaPaginaSei,
     analisarPaginaSei: analisarPaginaSei,
     pistaDoDocumentoSei: pistaDoDocumentoSei,
+    regraDoDocumentoSei: regraDoDocumentoSei,
+    categoriaDoTipoSei: categoriaDoTipoSei,
     lerDocumentosSei: lerDocumentosSei,
     leituraSei: leituraSei,
     seiVazio: seiVazio,

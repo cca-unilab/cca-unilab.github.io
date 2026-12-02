@@ -140,8 +140,12 @@ export interface DocumentoSei {
   unidade: string;
   /** Depois do primeiro parecer/atestado na lista. */
   depois: boolean;
-  /** Parâmetros do link (o endereço é montado por linkDocumentoSei). */
+  /** Parâmetros do link (o endereço é montado por linkDocumentoSei). '' = o SEI não libera o documento na pesquisa pública. */
   link: string;
+  /** Reconhecido por um nome genérico ("Estudo", "Matriz", "Minuta"): só sugestão. */
+  generico?: boolean;
+  /** Nome do tipo no SEI (nos genéricos e nos não reconhecidos). */
+  tipo?: string;
 }
 
 /** Última leitura da lista de documentos ("Conferir no SEI"); só o servidor grava. Vale se `link` ainda for o da ficha. */
@@ -155,6 +159,10 @@ export interface LeituraSei extends Registro {
   total: number;
   lidos: number;
   docs: DocumentoSei[];
+  /** Quantos documentos vieram sem link público (todos = processo com acesso restrito). Ausente nas leituras antigas. */
+  sem_link?: number;
+  /** Documentos não reconhecidos, para "Escolher documento do SEI" (sem `pista`). Ausente nas leituras antigas. */
+  outros?: DocumentoSei[];
 }
 
 /* ---------------- Prazos da Portaria 811 — ESPECIFICACAO.md, seção 5.5 ----------------
@@ -244,7 +252,7 @@ export interface LinhaProducao extends Registro {
   aguardando_limite: boolean;
 }
 
-export type TipoHistoricoLinha = 'abertura' | 'anotacao' | 'inicio' | 'reinicio' | 'item' | 'conclusao' | 'volta' | 'pulo' | 'caminho' | 'limite' | 'correcao_data' | 'correcao_etapa' | 'status';
+export type TipoHistoricoLinha = 'abertura' | 'anotacao' | 'inicio' | 'reinicio' | 'item' | 'conclusao' | 'volta' | 'pulo' | 'caminho' | 'limite' | 'correcao_data' | 'correcao_etapa' | 'status' | 'desfazer';
 
 export interface HistoricoLinha extends Registro {
   contratacao: string;

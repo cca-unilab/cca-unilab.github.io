@@ -14,6 +14,7 @@ const dapc = require('../../backend/dapc_nucleo.js');
 const cadastros = require('../../backend/cadastros_nucleo.js');
 const recomecar = require('../../backend/recomecar_nucleo.js');
 const pcaNucleo = require('../../backend/pca_nucleo.js');
+const conexoes = require('../../backend/conexoes_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = 8787;
 
@@ -175,6 +176,20 @@ async function conferirSeiFalso(u, id, agora) {
   return { ok: true, leitura, ...linha.aplicarLeituraSei({ ...ctxLinha, banco: b, coordena, areas: u.areas || [], usuario: u.nome, agora, hoje: c.hoje }, id, aberto.sei.teste_processo) };
 }
 
+/** Verificação de conexões (F02/F03): consulta de verdade o PNCP e o SEI, com as mesmas regras do servidor. */
+async function conexoesFalso() {
+  const inicio = Date.now();
+  const servicos = await Promise.all(Object.entries(conexoes.ENDERECOS_CONEXOES).map(async ([chave, url]) => {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      return conexoes.avaliarConexao(chave, r.status, await r.text());
+    } catch {
+      return conexoes.avaliarConexao(chave, null, '');
+    }
+  }));
+  return { ok: true, tudo_ok: servicos.every((s) => s.ok), resumo: conexoes.resumoConexoes(servicos), servicos, verificado_em: new Date().toISOString(), duracao_ms: Date.now() - inicio };
+}
+
 function atender(req) {
   const ctx = contexto();
   if (req.acao === 'login') return acesso.entrar(ctx, req.usuario, req.senha);
@@ -252,6 +267,7 @@ function atender(req) {
   }
   if (req.acao === 'conferir_sei') return conferirSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'testar_sei') return testarSeiFalso(u, req.id, ctx.agora);
+  if (req.acao === 'conexoes') return conexoesFalso();
   if (req.acao === 'prazo') {
     return prazos.executarPrazo(
       { banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() },

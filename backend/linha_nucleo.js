@@ -77,9 +77,10 @@ function itensDaEtapa(caminho, etapa) {
         // Registro de preços não tem dotação orçamentária (29/11/2026)
       ]).filter(function (i) { return i.chave !== 'dotacao' || caminho !== 'srp'; });
     case 3:
+      // No registro de preços, a chave minuta_contrato é a minuta da ATA; a do contrato é opcional (02/12/2026)
       return (c.disputa ? [item('minuta_edital', 'Minuta do edital ou aviso', DILIC_SAD)] : []).concat([
         item('minuta_contrato', caminho === 'srp' ? 'Minuta da ata' : 'Minuta do contrato', ['DCCA']),
-      ]);
+      ], caminho === 'srp' ? [item('contrato_srp', 'Minuta do contrato', ['DCCA'], false, { opcional: true })] : []);
     case 4:
       return [item('parecer', 'Parecer da AGU ou Atestado de Conformidade', ['CCA'], true)];
     case 5:
@@ -146,6 +147,8 @@ function regraDoItemSei(chave, caminho) {
       return { pistas: ['dfd'], quando: '', duvida: false };
     case 'minuta_contrato':
       return { pistas: [caminho === 'srp' ? 'minuta_ata' : 'minuta_contrato'], quando: 'antes', duvida: false };
+    case 'contrato_srp':
+      return { pistas: ['minuta_contrato'], quando: 'antes', duvida: false };
     case 'parecer':
     case 'nota':
       return { pistas: [chave], quando: '', duvida: false };
@@ -295,7 +298,12 @@ function documentoLido(ctx, contratacao, numero) {
   const sei = acharLinhaPor(ctx, 'sei', contratacao);
   const leitura = acharLinhaPor(ctx, 'sei_leituras', contratacao);
   if (!sei || !leitura || leitura.link !== sei.link) return null;
-  return leitura.docs.filter(function (d) { return d.numero === numero; })[0] || null;
+  return leitura.docs.concat(leitura.outros || []).filter(function (d) { return d.numero && d.numero === numero; })[0] || null;
+}
+
+/** Documento que o sistema pode usar sozinho: com link público e reconhecido pelo nome completo (02/12/2026). */
+function docSeguroSei(d) {
+  return !!d.link && !d.generico;
 }
 
 /** Muda a etapa, grava o histórico e ajusta o Status. */
@@ -305,6 +313,59 @@ function mudarEtapaLinha(ctx, l, para, tipo, dia, mudancas, historico) {
   registrarHistoricoLinha(ctx, novo, tipo, copiaComLinha({ etapa_de: l.etapa, etapa_para: para, dia: dia }, historico));
   aplicarStatusDaLinha(ctx, novo);
   return { ok: true, linha: novo };
+}
+
+/* ---------------- Conclusão da etapa (à mão e sozinha) ---------------- */
+
+const MOTIVO_AUTOMATICA = 'Concluída automaticamente: todos os itens atendidos';
+const MAX_DESFAZER_MS = 10 * 60000;
+
+/** '' se a etapa atual pode ser concluída; senão, o que falta. Opcionais não contam; ao menos um item feito. */
+function problemaParaConcluir(l) {
+  if (l.etapa === ETAPA_CONCLUIDA) return 'O processo já está concluído.';
+  if (l.caminho === 'a_definir' && l.etapa >= 2) return 'Defina a modalidade antes de concluir o Planejamento.';
+  const lista = itensDaEtapa(l.caminho, l.etapa).filter(function (i) { return !i.opcional; });
+  const situacao = function (i) { const m = marcaDoItem(l, i); return m ? m.situacao : ''; };
+  const faltam = lista.filter(function (i) { return !situacao(i); });
+  if (faltam.length) return 'Falta marcar: ' + faltam.map(function (i) { return i.rotulo; }).join('; ') + '.';
+  const feitos = lista.filter(function (i) { return situacao(i) === 'feito'; });
+  const semEssencial = lista.filter(function (i) { return i.essencial && situacao(i) !== 'feito'; })[0];
+  if (feitos.length && semEssencial) return semEssencial.rotulo + ' não aceita “Não se aplica”. Desmarque e marque quando estiver feito.';
+  if (!feitos.length || semEssencial) return 'Nada foi feito nesta etapa. A Coordenação pode pular a etapa, com o motivo.';
+  return '';
+}
+
+/**
+ * Data da conclusão: a do último documento obrigatório da etapa (inclusão no SEI ou, sem documento, o dia da marcação),
+ * nunca antes da entrada na etapa nem futura (igual a dataDeConclusao, em app/src/dominio/linha.ts).
+ */
+function dataDeConclusaoLinha(ctx, l) {
+  const datas = itensDaEtapa(l.caminho, l.etapa).filter(function (i) { return !i.opcional && i.chave !== 'modalidade'; }).map(function (i) {
+    const m = (l.itens || {})[i.chave];
+    return m && m.situacao === 'feito' ? m.incluido_em || m.em : '';
+  }).filter(Boolean).sort();
+  const ultima = datas.length ? datas[datas.length - 1] : ctx.hoje;
+  const naoAntes = ultima < l.desde ? l.desde : ultima;
+  return naoAntes > ctx.hoje ? ctx.hoje : naoAntes;
+}
+
+/**
+ * F05 (decidido em 02/12/2026): com todos os itens obrigatórios atendidos, a etapa conclui sozinha e o processo vai para
+ * a seguinte; se ela também estiver completa, segue de novo. Para quando falta algo ou o caminho está "A definir".
+ * Não vale para suspensas, canceladas ou Status 0. Concluir não inicia nem encerra prazos. Devolve { linha, automaticas }.
+ */
+function avancarSozinha(ctx, l) {
+  const automaticas = [];
+  const n = numeroStatusLinha(acharLinhaPor(ctx, 'fichas', l.contratacao));
+  if (n < 1 || n > 4) return { linha: l, automaticas: automaticas };
+  let atual = l;
+  while (atual.etapa !== ETAPA_CONCLUIDA && !problemaParaConcluir(atual)) {
+    const para = proximaEtapaLinha(atual.caminho, atual.etapa);
+    const r = mudarEtapaLinha(ctx, atual, para, 'conclusao', dataDeConclusaoLinha(ctx, atual), {}, { de: atual.desde, motivo: MOTIVO_AUTOMATICA });
+    automaticas.push({ de: atual.etapa, para: para });
+    atual = r.linha;
+  }
+  return { linha: atual, automaticas: automaticas };
 }
 
 /* ---------------- Ações ---------------- */
@@ -360,7 +421,7 @@ function desmarcarModalidade(ctx, req, l) {
 
 /** Caminho sem dúvida: pela modalidade da ficha ou pelo tipo do processo com a minuta que o confirma; '' se houver dúvida. */
 function caminhoSemDuvida(ctx, modalidade, leitura) {
-  const tem = function (p) { return leitura.docs.some(function (d) { return d.pista === p; }); };
+  const tem = function (p) { return leitura.docs.some(function (d) { return d.pista === p && docSeguroSei(d); }); };
   const texto = textoLinha(modalidade) || leitura.tipo_processo;
   const possiveis = textoLinha(modalidade) ? caminhosCadastrados(ctx, texto) : texto ? caminhosDaModalidade(texto) : [];
   if (possiveis.length === 2 && possiveis.indexOf('direta') !== -1 && possiveis.indexOf('empenho') !== -1) return tem('minuta_contrato') ? 'direta' : '';
@@ -397,7 +458,7 @@ function preencherPeloSei(ctx, contratacao) {
         const eventos = historico.filter(function (h) { return h.tipo === 'item' && h.item === i.chave; });
         if (eventos.length && eventos[eventos.length - 1].para === '') return;
         const docs = docsDaRegraSei(leitura, regra, l.caminho).filter(function (d) {
-          return d.inclusao && d.inclusao > depoisDe && !mesmoDoOutroTr(itens, i.chave, d.numero);
+          return docSeguroSei(d) && d.inclusao && d.inclusao > depoisDe && !mesmoDoOutroTr(itens, i.chave, d.numero);
         });
         if (!docs.length) return;
         const doc = docs.reduce(function (a, b) { return b.inclusao < a.inclusao ? b : a; });
@@ -449,7 +510,7 @@ function etapaPelaLeitura(leitura, caminho) {
   for (let k = etapas.length - 1; k >= 0; k--) {
     const porItem = itensDaEtapa(caminho, etapas[k]).filter(function (i) { return !i.opcional; }).map(function (i) {
       const regra = regraDoItemSei(i.chave, caminho);
-      return { chave: i.chave, docs: regra ? docsDaRegraSei(leitura, regra, caminho) : [] };
+      return { chave: i.chave, docs: regra ? docsDaRegraSei(leitura, regra, caminho).filter(docSeguroSei) : [] };
     });
     const achados = porItem.reduce(function (lista, x) { return lista.concat(x.docs); }, []);
     if (!achados.length) continue;
@@ -495,13 +556,15 @@ function aplicarLeituraSei(ctx, contratacao, processo) {
   if (geracao && !ja) registrarHistoricoLinha(ctx, { contratacao: contratacao, linha: 1 }, 'abertura', { dia: geracao.data, para: processo });
   const registrada = registrarPeloSei(ctx, contratacao, leitura, geracao ? geracao.data : '');
   const preenchidos = preencherPeloSei(ctx, contratacao);
-  if (!registrada) return { registrada: 0, preenchidos: preenchidos };
-  return { registrada: registrada, preenchidos: Object.keys(acharLinhaPor(ctx, 'linhas', contratacao + '#1').itens).length };
+  const l = acharLinhaPor(ctx, 'linhas', contratacao + '#1');
+  const automaticas = l ? avancarSozinha(ctx, l).automaticas : [];
+  if (!registrada) return { registrada: 0, preenchidos: preenchidos, automaticas: automaticas };
+  return { registrada: registrada, preenchidos: Object.keys(l.itens).length, automaticas: automaticas };
 }
 
 /* ---------------- Histórico: edição pela Coordenação (a versão anterior fica guardada) ---------------- */
 
-const PASSAGENS_LINHA = ['inicio', 'reinicio', 'conclusao', 'volta', 'pulo', 'correcao_etapa'];
+const PASSAGENS_LINHA = ['inicio', 'reinicio', 'conclusao', 'volta', 'pulo', 'correcao_etapa', 'desfazer'];
 
 function registroEditavel(ctx, id) {
   const h = acharLinhaPor(ctx, 'linha_historico', id);
@@ -645,7 +708,8 @@ const OPERACOES_LINHA = {
     });
     aplicarStatusDaLinha(ctx, novo);
     if (linha === 1) preencherPeloSei(ctx, c.id);
-    return { ok: true, linha: acharLinhaPor(ctx, 'linhas', id) };
+    const avanco = avancarSozinha(ctx, acharLinhaPor(ctx, 'linhas', id));
+    return { ok: true, linha: avanco.linha, automaticas: avanco.automaticas };
   },
 
   /** Define a modalidade (e, com ela, o caminho), depois do ETP. CCA, DAPC ou Coordenação. Grava também na ficha. */
@@ -661,7 +725,8 @@ const OPERACOES_LINHA = {
       ctx.banco.gravar('fichas', copiaComLinha(ficha, { modalidade: modalidade, atualizado_em: ctx.agora }));
     }
     if (l.linha === 1) preencherPeloSei(ctx, l.contratacao);
-    return { ok: true, linha: acharLinhaPor(ctx, 'linhas', novo.id) };
+    const avanco = avancarSozinha(ctx, acharLinhaPor(ctx, 'linhas', novo.id));
+    return { ok: true, linha: avanco.linha, automaticas: avanco.automaticas };
   },
 
   /** Marca um item da etapa atual ou de uma já passada: 'feito', 'na' (não se aplica, com motivo) ou '' (desmarca). */
@@ -706,7 +771,8 @@ const OPERACOES_LINHA = {
     const novo = copiaDaLinha(ctx, l, { itens: itens });
     ctx.banco.gravar('linhas', novo);
     registrarHistoricoLinha(ctx, l, 'item', { etapa_de: etapaDoItem, etapa_para: etapaDoItem, dia: dia || ctx.hoje, item: item.chave, de: antes, para: req.situacao, motivo: motivo || (lido ? 'SEI nº ' + documento : '') });
-    return { ok: true, linha: novo };
+    const avanco = req.situacao ? avancarSozinha(ctx, novo) : { linha: novo, automaticas: [] };
+    return { ok: true, linha: avanco.linha, automaticas: avanco.automaticas };
   },
 
   /** Conclui a etapa atual: todos os itens marcados, e ao menos um feito (tudo "não se aplica" = pular). */
@@ -714,20 +780,33 @@ const OPERACOES_LINHA = {
     if (l.etapa === ETAPA_CONCLUIDA) return erroLinha('O processo já está concluído.');
     const def = ETAPAS_LINHA[l.etapa];
     if (!atuaNaLinha(ctx, def.areas)) return erroLinha('Quem conclui esta etapa é ' + def.areas.join('/') + ' ou a Coordenação.', 403);
-    const lista = itensDaEtapa(l.caminho, l.etapa).filter(function (i) { return !i.opcional; });
-    if (l.caminho === 'a_definir' && l.etapa >= 2) return erroLinha('Defina a modalidade antes de concluir o Planejamento.');
-    const situacao = function (i) { const m = marcaDoItem(l, i); return m ? m.situacao : ''; };
-    const faltam = lista.filter(function (i) { return !situacao(i); });
-    if (faltam.length) return erroLinha('Falta marcar: ' + faltam.map(function (i) { return i.rotulo; }).join('; ') + '.');
-    const feitos = lista.filter(function (i) { return situacao(i) === 'feito'; });
-    const semEssencial = lista.filter(function (i) { return i.essencial && situacao(i) !== 'feito'; })[0];
-    if (feitos.length && semEssencial) return erroLinha(semEssencial.rotulo + ' não aceita “Não se aplica”. Desmarque e marque quando estiver feito.');
-    if (!feitos.length || semEssencial) {
-      return erroLinha('Nada foi feito nesta etapa. A Coordenação pode pular a etapa, com o motivo.');
-    }
+    const falta = problemaParaConcluir(l);
+    if (falta) return erroLinha(falta);
     const problema = problemaDataLinha(ctx, req.data, l.desde);
     if (problema) return erroLinha(problema);
-    return mudarEtapaLinha(ctx, l, proximaEtapaLinha(l.caminho, l.etapa), 'conclusao', req.data, {}, {});
+    return mudarEtapaLinha(ctx, l, proximaEtapaLinha(l.caminho, l.etapa), 'conclusao', req.data, {}, { de: l.desde });
+  },
+
+  /**
+   * Botão "Desfazer" do aviso, logo depois de uma conclusão automática (F05, 02/12/2026): volta a etapa (e as seguintes,
+   * se concluíram em sequência) e desmarca o item que a completou. Só quem marcou, em até 10 minutos, sem motivo.
+   */
+  desfazer: function (ctx, req, l) {
+    const historico = ctx.banco.listar('linha_historico').filter(function (h) { return h.contratacao === l.contratacao && h.linha === l.linha; });
+    const conclusoes = [];
+    let k = historico.length - 1;
+    while (k >= 0 && historico[k].tipo === 'conclusao' && historico[k].motivo === MOTIVO_AUTOMATICA) conclusoes.unshift(historico[k--]);
+    const marcacao = k >= 0 ? historico[k] : null;
+    const recente = function (h) { return h.usuario === ctx.usuario && new Date(ctx.agora).getTime() - new Date(h.data).getTime() <= MAX_DESFAZER_MS; };
+    if (!conclusoes.length || !marcacao || marcacao.tipo !== 'item' || marcacao.item !== req.item || !conclusoes.concat([marcacao]).every(recente)) {
+      return erroLinha('Não dá mais para desfazer. Se for preciso, use Voltar etapa.');
+    }
+    const primeira = conclusoes[0];
+    const itens = copiaComLinha(l.itens || {}, {});
+    if (!marcacao.de) delete itens[marcacao.item];
+    const r = mudarEtapaLinha(ctx, l, primeira.etapa_de, 'desfazer', primeira.de || l.desde, { itens: itens }, { item: marcacao.item, motivo: 'Desfeito logo depois da conclusão automática' });
+    registrarHistoricoLinha(ctx, r.linha, 'item', { etapa_de: primeira.etapa_de, etapa_para: primeira.etapa_de, dia: ctx.hoje, item: marcacao.item, de: marcacao.para, para: marcacao.de, motivo: 'Desfeito' });
+    return r;
   },
 
   /** Volta para uma etapa anterior do caminho, com motivo; as marcações dela em diante são refeitas. */

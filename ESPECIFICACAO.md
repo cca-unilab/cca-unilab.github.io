@@ -201,7 +201,7 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
 |---|---|---|---|
 | 1 | **Abertura** | CCA (+ unidade demandante; a DAPC também marca a portaria e o DFD) | **Portaria da equipe de planejamento** publicada. Começa com o **ofício** e o **DFD** da CCA, conforme o calendário e a prioridade; a capacitação começa com o DFD da unidade |
 | 2 | **Planejamento** | DAPC + unidade demandante (equipe de planejamento) | **1ª versão completa**: ETP, mapa de riscos, pesquisa de preços, dotação, TR minuta (com as marcações da AGU), análise da instrução (realizada ou dispensada) e lista de verificação (DAPC) + **autorização do ETP/TR** + **autorização da contratação** (PROADI ou Reitoria) |
-| 3 | **Preparação** | DILIC/SAD + DCCA | Minuta do **edital ou aviso** (SAD), quando há disputa, e minuta do **contrato/ata** (DCCA), quando houver. **A minuta do contrato vem antes da Análise Jurídica** |
+| 3 | **Preparação** | DILIC/SAD + DCCA | Minuta do **edital ou aviso** (SAD), quando há disputa, e minuta do **contrato/ata** (DCCA), quando houver. **A minuta do contrato vem antes da Análise Jurídica**. No **registro de preços**: minuta da **ata** (obrigatória) e minuta do **contrato** (opcional, 02/12/2026) |
 | 4 | **Análise Jurídica** | CCA (parecer referencial: **Atestado de Conformidade**) ou AGU (parecer) | Parecer ou atestado emitido, quando exigidos |
 | 5 | **Ajustes finais** | CCA, DAPC/equipe, DCCA | Começa com a **manifestação da CCA** (Análise ou Manifestação Técnica) dizendo o que ajustar; termina com o **TR final** (sem marcações, da DAPC) e, se preciso, as **minutas revistas** (DCCA). **O planejamento se encerra com o TR final** (29/11/2026) |
 | 6 | **Seleção do fornecedor** | DILIC/SAD | **Com disputa** (licitação e dispensa eletrônica): edital/aviso publicado → sessão → **homologação com item vencedor**, com o valor homologado. **Sem disputa**: autorização publicada no PNCP |
@@ -301,7 +301,8 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
   etapa a que pertencem (também as já passadas e as futuras), com número e **Data de Inclusão da 1ª versão**: DFD, ETP, mapa de
   riscos, pesquisa, dotação, TR minuta, autorização do ETP/TR, minutas, parecer/atestado, manifestação da CCA, minutas revistas
   e nota de empenho. Com dúvida (só sugestão, "É este"): portaria, lista de verificação (há várias), autorização da contratação, TR final, publicação, sessão,
-  homologação e contrato/ata/extrato. **Nunca conclui etapa nem muda o Status.**
+  homologação e contrato/ata/extrato. A conferência em si não conclui etapa, mas o que ela preenche conta para a **conclusão
+  automática** (02/12/2026, ver abaixo).
 - A **modalidade** também é preenchida (com ETP marcado): pela ficha ou, sem ela, pelo tipo do processo confirmado pela minuta.
 - Não remarca o que uma pessoa desmarcou; depois de uma volta de etapa, só vale documento incluído depois dela; suspensas e
   canceladas não são preenchidas. Cada etapa do painel mostra os seus itens; os das passadas podem ser marcados pela área.
@@ -366,6 +367,37 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
   (`dados_dapc`, `podeMarcarItem`, `mesmoDoOutroTr`, `alteraRegistroLinha`), `backend/acesso_nucleo.js` (`opcoesIntegrantes`),
   `backend/acesso.js` (`atualizarIntegrantes`), `backend/dapc_nucleo.js` (`importarDapc`).
   Testes: `app/src/dominio/acompanhamento.test.ts` e `app/src/sync/linha.test.ts`.
+
+#### Conclusão automática, documentos sem link e conexões — decidido e construído em 02/12/2026 (F02, F03, F05–F08)
+- **A etapa conclui sozinha** quando todos os itens obrigatórios estão atendidos (marcados ou "Não se aplica"), seja pela
+  marcação de uma pessoa, pela definição da modalidade ou pela conferência no SEI. Os itens "com dúvida" do SEI só contam depois
+  do "É este". Vale também da Formalização para **Concluída**, e em sequência (se a seguinte já estiver completa, avança de novo).
+  - **Data** = a do último documento obrigatório da etapa (a mesma regra da data sugerida).
+  - **Não avança** com caminho "A definir" (a tela avisa: "Defina a modalidade (e o caminho) para o processo seguir"), nem com
+    Status fora de 1 a 3 (sem processo, suspenso, cancelado, concluído).
+  - **Histórico**: "Concluída automaticamente: todos os itens atendidos", em nome de quem marcou o último item.
+  - **Desfazer**: o aviso na tela traz o botão **Desfazer**, que volta a etapa e desmarca o item, sem motivo; só quem marcou,
+    só o último item e em até **10 minutos**. Depois disso, só pelo "Voltar etapa" (com motivo).
+  - Concluir não inicia nem encerra prazos. O botão "Concluir etapa" continua para quem quiser concluir à mão.
+- **Documentos sem link** (processo ou documento com acesso restrito no SEI): são lidos (número, tipo, datas, unidade) e aparecem
+  como sugestão com "É este", sem o "Abrir", **nunca preenchidos sozinhos**. O painel avisa quantos vieram sem acesso público.
+- **Nomes genéricos** dos processos antigos ("Estudo" → ETP, "Matriz" → mapa de riscos, "Minuta"/"Termo" → TR minuta) viram
+  **sugestão com dúvida**, nunca preenchimento automático.
+- **Escolher no SEI**: em cada item, a lista de todos os documentos lidos (com busca) para apontar o certo quando nada foi
+  reconhecido. Dos não reconhecidos o sistema guarda só número, **categoria** (a primeira palavra do tipo, de uma lista fixa,
+  ou "Outro documento"), datas, unidade e link: nunca o tipo por extenso (LGPD). Até 150 documentos.
+- **Marcar sem esperar** (F07): a marca aparece na hora e o servidor confirma em seguida (uma ida em vez de três); se recusar,
+  a tela volta ao que era e mostra o motivo.
+- **Conexões** (F02/F03): ao abrir o sistema, a tela Início diz se o **PNCP** e o **SEI público** estão no ar ("PNCP e SEI
+  público conectados · verificado às 8h12" ou "Problema de conexão com o PNCP. Verifique novamente mais tarde."); avisa
+  também se o servidor do sistema ou a internet do aparelho estiverem fora. O servidor guarda o resultado por 5 minutos. O
+  **Administrador** vê os detalhes e o botão **"Verificar conexões agora"**.
+- Arquivos: `backend/linha_nucleo.js` (`avancarSozinha`, `problemaParaConcluir`, `dataDeConclusaoLinha`, op `desfazer`,
+  `docSeguroSei`), `backend/sei_nucleo.js` (`lerDocumentosSei`, `celulasSei`, `regraDoDocumentoSei`, `categoriaDoTipoSei`),
+  `backend/conexoes_nucleo.js` e `backend/conexoes.js` (`verificarConexoes`), `app/src/ui/acoes/linha.ts` (`marcarItem`,
+  `desfazerConclusao`), `app/src/ui/acoes/conexoes.ts`, `app/src/ui/componentes/AvisoConexoes.tsx`,
+  `app/src/ui/paineis/PainelLinha.tsx` (`EscolherDocumento`, `avisoDe`). Testes: `app/src/sync/linha.test.ts`,
+  `app/src/sync/pistas.test.ts`, `app/src/sync/conexoes.test.ts`.
 
 ### 5.5 Prazos (Portaria 811)
 Em **dias úteis** (descontando feriados), salvo o de 90 dias:
@@ -434,7 +466,8 @@ Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 ### 5.6 Como o sistema sabe a etapa
 1. **Agora**: **registro manual** pela área responsável ou pela Coordenação (5.4).
 2. **Com o SEI integrado** (seção 7): o sistema **sugere** a etapa; alguém da área **confirma com um toque**. A sugestão
-   **nunca muda a etapa sozinha**. Os itens da lista sem dúvida são preenchidos ao conferir (29/11/2026, ver 5.4).
+   em si não muda a etapa. Os itens da lista sem dúvida são preenchidos ao conferir (29/11/2026, ver 5.4) e, com todos
+   atendidos, a etapa **conclui sozinha** (02/12/2026, ver 5.4).
    - Pistas: Ofício e DFD (abertura); Portaria da equipe; ETP, Pesquisa de Preço, TR, Lista de Verificação
      (planejamento); Minuta de Edital/Contrato/Ata (preparação); Parecer/Despacho AGU, Atestado de Conformidade
      (análise jurídica); Análise ou Manifestação Técnica da CCA **após o parecer** (ajustes finais); Edital ou Aviso,
@@ -823,14 +856,15 @@ uma camada adicional de proteção).
   quando ficam à parte. Marcado à mão, sem documento, vale o dia da marcação.
 - **Data de abertura do processo** (28/11/2026): lida do cabeçalho ("Data de Geração") e mostrada no painel; é a data sugerida ao
   registrar a Abertura. Não muda etapas já registradas.
-- **Nunca muda etapa ou Status sozinho.** Desde 29/11/2026 preenche os itens sem dúvida (ver 5.4). Na entrada na linha, sugere também o caminho (tipo do processo).
+- A leitura não muda etapa ou Status. Desde 29/11/2026 preenche os itens sem dúvida, e desde 02/12/2026 a etapa com tudo atendido conclui sozinha (ver 5.4). Na entrada na linha, sugere também o caminho (tipo do processo).
 - Regras (5.6): antes/depois do primeiro parecer ou atestado separa a 1ª versão dos Ajustes finais; a etapa sugerida é a
   mais adiantada com documento, ou a seguinte se todos os itens dela com pista têm documento; **nunca sugere a conclusão**. Portaria, Aprovação
   Motivada, TR final, publicação, sessão, homologação e contrato/ata/extrato trazem o aviso "Confira antes". Não são
   pistas: "Mapa" sem complemento (o de riscos chama-se **Mapa de Riscos** ou **Matriz de Gerenciamento de Riscos**, 28/11/2026), solicitação de dotação, Decisão da Autoridade, Despacho (AGU), parecer referencial.
 - **Guarda só** (aba **SEI_Leituras**, uma linha por demanda, só o servidor grava): data, quem leu, tipo do processo,
-  quantidade de documentos e, dos reconhecidos, a pista, o número, as datas (do documento e de inclusão), a unidade e o link. **Nunca** o texto da página, os
-  andamentos ou os documentos não reconhecidos (LGPD). Documentos sem link (restritos) não aparecem. Trocar o link invalida a leitura.
+  quantidade de documentos e, dos reconhecidos, a pista, o número, as datas (do documento e de inclusão), a unidade e o link. **Nunca** o texto da página nem os
+  andamentos (LGPD). Dos não reconhecidos, só a **categoria** do tipo (02/12/2026). Documentos sem link (restritos) são lidos e
+  contados, mas nunca preenchidos sozinhos (02/12/2026). Trocar o link invalida a leitura.
 - As regras foram calibradas com a lista real de **um** processo (007674/2026-69, 99 documentos) e as anotações de 5.6;
   falta conferir com dispensas, inexigibilidades e atas.
 - Arquivos: `backend/sei_nucleo.js` (`lerDocumentosSei`, `pistaDoDocumentoSei`, `leituraSei`), `backend/sei.js` (`conferirSei`,

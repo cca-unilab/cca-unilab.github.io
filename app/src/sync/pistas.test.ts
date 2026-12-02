@@ -48,7 +48,7 @@ describe('leitura da lista', () => {
   it('lê número, data, unidade, link e o tipo do processo', () => {
     const l = ler([['Estudo Técnico Preliminar', 'DAPC', '09/07/2026', '11/07/2026']]);
     expect(l).toEqual({
-      tipo_processo: 'Licitação: Pregão Eletrônico', total: 1, lidos: 1,
+      tipo_processo: 'Licitação: Pregão Eletrônico', total: 1, lidos: 1, sem_link: 0, outros: [],
       docs: [{ pista: 'etp', numero: '1400000', data: '2026-07-09', inclusao: '2026-07-11', unidade: 'DAPC', depois: false, link: 'abc-_0' },
         { pista: 'geracao', numero: '', data: '2026-05-27', inclusao: '2026-05-27', unidade: '', depois: false, link: '' }],
     });
@@ -62,8 +62,11 @@ describe('leitura da lista', () => {
     expect(texto).toContain('"contrato"');
   });
 
-  it('documento sem link (restrito) não vira pista; a página que mudou de formato dá erro', () => {
-    expect(ler([['!Nota de Empenho', 'DCONFE']])).toMatchObject({ lidos: 1, docs: [{ pista: 'geracao' }] });
+  it('documento sem link (restrito) é lido, mas contado e sem link; a página que mudou de formato dá erro', () => {
+    const l = ler([['!Estudo Técnico Preliminar', 'DAPC'], ['Relatório de viagem', 'CCA']]);
+    expect(l).toMatchObject({ lidos: 2, sem_link: 1 });
+    expect(l.docs.find((d) => d.pista === 'etp')).toMatchObject({ link: '' });
+    expect(l.outros).toMatchObject([{ pista: '', tipo: 'Relatório', unidade: 'CCA' }]);
     expect(sei.lerDocumentosSei('<html>Lista de Andamentos</html>').erro).toMatch(/formato/);
     expect(sei.lerDocumentosSei(pagina([['ETP', 'DAPC']], 'x', 5))).toMatchObject({ total: 5, lidos: 1 });
   });
@@ -161,6 +164,21 @@ describe('sugestões', () => {
     expect(caminhoDaLeitura(ler([['Minuta - Ata de Registro de Preços', 'DCCA']]))).toBe('srp');
     expect(caminhoDaLeitura(ler([['Despacho Comum', 'CCA']], 'Licitação: Inexigibilidade'))).toBe('');
     expect(caminhoDaLeitura(ler([['Minuta - Contrato', 'DCCA']], 'Licitação: Inexigibilidade'))).toBe('direta');
+  });
+});
+
+describe('nomes genéricos e documentos sem link (F06)', () => {
+  it('nome genérico (Estudo, Matriz, Minuta) vira sugestão, nunca preenchimento automático', () => {
+    const l = ler([['Estudo', 'DAPC'], ['Matriz', 'DAPC'], ['Minuta', 'DAPC']]);
+    expect(l.docs.filter((d) => d.generico).map((d) => d.pista).sort()).toEqual(['etp', 'mapa', 'tr']);
+    expect(docsDoItem(l, 'etp', 'licitacao').docs).toHaveLength(1);
+  });
+
+  it('os não reconhecidos guardam só a categoria (sem nomes) e cabem na planilha', () => {
+    const l = ler(Array.from({ length: 400 }, (_, i): Doc => [i % 2 ? 'Ofício Fulano de Tal' : 'Proposta joao@x.com', 'CCA']));
+    expect(JSON.stringify(l.outros)).not.toMatch(/Fulano|joao|@/);
+    expect(l.outros!.length).toBeLessThanOrEqual(150);
+    expect(JSON.stringify(l.outros).length).toBeLessThan(40000);
   });
 });
 
@@ -300,6 +318,15 @@ describe('preencher ao conferir no SEI', () => {
     expect(a.conferir()).toBe(0);
     expect(a.l().itens.minuta_contrato).toBeUndefined();
     expect(a.l().itens.etp).toBeTruthy();
+  });
+
+  it('documento sem link ou de nome genérico não é preenchido sozinho', () => {
+    const a = ambiente([['!Estudo Técnico Preliminar', 'DAPC'], ['Matriz', 'DAPC']]);
+    expect(a.conferir()).toBe(0);
+    expect(a.l().itens).toEqual({});
+    // mas a pessoa pode escolher um deles
+    const numero = a.banco.listar('sei_leituras')[0].docs.find((d: { pista: string }) => d.pista === 'etp').numero;
+    expect(a.pedir('marcar', { item: 'etp', situacao: 'feito', documento: numero }).ok).toBe(true);
   });
 
   it('suspensa ou cancelada: não preenche', () => {

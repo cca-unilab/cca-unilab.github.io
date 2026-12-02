@@ -84,6 +84,8 @@ const ESQUEMA = {
     campos: [
       ['id', 's'], ['ano', 'n'], ['link', 's'], ['lido_em', 's'], ['lido_por', 's'], ['tipo_processo', 's'], ['total', 'n'], ['lidos', 'n'],
       ['docs', 'j'], ['criado_em', 's'], ['atualizado_em', 's'],
+      // Campos novos (02/12/2026): documentos sem link público e os não reconhecidos ("Escolher documento do SEI")
+      ['sem_link', 'n'], ['outros', 'j'],
     ],
   },
   // ---- Tela Prazos (prazos_nucleo.js): gravadas só pelo servidor, pela ação "prazo". ----

@@ -152,6 +152,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   }
 
   if (req.acao === 'pca') return tudo ? atenderPca(planilha, ctx, u, req) : negar();
+  // F02/F03: PNCP e SEI público no ar? Só o administrador força uma nova verificação.
+  if (req.acao === 'conexoes') return verificarConexoes(!!req.forcar && u.nivel === 'administrador');
 
   const tabelas = tabelasDaPlanilha(planilha);
   atualizarIntegrantes(tabelas, ctx);

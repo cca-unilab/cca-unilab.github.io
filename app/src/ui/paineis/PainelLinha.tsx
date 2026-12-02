@@ -9,18 +9,21 @@ import { fichaPadrao } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
 import {
   atua, CAMINHOS, caminhoInicial, caminhosCadastrados, COLUNAS, CONCLUIDA, dataDeConclusao, diasNaEtapa, ETAPAS, etapaNoCaminho, itensDaLinha, LISTA_CAMINHOS, MIN_MOTIVO,
-  podeMarcar, prontaParaConcluir, proximaEtapa, rotuloAreas, rotuloMarca, statusDiverge, type ItemMarcado,
+  podeMarcar, prontaParaConcluir, proximaEtapa, rotuloAreas, rotuloMarca, soFaltaCaminho, statusDiverge, type ItemMarcado,
 } from '../../dominio/linha';
-import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei } from '../../dominio/pistas';
-import { BlocoConferirSei, LinkDocumento } from './BlocoConferirSei';
+import { aberturaDoProcesso, caminhoDaLeitura, docsDoItem, etapaSugerida, linkDocumentoSei, nomeDocumento, todosOsDocumentos } from '../../dominio/pistas';
+import { BlocoConferirSei, LinkDocumento, textoAvanco } from './BlocoConferirSei';
 import { HistoricoLinha } from './HistoricoLinha';
 import { usePedido } from './usePedido';
 import { useTela } from '../rotas';
 import { useAgora, useEntidade } from '../../dados/ganchos';
-import { useEstado } from '../estado';
+import { useEstado, type Aviso } from '../estado';
 import { MODALIDADES_PADRAO } from './PainelDemanda';
 import { useUsuario } from '../sessao';
-import { acertarStatus, aguardarLimite, concluirEtapa, corrigirDataEtapa, corrigirEtapa, definirModalidade, marcarItem, pularEtapa, registrarNaLinha, trocarCaminho, voltarEtapa } from '../acoes/linha';
+import {
+  acertarStatus, aguardarLimite, concluirEtapa, corrigirDataEtapa, corrigirEtapa, definirModalidade, desfazerConclusao, marcarItem, pularEtapa, registrarNaLinha, trocarCaminho, voltarEtapa,
+  type RespostaLinha,
+} from '../acoes/linha';
 
 export function PainelLinha({ id }: { id: string }) {
   const { abrirPainel } = useEstado();
@@ -182,6 +185,8 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
   const [alvo, setAlvo] = useState('');
   const [naoSeAplica, setNaoSeAplica] = useState('');
   const [marcando, setMarcando] = useState('');
+  const [escolhendo, setEscolhendo] = useState('');
+  const [filtroDoc, setFiltroDoc] = useState('');
 
   const def = ETAPAS[l.etapa];
   const caminho = CAMINHOS[l.caminho];
@@ -199,10 +204,27 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
     setTexto('');
     setNaoSeAplica('');
     setMarcando('');
+    setEscolhendo('');
+    setFiltroDoc('');
     setErro('');
   };
-  const enviar = async (pedido: () => Promise<void>, aviso: string) => {
+  const enviar = async (pedido: () => Promise<unknown>, aviso: string) => {
     if (await executar(pedido, aviso)) abrir(null);
+  };
+  /**
+   * Aviso depois de marcar: se a etapa concluiu sozinha (F05), diz para onde o processo foi e oferece "Desfazer"
+   * (volta a etapa e desmarca o item, sem motivo).
+   */
+  const avisoDe = (texto: string, item: string) => (r: RespostaLinha): Aviso => {
+    const automaticas = r.automaticas ?? [];
+    const nova = r.linha;
+    if (!automaticas.length || !nova) return { texto };
+    return { texto: textoAvanco(automaticas), desfazer: () => void executar(() => desfazerConclusao(nova, item), 'Desfeito: a etapa voltou e o item foi desmarcado') };
+  };
+  /** Marca o item: o formulário fecha e a marca aparece na hora; o servidor confirma em seguida (F07). */
+  const marcar = (i: ItemMarcado, situacao: 'feito' | 'na', aviso: string, extras: { motivo?: string; documento?: string; data?: string; incluido?: string } = {}) => {
+    abrir(null);
+    void executar(() => marcarItem(l, i.chave, situacao, extras.motivo ?? '', extras.documento ?? '', extras.data ?? '', extras.incluido ?? ''), avisoDe(aviso, i.chave));
   };
 
   const botoes = (rotulo: string, pronto: boolean, aoConfirmar: () => unknown) => (
@@ -233,7 +255,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
     // Etapas futuras já preenchidas pelo SEI são só leitura
     const pode = ativa && etapa <= l.etapa && podeMarcar(usuario, i);
     const feito = i.marca?.situacao === 'feito';
-    const doc = i.marca?.documento ? leitura?.docs.find((d) => d.numero === i.marca!.documento) : undefined;
+    const doc = i.marca?.documento && leitura ? todosOsDocumentos(leitura).find((d) => d.numero === i.marca!.documento) : undefined;
     const href = doc ? linkDocumentoSei(doc) : '';
     const ehModalidade = i.chave === 'modalidade';
     return (
@@ -292,6 +314,19 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
             Mudar data
           </button>
         )}
+        {pode && !i.marca && leitura && !ehModalidade && escolhendo !== i.chave && todosOsDocumentos(leitura).length > 0 && (
+          <button
+            type="button"
+            class="link"
+            disabled={ocupado}
+            onClick={() => {
+              abrir(null);
+              setEscolhendo(i.chave);
+            }}
+          >
+            Escolher no SEI
+          </button>
+        )}
         {pode && i.marca?.situacao === 'na' && (
           <button type="button" class="link" disabled={ocupado} onClick={() => void executar(() => marcarItem(l, i.chave, ''))}>
             Desmarcar
@@ -329,12 +364,41 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
           <div key={d.numero} class="linha">
             <LinkDocumento d={d} />
             {pode && (
-              <button type="button" class="botao" disabled={ocupado} onClick={() => void executar(() => marcarItem(l, i.chave, 'feito', '', d.numero), `${i.rotulo}: feito`)}>
+              <button type="button" class="botao" disabled={ocupado} onClick={() => marcar(i, 'feito', `${i.rotulo}: feito`, { documento: d.numero, incluido: d.inclusao })}>
                 É este
               </button>
             )}
           </div>
         ))}
+      </li>
+    );
+  }
+
+  /** "Escolher no SEI": todos os documentos lidos, com busca, para a pessoa apontar qual é o do item. */
+  function EscolherDocumento({ i }: { i: ItemMarcado }) {
+    const busca = filtroDoc.trim().toLowerCase();
+    const doOutro = i.chave === 'tr' ? l.itens.tr_final?.documento : i.chave === 'tr_final' ? l.itens.tr?.documento : '';
+    const todos = todosOsDocumentos(leitura!).filter((d) => d.numero !== doOutro);
+    const achados = todos.filter((d) => !busca || `${nomeDocumento(d)} ${d.numero} ${d.unidade}`.toLowerCase().includes(busca));
+    return (
+      <li class="sugestao-sei">
+        <p>
+          <strong>{i.rotulo}</strong>: escolha o documento na lista do SEI ({todos.length} lidos).
+        </p>
+        <input class="campo" type="search" placeholder="Buscar pelo tipo, número ou unidade" value={filtroDoc} onInput={(e) => setFiltroDoc(e.currentTarget.value)} />
+        {achados.slice(0, 30).map((d) => (
+          <div key={d.numero} class="linha">
+            <LinkDocumento d={d} />
+            <button type="button" class="botao" disabled={ocupado} onClick={() => marcar(i, 'feito', `${i.rotulo}: feito`, { documento: d.numero, incluido: d.inclusao })}>
+              É este
+            </button>
+          </div>
+        ))}
+        {achados.length > 30 && <p class="dica">Mostrando 30 de {achados.length}. Use a busca para achar os demais.</p>}
+        {!achados.length && <p class="dica">Nenhum documento encontrado.</p>}
+        <button type="button" class="botao" onClick={() => abrir(null)}>
+          Fechar
+        </button>
       </li>
     );
   }
@@ -348,22 +412,23 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
             {Item({ i, etapa })}
             {i.chave === 'modalidade' && !i.marca && etapa <= l.etapa && (
               <li>
-                <FormModalidade l={l} pode={ativa && atua(usuario, i.areas)} modalidade={modalidade} ocupado={ocupado} aoDefinir={(m, c) => void executar(() => definirModalidade(l, m, c), 'Modalidade definida')} />
+                <FormModalidade l={l} pode={ativa && atua(usuario, i.areas)} modalidade={modalidade} ocupado={ocupado} aoDefinir={(m, c) => void executar(() => definirModalidade(l, m, c), (r) => ({ texto: r.automaticas?.length ? `Modalidade definida. ${textoAvanco(r.automaticas)}` : 'Modalidade definida' }))} />
               </li>
             )}
             {leitura && !i.marca && etapa <= l.etapa && Sugestoes({ i })}
+            {escolhendo === i.chave && leitura && EscolherDocumento({ i })}
             {marcando === i.chave && (
               <li class="form-prazo">
                 <strong>{i.dispensavel ? rotuloMarca(i.chave, 'feito') : i.rotulo}</strong>
                 {campoData('Data do documento')}
-                {botoes(i.marca ? 'Mudar data' : 'Marcar', !!data, () => enviar(() => marcarItem(l, i.chave, 'feito', '', '', data), `${i.dispensavel ? rotuloMarca(i.chave, 'feito') : i.rotulo}: ${i.marca ? 'data alterada' : 'feito'}`))}
+                {botoes(i.marca ? 'Mudar data' : 'Marcar', !!data, () => marcar(i, 'feito', `${i.dispensavel ? rotuloMarca(i.chave, 'feito') : i.rotulo}: ${i.marca ? 'data alterada' : 'feito'}`, { data }))}
               </li>
             )}
             {naoSeAplica === i.chave && (
               <li class="form-prazo">
                 <strong>{i.dispensavel ? rotuloMarca(i.chave, 'na') : `${i.rotulo}: não se aplica`}</strong>
                 {campoMotivo(!i.dispensavel)}
-                {botoes('Marcar', motivoOk || !!i.dispensavel, () => enviar(() => marcarItem(l, i.chave, 'na', texto), 'Item marcado'))}
+                {botoes('Marcar', motivoOk || !!i.dispensavel, () => marcar(i, 'na', 'Item marcado', { motivo: texto }))}
               </li>
             )}
           </>
@@ -421,6 +486,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
         <fieldset>
           <legend>Para sair da etapa {def.rotulo}</legend>
           {ListaDeItens({ etapa: l.etapa })}
+          {soFaltaCaminho(l) && <p class="alerta">Tudo marcado. Defina a modalidade (e o caminho) para o processo seguir.</p>}
           {l.etapa === 7 && (
             <label class="interruptor">
               <input type="checkbox" checked={l.aguardando_limite} disabled={ocupado || !daEtapa} onChange={(e) => void executar(() => aguardarLimite(l, e.currentTarget.checked))} />
@@ -479,7 +545,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
           )}
         </div>
       )}
-      {!form && daEtapa && !concluida && !prontaParaConcluir(l) && <p class="dica">Para concluir, marque todos os itens da lista (ou “Não se aplica”).</p>}
+      {!form && daEtapa && !concluida && !prontaParaConcluir(l) && <p class="dica">Quando todos os itens estiverem marcados (ou “Não se aplica”), a etapa conclui sozinha.</p>}
 
       {form && (
         <div class="form-prazo">
