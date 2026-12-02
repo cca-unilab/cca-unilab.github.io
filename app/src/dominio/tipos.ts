@@ -323,15 +323,46 @@ export interface IntegranteEquipe extends Registro {
   usuario: string;
 }
 
+/** CheckList da DAPC (03/12/2026): resposta de um item. r = Sim, Não ou N/A; j = justificativa (só com "Não"). */
+export interface RespostaChecklist {
+  r: 'Sim' | 'Não' | 'N/A';
+  j: string;
+}
+
+/** Uma entrada do histórico da lista: a última edição de cada pessoa, todas as conclusões e reaberturas. */
+export interface EventoChecklist {
+  nome: string;
+  papel: string;
+  acao: 'edição' | 'conclusão' | 'reabertura';
+  data: string;
+}
+
+/** CheckList da DAPC: uma lista por demanda (id = código da contratação). Só o servidor grava (ação "checklist"). */
+export interface Checklist extends Registro {
+  ano: number;
+  situacao: 'preenchimento' | 'concluido';
+  tipo: string;
+  contrato: '' | 'sim' | 'nao';
+  natureza_tic: '' | 'Compra' | 'Serviço';
+  respostas: Record<string, RespostaChecklist>;
+  observacoes: string;
+  historico: EventoChecklist[];
+  concluido_por: string;
+  papel_conclusao: string;
+  concluido_em: string;
+  /** Cópia congelada na conclusão (o futuro PDF sai dela). */
+  documento: unknown;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes', 'checklists'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */
 export const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const satisfies readonly Entidade[];
 
 /** "Recomeçar dados de trabalho" (modo de teste): o que se apaga. Usuários, cadastros, feriados, SEI e PNCP ficam. */
-export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes'] as const satisfies readonly Entidade[];
+export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes', 'checklists'] as const satisfies readonly Entidade[];
 
 /* ---------------- Infraestrutura ---------------- */
 

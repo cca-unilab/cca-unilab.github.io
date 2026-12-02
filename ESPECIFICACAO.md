@@ -378,6 +378,52 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
   `backend/acesso.js` (`atualizarIntegrantes`), `backend/dapc_nucleo.js` (`importarDapc`).
   Testes: `app/src/dominio/acompanhamento.test.ts` e `app/src/sync/linha.test.ts`.
 
+#### Tela CheckList da DAPC — decidido e construído em 03/12/2026 (modo de teste)
+_Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de verificação do planejamento de cada demanda._
+
+**Decidido pelo usuário:**
+- **Para que serve**: base para responder às perguntas recorrentes da DILIC e da DCCA e cobrir pontos que as minutas
+  padronizadas não deixam claros (garantia, declaração de atividades acessórias…). Será usada junto com a lista de
+  verificação da AGU. **Começa enxuta** e vai crescendo aos poucos.
+- **É da DAPC**: editam o **titular** e o **suplente** (o integrante Administrativo da ficha), **qualquer pessoa da CCA** e
+  a **Coordenação**; os demais só leem. Os mesmos reabrem uma lista concluída.
+- **Onde abre**: **tela própria** (lista das demandas, aberta nas da pessoa, como o Acompanhamento); tocar abre a lista inteira.
+  No painel da Linha de produção (e do Acompanhamento) aparece a situação e o botão **"Abrir CheckList"**.
+- **Linha de produção**: concluir o CheckList **marca o item "Lista de verificação"** do Planejamento (com a data da
+  conclusão; a etapa pode concluir sozinha). Reabrir desmarca, **só se foi o CheckList que marcou**. Não mexe em item marcado
+  à mão ou pelo SEI, nem antes do Planejamento, nem em demanda suspensa, cancelada ou concluída.
+- **Do PCA antigo**: as listas já preenchidas **não são trazidas** (começa do zero).
+- **Primeira pergunta: tipo de contratação** (lista aberta): Pregão Eletrônico · Pregão Eletrônico SRP · Dispensa Eletrônica
+  (valor) · Dispensa Eletrônica (demais) · Dispensa sem disputa · Dispensa (Fundação de Apoio) · Credenciamento. Vem
+  **sugerido pela modalidade** da demanda e a pessoa confirma. Depois, **"Haverá contrato?"** (sugerido pelo caminho:
+  "só com empenho" = não; licitação e direta com contrato = sim). Na TIC, pergunta se é compra ou serviço.
+- **Catálogo**: fica **no programa**; o usuário pede as inclusões (sem tela de catálogo por enquanto). Itens Sim / Não / N/A;
+  o "Não" exige justificativa. Nunca citar número de cláusula da AGU.
+- **Lista enxuta inicial** (21 itens; só aparecem os que valem): ciência dos integrantes · ETP: padronização, parcelamento,
+  catálogo eletrônico, garantia do objeto, garantia da contratação, atividades acessórias (serviços), não é bem de luxo
+  (compras) · Fundação de apoio (só no tipo Fundação): conta específica, valor pago à Unilab, prestação de contas · TR: minuta
+  atualizada, numeração da tabela, CATMAT/CATSER, duas casas decimais, exclusividade ou cota ME/EPP, margem de preferência,
+  critério de julgamento (dispensas eletrônicas), renovação do quantitativo da ata (SRP), prazos de decisão e reequilíbrio,
+  contrato ou instrumento substituto.
+- **Sem PDF por enquanto**: o formato do relatório será revisto, com **blocos dirigidos à DILIC e à DCCA** (o usuário vai
+  levantar as informações de cada uma). Ao concluir, o sistema já guarda a **cópia congelada** do documento (quem concluiu,
+  papel, respostas), de onde o PDF sairá.
+- **Ainda a discutir**: as demais verificações (respostas curtas, minuta de contrato, procedimentos finais, TIC…).
+
+**Como funciona:**
+- Lista das demandas: Status 1 a 3 e as que já têm lista, em **Em preenchimento**, **Não iniciadas** e **Concluídas** (fechada),
+  com "12 de 15 respondidos". Filtros: ano, texto e integrante (abre em "Sou titular", se for o caso).
+- **Gravação automática** (1,5 s depois da última mudança; uma ida ao servidor, que devolve o registro). O rodapé mostra
+  "gravado às…", quantos itens faltam e os botões **Concluir** (só com tudo respondido) e **Reabrir**. Um histórico curto
+  mostra quem mexeu (a última edição de cada pessoa, conclusões e reaberturas).
+- Aba **Checklists** (uma linha por demanda; só o servidor grava, ação **"checklist"**: salvar, concluir, reabrir). Entra no
+  "Recomeçar dados de trabalho".
+- Arquivos: `backend/checklist_nucleo.js` (catálogo, tipos, `executarChecklist`, `papelNoChecklist`, `documentoDoChecklist`),
+  `backend/checklist.js` (`atenderChecklist`), `backend/linha_nucleo.js` (`marcarListaPeloChecklist`),
+  `app/src/dominio/checklist.ts` (catálogo igual, `itensDaLista`, `tipoSugerido`, `contratoSugerido`, `faltaParaConcluir`),
+  `app/src/ui/acoes/checklist.ts`, `app/src/ui/telas/TelaChecklist.tsx`, `app/src/ui/paineis/BlocoChecklist.tsx`,
+  `app/src/estilos/checklist.css`. Testes: `app/src/sync/checklist.test.ts`.
+
 #### Conclusão automática, documentos sem link e conexões — decidido e construído em 02/12/2026 (F02, F03, F05–F08)
 - **A etapa conclui sozinha** quando todos os itens obrigatórios estão atendidos (marcados ou "Não se aplica"), seja pela
   marcação de uma pessoa, pela definição da modalidade ou pela conferência no SEI. Os itens "com dúvida" do SEI só contam depois

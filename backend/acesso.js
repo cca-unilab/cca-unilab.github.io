@@ -171,6 +171,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'prazo') return comAlterados(atenderPrazo(tabelas, ctx, u, req));
   if (req.acao === 'cadastro') return comAlterados(executarCadastro(contextoCadastros(tabelas, ctx, u), req));
   if (req.acao === 'linha') return comAlterados(atenderLinha(tabelas, ctx, u, req));
+  if (req.acao === 'checklist') return comAlterados(atenderChecklist(tabelas, ctx, u, req));
   const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarRegistro, ajustarRegistro(tabelas)));
   if (resposta.log && resposta.log.length) {
     resposta.log.forEach(function (l) { l.push(u.login); });

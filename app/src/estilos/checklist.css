@@ -1,0 +1,57 @@
+/* ============ DAPC > CheckList (TelaChecklist.tsx) ============ */
+.chk-preenchimento { --cor-secao: color-mix(in srgb, var(--primaria) 12%, var(--superficie)); }
+.chk-nao_iniciado, .chk-concluido { --cor-secao: var(--superficie-2); }
+
+.chk-cabecalho { align-items: center; }
+.chk-cabecalho h1 { font-size: 24px; }
+.chk-cabecalho > div { display: flex; flex-direction: column; min-width: 0; }
+.chk-cabecalho .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.chk-form { max-width: 980px; width: 100%; display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.chk-aviso { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--primaria-suave); font-size: 15px; }
+.chk-aviso.leitura { background: var(--superficie-2); color: var(--texto-2); }
+.chk-aviso.concluida { background: color-mix(in srgb, var(--sucesso) 16%, var(--superficie)); }
+
+.chk-bloco { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.chk-bloco h2 { font-size: 17px; margin: 0; }
+.chk-ident { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 15px; }
+.chk-ident dt { color: var(--texto-2); }
+.chk-ident dd { margin: 0; overflow-wrap: anywhere; }
+.chk-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 16px; }
+.chk-campos .rotulo small { color: var(--texto-2); font-size: 13.5px; font-weight: 400; }
+
+.chk-item { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 8px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--borda); }
+.chk-bloco h2 + .chk-item { border-top: none; }
+.chk-pergunta { display: flex; gap: 10px; align-items: flex-start; }
+.chk-pergunta p { margin: 0; font-size: 15.5px; }
+.chk-pergunta small { color: var(--texto-2); font-size: 13.5px; }
+.chk-num { min-width: 26px; height: 26px; border-radius: 50%; background: var(--superficie-2); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.chk-item[data-pendente='false'] .chk-num { background: color-mix(in srgb, var(--sucesso) 22%, var(--superficie)); color: var(--texto); }
+.chk-resp button[aria-checked='true'].r-sim { color: var(--sucesso); }
+.chk-resp button[aria-checked='true'].r-nao { color: var(--perigo); }
+.chk-just { grid-column: 1 / -1; padding-left: 36px; }
+
+.chk-historico ul { margin: 0; padding-left: 18px; color: var(--texto-2); font-size: 14px; }
+
+.chk-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 28px; border-top: 1px solid var(--borda); background: var(--superficie); }
+.chk-progresso { display: flex; flex-direction: column; margin-right: auto; font-size: 15px; }
+.chk-progresso small { color: var(--texto-2); font-size: 13.5px; }
+.chk-falta { flex-basis: 100%; text-align: right; color: var(--texto-2); font-size: 13.5px; }
+.chk-rodape .erros { margin: 0; }
+
+@container (max-width: 700px) {
+  .chk-item { grid-template-columns: minmax(0, 1fr); }
+  .chk-resp { margin-left: 36px; }
+  .chk-ident { grid-template-columns: minmax(0, 1fr); }
+  .chk-ident dd { margin-bottom: 6px; }
+}
+@media (max-width: 700px) {
+  .chk-item { grid-template-columns: minmax(0, 1fr); }
+  .chk-resp { margin-left: 36px; }
+  .chk-rodape { padding: 10px 16px; }
+}
+
+/* Atalho no painel da Linha de produção (BlocoChecklist.tsx) */
+.chk-atalho { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 12px; }
+.chk-atalho > span { display: flex; flex-direction: column; font-weight: 600; }
+.chk-atalho small { color: var(--texto-2); font-weight: 400; font-size: 13.5px; }

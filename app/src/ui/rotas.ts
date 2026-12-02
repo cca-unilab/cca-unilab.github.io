@@ -95,7 +95,7 @@ export const GRUPOS: GrupoMenu[] = [
       { tela: 'dapc-acompanhamento', rotulo: 'Acompanhamento', Icone: IconePrancheta, origem: 'atual',
         descricao: 'Os processos em planejamento, por integrante: documentos, observações, valor de pesquisa e o que falta (os mesmos registros da Linha de produção).' },
       { tela: 'dapc-checklist', rotulo: 'CheckList', Icone: IconeTarefas, origem: 'atual',
-        descricao: 'Lista de verificação pós-planejamento, que gera o PDF para o SEI.' },
+        descricao: 'Lista de verificação do planejamento de cada demanda, preenchida pelo titular ou suplente (a CCA também edita). Concluir marca a "Lista de verificação" na Linha de produção.' },
       { tela: 'dapc-relatorios', rotulo: 'Relatórios', Icone: IconeDocumento, origem: 'atual',
         descricao: 'Os relatórios da DAPC.' },
       { tela: 'dapc-painel', rotulo: 'Painel DAPC', Icone: IconeGrafico, origem: 'atual',

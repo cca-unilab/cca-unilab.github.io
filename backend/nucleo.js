@@ -183,6 +183,17 @@ const ESQUEMA = {
       ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // CheckList da DAPC (03/12/2026): uma lista por demanda (id = código da contratação). Só o servidor grava, pela ação
+  // "checklist" (checklist_nucleo.js). documento: a cópia congelada na conclusão (o futuro PDF sai dela).
+  checklists: {
+    aba: 'Checklists',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['ano', 'n'], ['situacao', 's'], ['tipo', 's'], ['contrato', 's'], ['natureza_tic', 's'], ['respostas', 'j'],
+      ['observacoes', 's'], ['historico', 'j'], ['concluido_por', 's'], ['papel_conclusao', 's'], ['concluido_em', 's'],
+      ['documento', 'j'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
 };
 
 const COLUNA_RECEBIDO = '_recebido_em';

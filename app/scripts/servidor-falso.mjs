@@ -10,13 +10,14 @@ const nucleo = require('../../backend/nucleo.js');
 const acesso = require('../../backend/acesso_nucleo.js');
 const prazos = require('../../backend/prazos_nucleo.js');
 const linha = require('../../backend/linha_nucleo.js');
+const checklist = require('../../backend/checklist_nucleo.js');
 const dapc = require('../../backend/dapc_nucleo.js');
 const cadastros = require('../../backend/cadastros_nucleo.js');
 const recomecar = require('../../backend/recomecar_nucleo.js');
 const pcaNucleo = require('../../backend/pca_nucleo.js');
 const conexoes = require('../../backend/conexoes_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
-const PORTA = 8787;
+const PORTA = Number(process.argv[2]) || 8787;
 
 const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
 // F09: anota o que cada pedido grava, para a resposta devolver ("alterados"), como o servidor de verdade
@@ -26,7 +27,7 @@ for (const [entidade, tabela] of Object.entries(tabelas)) {
   tabela.atualizar = (i, valores) => (gravados?.push({ entidade, valores }), atualizar(i, valores));
   tabela.anexar = (valores) => (gravados?.push({ entidade, valores }), anexar(valores));
 }
-const COM_ALTERADOS = new Set(['linha', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
+const COM_ALTERADOS = new Set(['linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
 const usuarios = nucleo.tabelaEmMemoria();
 const sessoes = nucleo.tabelaEmMemoria();
 
@@ -289,6 +290,14 @@ function atender(req) {
       },
       req,
     );
+  }
+  if (req.acao === 'checklist') {
+    const c = {
+      banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', areas: u.areas || [], usuario: u.nome,
+      agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID(), reposicionar: reposicionarFichas,
+    };
+    c.marcarLista = (contratacao, ligar) => linha.marcarListaPeloChecklist(c, contratacao, ligar);
+    return checklist.executarChecklist(c, req);
   }
   const ajustar = (e, r, existente) => (e === 'fichas' ? linha.ajustarStatusDaFicha(nucleo.bancoDeTabelas(tabelas, '').listar('linhas'), r, existente) : r);
   const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar, ajustar));

@@ -368,6 +368,41 @@ function avancarSozinha(ctx, l) {
   return { linha: atual, automaticas: automaticas };
 }
 
+/* ---------------- CheckList da DAPC (checklist_nucleo.js) ---------------- */
+
+const MOTIVO_CHECKLIST_LINHA = 'Pelo CheckList';
+
+/**
+ * Decidido em 03/12/2026: concluir o CheckList marca o item "Lista de verificação" (Planejamento) da linha 1, com a data
+ * de hoje, e a etapa pode concluir sozinha (F05); reabrir desmarca, mas só se foi o CheckList que marcou. Não mexe em
+ * item já marcado à mão ou pelo SEI, em processo suspenso, cancelado, sem processo ou concluído, nem antes do Planejamento.
+ * Devolve { linha, automaticas } ou null se nada mudou.
+ */
+function marcarListaPeloChecklist(ctx, contratacao, ligar) {
+  const l = acharLinhaPor(ctx, 'linhas', contratacao + '#1');
+  if (!l || !CAMINHOS_LINHA[l.caminho]) return null;
+  const n = numeroStatusLinha(acharLinhaPor(ctx, 'fichas', contratacao));
+  if (n < 1 || n > 3) return null;
+  let etapaDoItem = 0;
+  CAMINHOS_LINHA[l.caminho].etapas.forEach(function (e) {
+    if (e <= l.etapa && itensDaEtapa(l.caminho, e).some(function (i) { return i.chave === 'lista'; })) etapaDoItem = e;
+  });
+  if (!etapaDoItem) return null;
+  const atual = (l.itens || {}).lista;
+  if (ligar && atual) return null;
+  if (!ligar && !(atual && atual.situacao === 'feito' && atual.motivo === MOTIVO_CHECKLIST_LINHA)) return null;
+  const itens = copiaComLinha(l.itens || {}, {});
+  if (ligar) itens.lista = { situacao: 'feito', em: ctx.hoje, por: ctx.usuario, motivo: MOTIVO_CHECKLIST_LINHA, documento: '', incluido_em: ctx.hoje };
+  else delete itens.lista;
+  const novo = copiaDaLinha(ctx, l, { itens: itens });
+  ctx.banco.gravar('linhas', novo);
+  registrarHistoricoLinha(ctx, l, 'item', {
+    etapa_de: etapaDoItem, etapa_para: etapaDoItem, dia: ctx.hoje, item: 'lista', de: ligar ? '' : 'feito', para: ligar ? 'feito' : '',
+    motivo: ligar ? 'CheckList concluído' : 'CheckList reaberto',
+  });
+  return ligar ? avancarSozinha(ctx, novo) : { linha: novo, automaticas: [] };
+}
+
 /* ---------------- Ações ---------------- */
 
 const DO_HISTORICO_LINHA = ['hist_editar', 'hist_retirar', 'hist_anotar'];
@@ -946,5 +981,6 @@ if (typeof module !== 'undefined') {
     aplicarLeituraSei: aplicarLeituraSei,
     etapaPelaLeitura: etapaPelaLeitura,
     executarLinha: executarLinha,
+    marcarListaPeloChecklist: marcarListaPeloChecklist,
   };
 }
