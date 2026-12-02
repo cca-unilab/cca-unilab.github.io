@@ -103,7 +103,7 @@ export function TelaUsuarios() {
                   </span>
                   <span class="nivel">
                     {u.sem_acesso ? 'Integrante' : rotuloNivel(u.nivel)}
-                    {(funcoesDe(u) || usoDele) && <small>{funcoesDe(u) || usoDele}</small>}
+                    {funcoesDe(u) ? <small>{funcoesDe(u)}</small> : usoDele && <small class="uso">{usoDele}</small>}
                   </span>
                   <span>{[u.unidade, u.areas.join(', ')].filter(Boolean).join(' · ') || '—'}</span>
                   <span class={`selo-situacao ${s.classe}`}>{s.texto}</span>
