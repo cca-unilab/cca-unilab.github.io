@@ -325,9 +325,10 @@ export interface IntegranteEquipe extends Registro {
 
 /** CheckList da DAPC (03/12/2026): resposta de um item. r = Sim, Não ou N/A; j = justificativa (só com "Não"). */
 export interface RespostaChecklist {
-  r: 'Sim' | 'Não' | 'N/A';
+  /** Uma das opções do item (Sim/Não/N/A, Ratifico, Manter/Excluir…); '' no item que só tem campos. */
+  r: string;
   j: string;
-  /** Campos do item (prazos etc.), só com "Sim". */
+  /** Campos do item (prazos, incisos, itens…). */
   c?: Record<string, string>;
 }
 

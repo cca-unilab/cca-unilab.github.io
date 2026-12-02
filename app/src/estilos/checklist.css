@@ -32,6 +32,9 @@
 .chk-just { grid-column: 1 / -1; padding-left: 36px; }
 .chk-prazos { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .chk-prazos .rotulo { flex: 1 1 240px; }
+.chk-prazos select.campo { max-width: 100%; }
+.chk-ref { margin-right: 6px; font-variant-numeric: tabular-nums; color: var(--texto-2); }
+.chk-comum { display: block; font-style: italic; }
 
 .chk-historico ul { margin: 0; padding-left: 18px; color: var(--texto-2); font-size: 14px; }
 

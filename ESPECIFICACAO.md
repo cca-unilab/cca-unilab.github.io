@@ -398,7 +398,7 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
   **sugerido pela modalidade** da demanda e a pessoa confirma. Depois, **"Haverá contrato?"** (sugerido pelo caminho:
   "só com empenho" = não; licitação e direta com contrato = sim). Na TIC, pergunta se é compra ou serviço.
 - **Catálogo**: fica **no programa**; o usuário pede as inclusões (sem tela de catálogo por enquanto). Itens Sim / Não / N/A;
-  o "Não" exige justificativa. Nunca citar número de cláusula da AGU.
+  o "Não" exige justificativa. (Os números de inciso da AGU só aparecem nos itens da DCCA, ligados ao modelo e à versão.)
 - **Lista enxuta inicial** (21 itens; só aparecem os que valem): ciência dos integrantes · ETP: padronização, parcelamento,
   catálogo eletrônico, garantia do objeto, garantia da contratação, atividades acessórias (serviços), não é bem de luxo
   (compras) · Fundação de apoio (só no tipo Fundação): conta específica, valor pago à Unilab, prestação de contas · TR: minuta
@@ -410,14 +410,27 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
   claro (para não perguntar a mesma coisa duas vezes).
   - **SAD (edital e aviso)**, para todos os tipos: tabela de itens com valores e quantidades em colunas próprias, sem
     células mescladas e sem grupo de um item só · CATMAT/CATSER ativo, descrição igual à dele, unidade de medida do
-    Compras.gov.br e quantidades inteiras · ME/EPP afastada só com o motivo do art. 10 do Decreto nº 8.538/2015 e os itens
-    · sustentabilidade própria do objeto · pesquisa de preços com no máximo 6 meses na data do edital (no SRP, atualizar
-    durante a IRP).
-  - **DCCA (minuta do contrato)**, só quando **"Haverá contrato?" = Sim**: vigência contada da última assinatura · prazos de
-    decisão sobre requerimentos e de resposta ao reequilíbrio · obrigações do modelo da AGU conferidas ("além daquelas
-    previstas no TR") · obrigações do contratado a manter ou retirar · cláusulas do TR que vão para o contrato.
-  - **Campos de prazo**: nos itens de vigência e de prazos da DCCA, o "Sim" pede o prazo escrito (ex.: "12 meses",
-    "30 dias"); sem ele o item fica pendente. Os prazos vão para a cópia congelada.
+    Compras.gov.br e quantidades inteiras · **ME/EPP** (respostas Aplicado / Afastado / N/A): aplicado pede os itens;
+    **afastado pede o inciso do art. 10 do Decreto nº 8.538/2015** (lista com os incisos I a IV, texto conferido no
+    Planalto), os itens e uma justificativa própria do caso · sustentabilidade própria do objeto · pesquisa de preços com
+    no máximo 6 meses na data do edital (no SRP, atualizar durante a IRP).
+  - **DCCA respondida inciso por inciso (04/12/2026, versão 3 do catálogo)**: só quando **"Haverá contrato?" = Sim**. A
+    DCCA precisa de respostas objetivas em relação aos incisos da minuta. **Muda a regra anterior de "nunca citar número
+    de cláusula da AGU"**: agora os números aparecem, sempre ligados ao modelo e à versão (os números mudam entre versões).
+    - Primeiro item: **modelo de termo de contrato da AGU** usado (Compras ou Serviços, versão de dezembro/2025),
+      sugerido pela categoria. Os números dos itens seguem o modelo escolhido (ex.: prazo de decisão = 8.1.8.1 em compras
+      e 8.1.10.1 em serviços). Números conferidos nos modelos e nos despachos da DCCA.
+    - Minuta: vigência contada da **última** assinatura (Ratifico / Não ratifico + prazo de vigência) · caput das
+      obrigações do contratante (8.1) e do contratado (9.1) com "além daquelas previstas no TR" (Ratifico / Não ratifico)
+      · prazo de decisão sobre requerimentos e prazo de resposta ao reequilíbrio (só o prazo) · itens do TR que vão para o
+      contrato (texto). "Não ratifico" pede justificativa.
+    - **Obrigações do contratado** (Manter / Excluir), com o número de cada modelo: nos dois modelos, 9.14 a 9.24 (normas
+      de segurança, alocar empregados, parâmetros e rotinas, materiais, local limpo, métodos executivos, proteção ao
+      trabalho e menores, denúncias de assédio); só em compras, 9.25 a 9.28 (manual em português, CDC, aviso 24 h antes da
+      entrega, treinamento LGPD); só em serviços, 9.25 (preposto), 9.35 (assistência técnica no local), 9.36 (transição
+      contratual), 9.37 (direitos patrimoniais). Cada uma mostra a **resposta comum** no modelo (ex.: em compras, as
+      obrigações próprias de serviços são excluídas; denúncias de assédio, sempre manter); responder diferente do comum
+      pede justificativa. Sem resposta comum definida: manter ou excluir, sem justificativa.
   - **Ata de registro de preços** (só no Pregão SRP; bloco próprio desde 04/12/2026, com o antigo item de renovação do
     quantitativo): prorrogação da vigência da ata (Lei nº 14.133/2021, art. 84) · renovação dos quantitativos na prorrogação.
   - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão

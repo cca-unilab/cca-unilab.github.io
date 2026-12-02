@@ -3,7 +3,8 @@
 // Editam o titular, o suplente, a CCA e a Coordenação; os demais só leem. A gravação é automática.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  avisoDoPapel, contratoSugerido, diaLocal, faltaParaConcluir, itensDaLista, papelNoChecklist, progresso, respostaCompleta,
+  avisoDoPapel, camposDaResposta, contratoSugerido, diaLocal, faltaParaConcluir, itensDaLista, modeloDaLista, modeloSugerido, papelNoChecklist,
+  precisaJustificativa, progresso, respostaCompleta,
   situacaoDoChecklist, TIPOS_CHECKLIST, tipoSugerido, type DadosChecklist, type ItemChecklist,
 } from '../../dominio/checklist';
 import { filtroInicial, passaNoFiltro } from '../../dominio/acompanhamento';
@@ -326,18 +327,20 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
     [],
   );
 
-  function responder(i: ItemChecklist, r: RespostaChecklist['r']) {
+  // A justificativa e os campos ficam guardados na tela ao trocar de resposta (o servidor guarda só o que vale)
+  function responder(i: ItemChecklist, r: string) {
     const antes = atual.current.respostas[i.codigo];
-    const nova: RespostaChecklist = { r, j: r === 'Não' ? antes?.j ?? '' : '' };
-    if (r === 'Sim' && i.campos.length) nova.c = { ...antes?.c };
+    const nova: RespostaChecklist = { r, j: antes?.j ?? '' };
+    if (antes?.c) nova.c = antes.c;
     mudar({ respostas: { ...atual.current.respostas, [i.codigo]: nova } });
   }
   function justificar(i: ItemChecklist, j: string) {
-    mudar({ respostas: { ...atual.current.respostas, [i.codigo]: { r: 'Não', j } } });
+    const antes = atual.current.respostas[i.codigo];
+    mudar({ respostas: { ...atual.current.respostas, [i.codigo]: { ...antes, r: antes?.r ?? '', j } } });
   }
   function preencher(i: ItemChecklist, chave: string, valor: string) {
     const antes = atual.current.respostas[i.codigo];
-    mudar({ respostas: { ...atual.current.respostas, [i.codigo]: { r: 'Sim', j: '', c: { ...antes?.c, [chave]: valor } } } });
+    mudar({ respostas: { ...atual.current.respostas, [i.codigo]: { r: antes?.r ?? '', j: antes?.j ?? '', c: { ...antes?.c, [chave]: valor } } } });
   }
 
   async function voltar() {
@@ -380,6 +383,8 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
   }
 
   const aviso = avisoDoPapel(papel, ficha);
+  const modelo = modeloDaLista(d.respostas);
+  const sugestaoModelo = modeloSugerido(categoria, d.natureza_tic);
   const blocos: { titulo: string; itens: ItemChecklist[] }[] = [];
   visiveis.forEach((i) => {
     const ultimo = blocos[blocos.length - 1];
@@ -477,34 +482,63 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
             {b.itens.map((i) => {
               n += 1;
               const r = d.respostas[i.codigo];
-              const pendente = !respostaCompleta(r, i);
+              const pendente = !respostaCompleta(r, i, modelo);
+              const ref = i.refs[modelo] ?? '';
+              const comum = i.comum[modelo];
+              const campos = camposDaResposta(i, r?.r);
               return (
                 <div key={i.codigo} class="chk-item" data-pendente={pendente}>
                   <div class="chk-pergunta">
                     <span class="chk-num">{n}</span>
                     <div>
-                      <p>{i.texto}</p>
+                      <p>
+                        {ref && <b class="chk-ref">{ref}</b>}
+                        {i.texto}
+                      </p>
                       {i.ajuda && <small>{i.ajuda}</small>}
+                      {comum && <small class="chk-comum">Comum neste modelo: {comum.toLowerCase()}. Se for diferente, justifique.</small>}
+                      {i.codigo === 'DCCA-00' && !modelo && sugestaoModelo && <small class="chk-comum">Sugerido pela categoria da demanda: {sugestaoModelo}.</small>}
                     </div>
                   </div>
-                  <div class="segmentado pequeno chk-resp" role="radiogroup" aria-label={`Resposta do item ${n}`}>
-                    {(['Sim', 'Não', 'N/A'] as const).map((v) => (
-                      <button key={v} type="button" role="radio" aria-checked={r?.r === v} disabled={!editavel} class={`r-${v === 'N/A' ? 'na' : v === 'Não' ? 'nao' : 'sim'}`} onClick={() => responder(i, v)}>
-                        {v}
-                      </button>
-                    ))}
-                  </div>
-                  {r?.r === 'Sim' && i.campos.length > 0 && (
+                  {i.opcoes.length > 0 && (
+                    <div class="segmentado pequeno chk-resp" role="radiogroup" aria-label={`Resposta do item ${n}`}>
+                      {i.opcoes.map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          role="radio"
+                          aria-checked={r?.r === v}
+                          disabled={!editavel}
+                          class={v === 'N/A' ? 'r-na' : i.justificar.includes(v) || v === 'Excluir' ? 'r-nao' : 'r-sim'}
+                          onClick={() => responder(i, v)}
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {campos.length > 0 && (
                     <div class="chk-just chk-prazos">
-                      {i.campos.map((c) => (
+                      {campos.map((c) => (
                         <label key={c.chave} class="rotulo">
                           {c.rotulo} (obrigatório)
-                          <input class="campo" maxLength={200} value={r.c?.[c.chave] ?? ''} disabled={!editavel} onInput={(e) => preencher(i, c.chave, e.currentTarget.value)} />
+                          {c.opcoes.length ? (
+                            <select class="campo" value={r?.c?.[c.chave] ?? ''} disabled={!editavel} onChange={(e) => preencher(i, c.chave, e.currentTarget.value)}>
+                              <option value="">Escolha…</option>
+                              {c.opcoes.map((o) => (
+                                <option key={o} value={o}>
+                                  {o}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input class="campo" maxLength={300} value={r?.c?.[c.chave] ?? ''} disabled={!editavel} onInput={(e) => preencher(i, c.chave, e.currentTarget.value)} />
+                          )}
                         </label>
                       ))}
                     </div>
                   )}
-                  {r?.r === 'Não' && (
+                  {precisaJustificativa(i, r?.r, modelo) && r && (
                     <label class="rotulo chk-just">
                       Justificativa (obrigatória)
                       <textarea class="campo" rows={2} maxLength={1500} value={r.j} disabled={!editavel} onInput={(e) => justificar(i, e.currentTarget.value)} />
