@@ -328,10 +328,16 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
 
   function responder(i: ItemChecklist, r: RespostaChecklist['r']) {
     const antes = atual.current.respostas[i.codigo];
-    mudar({ respostas: { ...atual.current.respostas, [i.codigo]: { r, j: r === 'Não' ? antes?.j ?? '' : '' } } });
+    const nova: RespostaChecklist = { r, j: r === 'Não' ? antes?.j ?? '' : '' };
+    if (r === 'Sim' && i.campos.length) nova.c = { ...antes?.c };
+    mudar({ respostas: { ...atual.current.respostas, [i.codigo]: nova } });
   }
   function justificar(i: ItemChecklist, j: string) {
     mudar({ respostas: { ...atual.current.respostas, [i.codigo]: { r: 'Não', j } } });
+  }
+  function preencher(i: ItemChecklist, chave: string, valor: string) {
+    const antes = atual.current.respostas[i.codigo];
+    mudar({ respostas: { ...atual.current.respostas, [i.codigo]: { r: 'Sim', j: '', c: { ...antes?.c, [chave]: valor } } } });
   }
 
   async function voltar() {
@@ -471,7 +477,7 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
             {b.itens.map((i) => {
               n += 1;
               const r = d.respostas[i.codigo];
-              const pendente = !respostaCompleta(r);
+              const pendente = !respostaCompleta(r, i);
               return (
                 <div key={i.codigo} class="chk-item" data-pendente={pendente}>
                   <div class="chk-pergunta">
@@ -488,6 +494,16 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
                       </button>
                     ))}
                   </div>
+                  {r?.r === 'Sim' && i.campos.length > 0 && (
+                    <div class="chk-just chk-prazos">
+                      {i.campos.map((c) => (
+                        <label key={c.chave} class="rotulo">
+                          {c.rotulo} (obrigatório)
+                          <input class="campo" maxLength={200} value={r.c?.[c.chave] ?? ''} disabled={!editavel} onInput={(e) => preencher(i, c.chave, e.currentTarget.value)} />
+                        </label>
+                      ))}
+                    </div>
+                  )}
                   {r?.r === 'Não' && (
                     <label class="rotulo chk-just">
                       Justificativa (obrigatória)

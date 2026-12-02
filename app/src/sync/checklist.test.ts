@@ -2,7 +2,7 @@
 // "Lista de verificação" da Linha de produção (linha_nucleo.js) e dominio/checklist.ts (tela).
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { CATALOGO_CHECKLIST, contratoSugerido, faltaParaConcluir, itensDaLista, papelNoChecklist, progresso, TIPOS_CHECKLIST, tipoSugerido } from '../dominio/checklist';
+import { CATALOGO_CHECKLIST, contratoSugerido, faltaParaConcluir, itensDaLista, papelNoChecklist, progresso, respostaCompleta, TIPOS_CHECKLIST, tipoSugerido } from '../dominio/checklist';
 import { fichaPadrao } from '../dominio/fichas';
 import type { Usuario } from '../dominio/acesso';
 import type { Checklist, Contratacao, Ficha, LinhaProducao } from '../dominio/tipos';
@@ -36,9 +36,14 @@ function ambiente(categoria = 'Serviços', status = '1 - Em planejamento') {
   const linhaComo = (q: Quem, op: string, dados: object = {}) => linha.executarLinha(ctxDe(q), { op, ...dados });
   const reg = (): Checklist | undefined => banco.listar('checklists')[0];
   const l = (): LinhaProducao => banco.listar('linhas')[0];
-  /** Respostas "Sim" para todos os itens que valem. */
+  /** Respostas "Sim" para todos os itens que valem (com os prazos preenchidos). */
   const tudoSim = (tipo: string, contrato = 'sim', natureza = '') =>
-    Object.fromEntries(itensDaLista(categoria, { tipo, contrato: contrato as Checklist['contrato'], natureza_tic: natureza as Checklist['natureza_tic'] }).map((i) => [i.codigo, { r: 'Sim', j: '' }]));
+    Object.fromEntries(
+      itensDaLista(categoria, { tipo, contrato: contrato as Checklist['contrato'], natureza_tic: natureza as Checklist['natureza_tic'] }).map((i) => [
+        i.codigo,
+        i.campos.length ? { r: 'Sim', j: '', c: Object.fromEntries(i.campos.map((c) => [c.chave, '30 dias'])) } : { r: 'Sim', j: '' },
+      ]),
+    );
   return { banco, pedir, linhaComo, reg, l, tudoSim };
 }
 
@@ -63,6 +68,10 @@ describe('catálogo igual no servidor e na tela', () => {
     expect(codigos('Aquisição', 'Pregão Eletrônico SRP')).toContain('TR-08');
     expect(codigos('Serviços', 'Dispensa Eletrônica (valor)')).toContain('TR-07');
     expect(codigos('Serviços', 'Dispensa sem disputa')).not.toContain('TR-07');
+    expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('SAD-03');
+    expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('DCCA-02');
+    const semContrato = itensDaLista('Serviços', { tipo: 'Pregão Eletrônico', contrato: 'nao', natureza_tic: '' }).map((i) => i.codigo);
+    expect(semContrato.some((c) => c.startsWith('DCCA'))).toBe(false);
     expect(codigos('Serviços', 'Dispensa (Fundação de Apoio)')).toEqual(expect.arrayContaining(['FUN-01', 'FUN-02', 'FUN-03']));
     expect(codigos('Serviços', 'Credenciamento')).not.toContain('FUN-01');
     // TIC: até escolher compra ou serviço, nenhum dos dois itens aparece
@@ -126,6 +135,30 @@ describe('gravar e concluir', () => {
     expect(r.respostas).toEqual({ 'EQP-01': { r: 'Sim', j: '' }, 'ETP-01': { r: 'Não', j: 'sem menção' } });
   });
 
+  it('os prazos da DCCA: obrigatórios no "Sim", guardados e levados à cópia congelada', () => {
+    const { pedir, reg, tudoSim } = ambiente();
+    const respostas = tudoSim('Pregão Eletrônico');
+    // Sem o prazo de reequilíbrio, não conclui
+    const incompleta = { ...respostas, 'DCCA-02': { r: 'Sim', j: 'sobra', c: { decisao: '30 dias', reequilibrio: ' ', outro: 'x' } } };
+    expect(pedir(ANA, 'concluir', { tipo: 'Pregão Eletrônico', contrato: 'sim', respostas: incompleta }).erro).toMatch(/Faltam 1 item: DCCA-02/);
+    expect(reg()).toBeUndefined();
+    pedir(ANA, 'salvar', { tipo: 'Pregão Eletrônico', contrato: 'sim', respostas: incompleta });
+    expect(reg()!.respostas['DCCA-02']).toEqual({ r: 'Sim', j: '', c: { decisao: '30 dias', reequilibrio: '' } });
+    // No "Não", o prazo não fica; a justificativa basta
+    pedir(ANA, 'salvar', { tipo: 'Pregão Eletrônico', contrato: 'sim', respostas: { 'DCCA-01': { r: 'Não', j: 'Sem vigência', c: { vigencia: '12 meses' } } } });
+    expect(reg()!.respostas['DCCA-01']).toEqual({ r: 'Não', j: 'Sem vigência' });
+    const completa = { ...respostas, 'DCCA-02': { r: 'Sim', j: '', c: { decisao: '30 dias', reequilibrio: '60 dias' } } };
+    expect(pedir(ANA, 'concluir', { tipo: 'Pregão Eletrônico', contrato: 'sim', respostas: completa }).ok).toBe(true);
+    const doc = reg()!.documento as { blocos: { itens: { codigo: string; campos: { rotulo: string; valor: string }[] }[] }[] };
+    const item = doc.blocos.flatMap((b) => b.itens).find((i) => i.codigo === 'DCCA-02')!;
+    expect(item.campos.map((c) => c.valor)).toEqual(['30 dias', '60 dias']);
+    // Na tela, a mesma regra
+    const dcca02 = CATALOGO_CHECKLIST.find((i) => i.codigo === 'DCCA-02')!;
+    expect(respostaCompleta({ r: 'Sim', j: '', c: { decisao: '30 dias' } }, dcca02)).toBe(false);
+    expect(respostaCompleta({ r: 'Sim', j: '', c: { decisao: '30 dias', reequilibrio: '60' } }, dcca02)).toBe(true);
+    expect(respostaCompleta({ r: 'N/A', j: '' }, dcca02)).toBe(true);
+  });
+
   it('concluir exige tipo, contrato, todos os itens e justificativa no "Não"; congela a cópia', () => {
     const { pedir, reg, tudoSim } = ambiente();
     expect(pedir(ANA, 'concluir', {}).erro).toMatch(/tipo/);
@@ -139,7 +172,7 @@ describe('gravar e concluir', () => {
     expect(reg()!.papel_conclusao).toBe('Suplente');
     const doc = reg()!.documento as { demanda: { tipo: string; titular: string }; blocos: { titulo: string; itens: { codigo: string; j: string }[] }[]; conclusao: { nome: string } };
     expect(doc.demanda).toMatchObject({ tipo: 'Pregão Eletrônico', titular: 'Ana' });
-    expect(doc.blocos.map((b) => b.titulo)).toEqual(['Equipe de planejamento', 'Estudo Técnico Preliminar', 'Termo de Referência']);
+    expect(doc.blocos.map((b) => b.titulo)).toEqual(['Equipe de planejamento', 'Estudo Técnico Preliminar', 'Termo de Referência', 'SAD (edital e aviso)', 'DCCA (minuta do contrato)']);
     expect(doc.blocos[2].itens.find((i) => i.codigo === 'TR-01')!.j).toBe('Modelo de 2025');
     expect(doc.conclusao.nome).toBe('Beto');
     // Concluída, não se edita; só reabrindo

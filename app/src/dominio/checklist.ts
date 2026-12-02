@@ -29,18 +29,30 @@ export interface ItemChecklist {
   tipos: string[];
   objeto: '' | 'Compra' | 'Serviço';
   contrato: '' | 'sim' | 'nao';
+  /** O que se escreve quando a resposta é "Sim" (por exemplo, um prazo). Vazio = nada. */
+  campos: { chave: string; rotulo: string }[];
 }
 
-const item = (codigo: string, bloco: string, texto: string, ajuda = '', tipos: string[] = [], objeto: ItemChecklist['objeto'] = '', contrato: ItemChecklist['contrato'] = ''): ItemChecklist =>
-  ({ codigo, bloco, texto, ajuda, tipos, objeto, contrato });
+const item = (
+  codigo: string,
+  bloco: string,
+  texto: string,
+  ajuda = '',
+  tipos: string[] = [],
+  objeto: ItemChecklist['objeto'] = '',
+  contrato: ItemChecklist['contrato'] = '',
+  campos: [string, string][] = [],
+): ItemChecklist => ({ codigo, bloco, texto, ajuda, tipos, objeto, contrato, campos: campos.map(([chave, rotulo]) => ({ chave, rotulo })) });
 
 const EQUIPE = 'Equipe de planejamento';
 const ETP = 'Estudo Técnico Preliminar';
 const FUNDACAO = 'Fundação de apoio';
 const TR = 'Termo de Referência';
+const SAD = 'SAD (edital e aviso)';
+const DCCA = 'DCCA (minuta do contrato)';
 const SO_FUNDACAO = ['Dispensa (Fundação de Apoio)'];
 
-/** Catálogo enxuto (decidido em 03/12/2026). Nunca citar número de cláusula da AGU. */
+/** Catálogo enxuto (decidido em 03/12/2026; blocos SAD e DCCA em 04/12/2026). Nunca citar número de cláusula da AGU. */
 export const CATALOGO_CHECKLIST: ItemChecklist[] = [
   item('EQP-01', EQUIPE, 'Os integrantes designados deram ciência no processo?'),
 
@@ -58,14 +70,23 @@ export const CATALOGO_CHECKLIST: ItemChecklist[] = [
 
   item('TR-01', TR, 'A minuta do TR é a versão atualizada do modelo da AGU?', 'Conferir a versão mais recente publicada pela AGU.'),
   item('TR-02', TR, 'Os itens da tabela estão numerados em sequência, sem subitens (1, 2, 3, e não 1, 1.1)?'),
-  item('TR-03', TR, 'O CATMAT/CATSER está ativo e a unidade de medida corresponde ao catálogo do Compras.gov.br?'),
   item('TR-04', TR, 'Os valores monetários têm apenas duas casas decimais?'),
-  item('TR-05', TR, 'As condições de exclusividade ou de cota reservada para ME/EPP foram verificadas (definidas ou afastadas com o enquadramento legal)?', 'Decreto nº 8.538/2015.'),
   item('TR-06', TR, 'A margem de preferência foi verificada?', 'Resoluções em www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/resolucoes'),
   item('TR-07', TR, 'A minuta do TR não traz critério de julgamento (menor preço, maior desconto)?', '', DISPENSAS_ELETRONICAS),
   item('TR-08', TR, 'Há cláusula de renovação do quantitativo da ata de registro de preços?', '', ['Pregão Eletrônico SRP']),
-  item('TR-09', TR, 'O TR informa os prazos para a decisão da Administração sobre requerimentos e para a resposta a pedidos de reequilíbrio econômico-financeiro?'),
   item('TR-10', TR, 'O TR informa expressamente se haverá termo de contrato ou instrumento substituto?'),
+
+  item('SAD-01', SAD, 'A tabela de itens traz valor unitário, quantidade (e quantidade mínima, no SRP) e valor total em colunas próprias, sem células mescladas e sem grupo de um item só?', 'O sistema de compras não aceita grupo com um único item.'),
+  item('SAD-02', SAD, 'O CATMAT/CATSER está ativo, a descrição de cada item confere com a dele e a unidade de medida é uma das disponíveis no Compras.gov.br, com quantidades em números inteiros?', 'Se a unidade de medida mudar, recalcular a quantidade, a quantidade mínima e os valores.'),
+  item('SAD-03', SAD, 'A exclusividade ou a cota reservada para ME/EPP foi verificada e, se afastada, a justificativa diz qual motivo do art. 10 do Decreto nº 8.538/2015 se aplica e a quais itens?', 'A exclusividade vale para itens ou grupos de até R$ 80 mil. Justificativa genérica não basta: dizer o motivo (por exemplo, menos de três fornecedores ME/EPP competitivos na região, ou tratamento não vantajoso).'),
+  item('SAD-04', SAD, 'Os critérios de sustentabilidade são próprios do objeto (Guia Nacional de Contratações Sustentáveis), e não só genéricos?'),
+  item('SAD-05', SAD, 'Nenhum preço da pesquisa (sites ou cotações) terá mais de 6 meses na data prevista do edital, e os preços de compras antigas foram atualizados por índice?', 'IN SEGES/ME nº 65/2021, art. 5º. No SRP, aproveitar o prazo da IRP para atualizar a pesquisa.'),
+
+  item('DCCA-01', DCCA, 'O TR informa o prazo de vigência e diz que ele conta a partir da última assinatura?', '', [], '', 'sim', [['vigencia', 'Prazo de vigência (ex.: 12 meses)']]),
+  item('DCCA-02', DCCA, 'O TR informa os prazos para a Administração decidir requerimentos e responder a pedidos de reequilíbrio econômico-financeiro?', 'Esses prazos ficam em branco no modelo de contrato da AGU.', [], '', 'sim', [['decisao', 'Prazo para decidir requerimentos (em dias)'], ['reequilibrio', 'Prazo para responder ao reequilíbrio (em dias)']]),
+  item('DCCA-03', DCCA, 'As obrigações do contratante e do contratado do modelo da AGU foram conferidas, e a equipe confirma que elas valem "além daquelas previstas no TR"?', '', [], '', 'sim'),
+  item('DCCA-04', DCCA, 'Ficou decidido o que manter ou retirar entre as obrigações do contratado que dependem do objeto (empregados alocados, manual em português e assistência técnica, treinamento sobre a LGPD…)?', '', [], '', 'sim'),
+  item('DCCA-05', DCCA, 'As cláusulas do TR que precisam ir para o contrato (garantia, pagamento, reajuste…) estão identificadas?', '', [], '', 'sim'),
 ];
 
 /** O que a pessoa escolhe no topo da lista (vai junto em toda gravação). */
@@ -93,13 +114,18 @@ export function itensDaLista(categoria: string, d: Pick<DadosChecklist, 'tipo' |
   );
 }
 
-/** Sim, Não (com justificativa) ou N/A. */
-export const respostaCompleta = (r: RespostaChecklist | undefined) => !!r && (r.r !== 'Não' || r.j.trim() !== '');
+/** Sim (com os campos do item preenchidos), Não (com justificativa) ou N/A. Igual a respostaCompletaChecklist (servidor). */
+export function respostaCompleta(r: RespostaChecklist | undefined, item?: ItemChecklist): boolean {
+  if (!r) return false;
+  if (r.r === 'Não') return r.j.trim() !== '';
+  if (r.r === 'Sim' && item?.campos.length) return item.campos.every((c) => (r.c?.[c.chave] ?? '').trim() !== '');
+  return true;
+}
 
 /** Quantos itens já estão respondidos, de quantos (só os que valem). */
 export function progresso(categoria: string, d: DadosChecklist): { feitos: number; total: number } {
   const lista = itensDaLista(categoria, d);
-  return { feitos: lista.filter((i) => respostaCompleta(d.respostas[i.codigo])).length, total: lista.length };
+  return { feitos: lista.filter((i) => respostaCompleta(d.respostas[i.codigo], i)).length, total: lista.length };
 }
 
 /** O que falta para concluir ('' = nada). Igual à conferência do servidor. */
@@ -109,7 +135,7 @@ export function faltaParaConcluir(categoria: string, d: DadosChecklist): string 
   if (categoria === 'TIC' && !d.natureza_tic) return 'Informe se a contratação de TIC é compra ou serviço.';
   const { feitos, total } = progresso(categoria, d);
   const n = total - feitos;
-  return n ? `Falta${n === 1 ? '' : 'm'} ${n} ${n === 1 ? 'item' : 'itens'}. Toda resposta "Não" precisa de justificativa.` : '';
+  return n ? `Falta${n === 1 ? '' : 'm'} ${n} ${n === 1 ? 'item' : 'itens'}. Toda resposta "Não" precisa de justificativa, e os prazos pedidos precisam ser informados.` : '';
 }
 
 /**

@@ -382,7 +382,7 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
 _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de verificação do planejamento de cada demanda._
 
 **Decidido pelo usuário:**
-- **Para que serve**: base para responder às perguntas recorrentes da DILIC e da DCCA e cobrir pontos que as minutas
+- **Para que serve**: base para responder às perguntas recorrentes da SAD e da DCCA e cobrir pontos que as minutas
   padronizadas não deixam claros (garantia, declaração de atividades acessórias…). Será usada junto com a lista de
   verificação da AGU. **Começa enxuta** e vai crescendo aos poucos.
 - **É da DAPC**: editam o **titular** e o **suplente** (o integrante Administrativo da ficha), **qualquer pessoa da CCA** e
@@ -405,9 +405,23 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
   atualizada, numeração da tabela, CATMAT/CATSER, duas casas decimais, exclusividade ou cota ME/EPP, margem de preferência,
   critério de julgamento (dispensas eletrônicas), renovação do quantitativo da ata (SRP), prazos de decisão e reequilíbrio,
   contrato ou instrumento substituto.
-- **Sem PDF por enquanto**: o formato do relatório será revisto, com **blocos dirigidos à DILIC e à DCCA** (o usuário vai
-  levantar as informações de cada uma). Ao concluir, o sistema já guarda a **cópia congelada** do documento (quem concluiu,
-  papel, respostas), de onde o PDF sairá.
+- **Blocos SAD e DCCA (04/12/2026, versão 2 do catálogo)**: tirados das perguntas recorrentes dos despachos da SAD e da DCCA
+  (pasta EXTERNOS). Os itens de CATMAT, ME/EPP e prazos saíram do bloco do TR e foram para estes blocos, com texto mais
+  claro (para não perguntar a mesma coisa duas vezes).
+  - **SAD (edital e aviso)**, para todos os tipos: tabela de itens com valores e quantidades em colunas próprias, sem
+    células mescladas e sem grupo de um item só · CATMAT/CATSER ativo, descrição igual à dele, unidade de medida do
+    Compras.gov.br e quantidades inteiras · ME/EPP afastada só com o motivo do art. 10 do Decreto nº 8.538/2015 e os itens
+    · sustentabilidade própria do objeto · pesquisa de preços com no máximo 6 meses na data do edital (no SRP, atualizar
+    durante a IRP).
+  - **DCCA (minuta do contrato)**, só quando **"Haverá contrato?" = Sim**: vigência contada da última assinatura · prazos de
+    decisão sobre requerimentos e de resposta ao reequilíbrio · obrigações do modelo da AGU conferidas ("além daquelas
+    previstas no TR") · obrigações do contratado a manter ou retirar · cláusulas do TR que vão para o contrato.
+  - **Campos de prazo**: nos itens de vigência e de prazos da DCCA, o "Sim" pede o prazo escrito (ex.: "12 meses",
+    "30 dias"); sem ele o item fica pendente. Os prazos vão para a cópia congelada.
+  - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão
+    das exigências de processos anteriores.
+- **Sem PDF por enquanto**: o formato do relatório será revisto, com os **blocos dirigidos à SAD e à DCCA**. Ao concluir, o
+  sistema já guarda a **cópia congelada** do documento (quem concluiu, papel, respostas e prazos), de onde o PDF sairá.
 - **Ainda a discutir**: as demais verificações (respostas curtas, minuta de contrato, procedimentos finais, TIC…).
 
 **Como funciona:**

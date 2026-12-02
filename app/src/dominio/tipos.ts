@@ -327,6 +327,8 @@ export interface IntegranteEquipe extends Registro {
 export interface RespostaChecklist {
   r: 'Sim' | 'Não' | 'N/A';
   j: string;
+  /** Campos do item (prazos etc.), só com "Sim". */
+  c?: Record<string, string>;
 }
 
 /** Uma entrada do histórico da lista: a última edição de cada pessoa, todas as conclusões e reaberturas. */
