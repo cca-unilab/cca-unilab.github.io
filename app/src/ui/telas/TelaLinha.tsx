@@ -16,10 +16,11 @@ import { IconeAlerta, IconeFluxo } from '../icones';
 import { SeloPrazo } from './TelaPrazos';
 
 type Lateral = 'sem_processo' | 'suspensas' | 'concluidas';
+/** Fora das etapas: numa faixa só, no alto e fechada, para todos saberem que existem (decidido 02/12/2026). */
 const LATERAIS: { id: Lateral; titulo: string }[] = [
   { id: 'sem_processo', titulo: 'Sem processo' },
-  { id: 'suspensas', titulo: 'Suspensas' },
   { id: 'concluidas', titulo: 'Concluídas' },
+  { id: 'suspensas', titulo: 'Suspensas' },
 ];
 
 export function TelaLinha() {
@@ -36,6 +37,7 @@ export function TelaLinha() {
   const [titular, setTitular] = useState('');
   const [minha, setMinha] = useState(false);
   const [abertas, setAbertas] = useState<Partial<Record<Lateral, boolean>>>({});
+  const [foraAberta, setForaAberta] = useState<boolean | null>(null);
 
   const anos = anosDisponiveis(contratacoes);
   const ano = anoEscolhido ?? anoPadrao(contratacoes);
@@ -56,6 +58,10 @@ export function TelaLinha() {
   const total = COLUNAS.reduce((n, e) => n + quadro.colunas[e].length, 0);
   const abrir = (id: string) => abrirPainel({ tipo: 'linha', id });
   const aberto = (id: string) => painel?.tipo === 'linha' && painel.id === id;
+  const fora = LATERAIS.map((l) => ({ ...l, itens: (quadro[l.id] as (Demanda & { linha?: LinhaProducao })[]).filter(visivel) }));
+  const totalFora = fora.reduce((n, l) => n + l.itens.length, 0);
+  // Fechada ao entrar; com busca, abre sozinha se achar algo aqui
+  const grupoAberto = totalFora > 0 && (foraAberta ?? !!termo);
 
   return (
     <>
@@ -115,6 +121,43 @@ export function TelaLinha() {
               )}
             </div>
 
+            <section class="secao-demandas sp-sem_prazo fora-da-linha" data-aberta={grupoAberto} data-vazia={totalFora === 0}>
+              <button class="secao-topo" aria-expanded={grupoAberto} disabled={totalFora === 0} onClick={() => setForaAberta(!grupoAberto)}>
+                <span class="seta" aria-hidden="true">
+                  {grupoAberto ? '▾' : '▸'}
+                </span>
+                Concluídas, suspensas e sem processo
+                <span class="contagem">{totalFora}</span>
+              </button>
+              {grupoAberto &&
+                fora.map(({ id, titulo, itens }) => {
+                  const aberta = itens.length > 0 && (abertas[id] ?? !!termo);
+                  return (
+                    <section key={id} class="secao-demandas sp-sem_prazo" data-aberta={aberta} data-vazia={itens.length === 0}>
+                      <button class="secao-topo" aria-expanded={aberta} disabled={itens.length === 0} onClick={() => setAbertas({ ...abertas, [id]: !aberta })}>
+                        <span class="seta" aria-hidden="true">
+                          {aberta ? '▾' : '▸'}
+                        </span>
+                        {titulo}
+                        <span class="contagem">{itens.length}</span>
+                      </button>
+                      {aberta && (
+                        <div class="grade-cartoes">
+                          {itens.map((d) => (
+                            <CartaoSimples key={d.linha?.id ?? d.contratacao.id} d={d} atual={aberto(d.contratacao.id)} aoAbrir={() => abrir(d.contratacao.id)} />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+            </section>
+
+            <section class="secao-demandas s-em_andamento em-andamento-linha" data-aberta="true">
+              <div class="secao-topo">
+                Processos em andamento
+                <span class="contagem">{semEtapa.length + colunas.reduce((n, c) => n + c.itens.length, 0)}</span>
+              </div>
             <div class="quadro">
               {semEtapa.length > 0 && (
                 <Coluna titulo="Sem etapa" areas="Coordenação registra" quantidade={semEtapa.length} extra="sem-etapa">
@@ -131,29 +174,7 @@ export function TelaLinha() {
                 </Coluna>
               ))}
             </div>
-
-            {LATERAIS.map(({ id, titulo }) => {
-              const itens = (quadro[id] as (Demanda & { linha?: LinhaProducao })[]).filter(visivel);
-              const aberta = itens.length > 0 && (abertas[id] ?? !!termo);
-              return (
-                <section key={id} class="secao-demandas sp-sem_prazo" data-aberta={aberta} data-vazia={itens.length === 0}>
-                  <button class="secao-topo" aria-expanded={aberta} disabled={itens.length === 0} onClick={() => setAbertas({ ...abertas, [id]: !aberta })}>
-                    <span class="seta" aria-hidden="true">
-                      {aberta ? '▾' : '▸'}
-                    </span>
-                    {titulo}
-                    <span class="contagem">{itens.length}</span>
-                  </button>
-                  {aberta && (
-                    <div class="grade-cartoes">
-                      {itens.map((d) => (
-                        <CartaoSimples key={d.linha?.id ?? d.contratacao.id} d={d} atual={aberto(d.contratacao.id)} aoAbrir={() => abrir(d.contratacao.id)} />
-                      ))}
-                    </div>
-                  )}
-                </section>
-              );
-            })}
+            </section>
           </>
         )}
       </div>

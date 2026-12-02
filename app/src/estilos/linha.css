@@ -88,3 +88,23 @@ a.link { text-decoration: none; }
 .historico-linha li[data-retirado='true'] > span:first-child, .historico-linha li[data-retirado='true'] > em { text-decoration: line-through; color: var(--texto-2); }
 .acoes-historico { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .acoes-historico .link-inline { min-height: 36px; font-size: 14px; }
+
+/* Faixa "Concluídas, suspensas e sem processo" acima do quadro (02/12/2026): fechada; dentro, as três seções */
+.fora-da-linha { margin: 0 0 12px; }
+.fora-da-linha .secao-demandas { margin: 8px 8px 0; }
+.fora-da-linha .secao-demandas .secao-topo { min-height: 40px; font-size: 15px; }
+.em-andamento-linha { margin-top: 0; }
+.em-andamento-linha > .secao-topo { cursor: default; }
+.em-andamento-linha > .quadro { padding: 8px 8px 0; }
+
+/* Item marcado (02/12/2026): recolhido, só nome e data; detalhes e ações ao expandir */
+.item-etapa.marcado { display: block; }
+.item-etapa.marcado summary { display: flex; align-items: center; gap: 12px; min-height: var(--toque); padding: 8px 0; cursor: pointer; list-style: none; }
+.item-etapa.marcado summary::-webkit-details-marker { display: none; }
+.item-etapa.marcado summary::after { content: '▸'; margin-left: auto; color: var(--texto-2); }
+.item-etapa.marcado details[open] summary::after { content: '▾'; }
+.item-etapa.marcado summary > span:last-of-type { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.item-etapa .sinal-item { flex: none; width: 22px; text-align: center; font-weight: 700; color: var(--primaria); }
+.item-etapa[data-situacao='na'] .sinal-item, .item-etapa.marcado[data-situacao='na'] summary { color: var(--texto-2); }
+.item-etapa .detalhe-item { display: flex; flex-direction: column; gap: 2px; padding: 0 0 10px 34px; }
+.item-etapa .acoes-item { display: flex; flex-wrap: wrap; gap: 4px 16px; }

@@ -34,3 +34,24 @@ no servidor falso, **sem commit e sem publicação** (backend e app). Publicar s
 ## Princípio geral
 
 - **Enxugar o texto das telas**: tirar explicações longas quando o título já diz o que fazer.
+
+## Linha de produção
+
+5. ✅ **Faixa "Concluídas, suspensas e sem processo"** acima do quadro, fechada; dentro, três
+   faixas também fechadas: Sem processo, Concluídas, Suspensas. Canceladas não entram (ficam só em Demandas).
+   Onde: `app/src/ui/telas/TelaLinha.tsx`, `app/src/estilos/linha.css`.
+6. ✅ **Faixa verde "Processos em andamento"** envolvendo o quadro das etapas, com a contagem.
+7. ✅ **Bloco "Conferir no SEI" enxuto** no painel da Linha: "Conectado ao SEI." ou "Ainda não
+   conectado ao SEI.", o botão e "Só aparecem documentos públicos. Verifique sempre.". Saíram: "SEI lido em… por…",
+   data de abertura do processo (continua no "Usar a abertura no SEI" ao registrar a etapa), "Os documentos combinam…"
+   e a explicação longa. Ficam só quando pedem atenção: leitura incompleta, documentos sem acesso público e etapa
+   sugerida diferente da registrada. Onde: `app/src/ui/paineis/BlocoConferirSei.tsx`.
+8. ✅ **Sem o texto de ajuda em "Registrar a etapa"** (fica só o de "Iniciar Abertura").
+9. ✅ **Itens marcados recolhidos**: sem caixa de marcar; só "✓ Nome" e a data (do documento ou
+   da marca). Ao expandir: área, SEI nº, quem preencheu e quando, motivo, e as ações Abrir no SEI / Mudar data /
+   Desmarcar. Itens ainda não marcados continuam com a caixa (para marcar). Onde: `PainelLinha.tsx` (função `Item`),
+   `app/src/estilos/linha.css`.
+10. ✅ **Observações e Histórico**: só o registro mais recente à vista; "Ver todas (N)" / "Ver todos (N)" abre tudo e
+    "Recolher" volta. Onde: `app/src/ui/paineis/HistoricoLinha.tsx`.
+
+Itens 5 a 10 publicados juntos em 02/12/2026 (só app, sem mudança no backend).

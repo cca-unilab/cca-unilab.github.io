@@ -15,8 +15,8 @@ const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSty
 
 type Aberto = { acao: 'editar' | 'retirar' | 'versoes'; id: string } | null;
 
-/** Observações mostradas antes de "Ver todas". */
-const PRIMEIRAS = 3;
+/** Registros à vista antes de "Ver todas/todos": só o mais recente (02/12/2026), nas observações e no histórico. */
+const PRIMEIRAS = 1;
 
 export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaProducao[]; so?: 'observacoes' }) {
   const usuario = useUsuario();
@@ -38,7 +38,7 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
   const doRegistro = (h: Registro) => edicoes.filter((e) => e.historico === h.id).sort((a, b) => b.data.localeCompare(a.data));
   const retirado = (h: Registro) => doRegistro(h).find((e) => e.acao === 'retirada');
   const visiveis = ordenarHistorico(registros).filter((h) => coord || !retirado(h));
-  const mostrados = so && !todas ? visiveis.slice(0, PRIMEIRAS) : visiveis;
+  const mostrados = todas ? visiveis : visiveis.slice(0, PRIMEIRAS);
 
   const abrir = (a: Aberto, diaInicial = '', textoInicial = '') => {
     setAberto(a);
@@ -184,9 +184,9 @@ export function HistoricoLinha({ id, linhas, so }: { id: string; linhas: LinhaPr
           );
         })}
       </ul>
-      {visiveis.length > mostrados.length && (
-        <button type="button" class="link-inline" onClick={() => setTodas(true)}>
-          Ver todas ({visiveis.length})
+      {visiveis.length > PRIMEIRAS && (
+        <button type="button" class="link-inline" aria-expanded={todas} onClick={() => setTodas(!todas)}>
+          {todas ? 'Recolher' : `${so ? 'Ver todas' : 'Ver todos'} (${visiveis.length})`}
         </button>
       )}
     </fieldset>

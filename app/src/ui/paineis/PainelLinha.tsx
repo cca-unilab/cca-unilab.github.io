@@ -97,13 +97,7 @@ function FormRegistrar({ contratacao, status, modalidade, leitura }: { contratac
   return (
     <fieldset>
       <legend>{n === 0 ? 'Iniciar Abertura' : 'Registrar a etapa'}</legend>
-      <p class="dica">
-        {n === 0
-          ? 'A demanda entra na linha de produção. Se o processo já estiver adiante, escolha a etapa.'
-          : leitura
-            ? 'Os documentos não bastaram para registrar sozinho. Confira e escolha.'
-            : 'Com o link do SEI, “Conferir no SEI” registra a etapa sozinho. Sem ele, escolha aqui.'}
-      </p>
+      {n === 0 && <p class="dica">A demanda entra na linha de produção. Se o processo já estiver adiante, escolha a etapa.</p>}
       <label class="rotulo">
         Etapa
         <select class="campo" value={String(etapa)} disabled={ocupado} onChange={(e) => setEtapa(Number(e.currentTarget.value) as NumeroEtapa)}>
@@ -258,63 +252,93 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
     const doc = i.marca?.documento && leitura ? todosOsDocumentos(leitura).find((d) => d.numero === i.marca!.documento) : undefined;
     const href = doc ? linkDocumentoSei(doc) : '';
     const ehModalidade = i.chave === 'modalidade';
+    // Item já marcado (02/12/2026): sem caixa de marcar (evita desmarcar por engano); só o nome e a data,
+    // e os detalhes e ações (Abrir, Mudar data, Desmarcar) ao expandir.
+    if (i.marca) {
+      const m = i.marca;
+      const nome = i.dispensavel ? rotuloMarca(i.chave, m.situacao) : m.situacao === 'na' ? `${i.rotulo}: não se aplica` : i.rotulo;
+      const quando = m.incluido_em || m.em;
+      const podeDesmarcar = pode && (!ehModalidade || l.etapa === 2);
+      const mudaData = pode && feito && !ehModalidade && !m.documento && marcando !== i.chave;
+      return (
+        <li class="item-etapa marcado" data-situacao={m.situacao}>
+          <details>
+            <summary>
+              <span class="sinal-item" aria-hidden="true">{m.situacao === 'na' ? '–' : '✓'}</span>
+              <span>
+                {nome}
+                {quando && <small>{dataBR(quando)}</small>}
+              </span>
+            </summary>
+            <div class="detalhe-item">
+              <small>
+                {rotuloAreas(i.areas)}
+                {i.tambem && ` (ou ${rotuloAreas(i.tambem)})`}
+                {i.opcional && ' · não obrigatório'}
+              </small>
+              {m.documento && <small>SEI nº {m.documento}</small>}
+              {m.em && (
+                <small>
+                  {m.automatico ? 'Preenchido ao conferir no SEI' : 'Registrado'} por {m.por} em {dataBR(m.em)}
+                </small>
+              )}
+              {m.motivo && <em>“{m.motivo}”</em>}
+              {(href || mudaData || podeDesmarcar) && (
+                <div class="acoes-item">
+                  {href && (
+                    <a class="link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${i.rotulo} no SEI`}>
+                      Abrir no SEI ↗
+                    </a>
+                  )}
+                  {mudaData && (
+                    <button
+                      type="button"
+                      class="link"
+                      disabled={ocupado}
+                      onClick={() => {
+                        abrir(null, { data: m.incluido_em || m.em });
+                        setMarcando(i.chave);
+                      }}
+                    >
+                      Mudar data
+                    </button>
+                  )}
+                  {podeDesmarcar && (
+                    <button type="button" class="link" disabled={ocupado} onClick={() => void executar(() => marcarItem(l, i.chave, ''))}>
+                      Desmarcar
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </details>
+        </li>
+      );
+    }
+    // Item ainda não marcado: a caixa marca (pede a data)
     return (
-      <li class="item-etapa" data-situacao={i.marca?.situacao ?? ''}>
+      <li class="item-etapa">
         <label>
           <input
             type="checkbox"
-            checked={feito}
-            disabled={ocupado || !pode || i.marca?.situacao === 'na' || (ehModalidade && (!feito || l.etapa !== 2))}
+            checked={false}
+            disabled={ocupado || !pode || ehModalidade}
             onClick={(e) => {
               e.preventDefault(); // a marca só muda quando o servidor confirmar
-              if (feito) void executar(() => marcarItem(l, i.chave, ''));
-              else {
-                abrir(null, { data: hoje });
-                setMarcando(i.chave);
-              }
+              abrir(null, { data: hoje });
+              setMarcando(i.chave);
             }}
           />
           <span>
-            {i.dispensavel && i.marca ? rotuloMarca(i.chave, i.marca.situacao) : i.rotulo}
+            {i.rotulo}
             <small>
               {rotuloAreas(i.areas)}
               {i.tambem && ` (ou ${rotuloAreas(i.tambem)})`}
               {i.opcional && ' · não obrigatório'}
-              {i.marca?.em && !i.marca.incluido_em && ` · ${i.dispensavel ? 'registrada' : rotuloMarca(i.chave, i.marca.situacao)} em ${dataBR(i.marca.em)} · ${i.marca.por}`}
-              {i.marca?.documento && !i.marca.incluido_em && ` · SEI nº ${i.marca.documento}`}
             </small>
-            {i.marca?.incluido_em && (
-              <>
-                <small class="data-artefato">
-                  {i.marca.documento ? `Incluído no SEI em ${dataBR(i.marca.incluido_em)} · nº ${i.marca.documento}` : `Data: ${dataBR(i.marca.incluido_em)}`}
-                </small>
-                <small>
-                  {i.marca.automatico ? 'preenchido ao conferir no SEI' : 'registrado'} por {i.marca.por} em {dataBR(i.marca.em)}
-                </small>
-              </>
-            )}
-            {i.marca?.motivo && <em>“{i.marca.motivo}”</em>}
           </span>
         </label>
-        {href && (
-          <a class="link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${i.rotulo} no SEI`}>
-            Abrir ↗
-          </a>
-        )}
-        {pode && feito && !ehModalidade && !i.marca?.documento && marcando !== i.chave && (
-          <button
-            type="button"
-            class="link"
-            disabled={ocupado}
-            onClick={() => {
-              abrir(null, { data: i.marca!.incluido_em || i.marca!.em });
-              setMarcando(i.chave);
-            }}
-          >
-            Mudar data
-          </button>
-        )}
-        {pode && !i.marca && leitura && !ehModalidade && escolhendo !== i.chave && todosOsDocumentos(leitura).length > 0 && (
+        {pode && leitura && !ehModalidade && escolhendo !== i.chave && todosOsDocumentos(leitura).length > 0 && (
           <button
             type="button"
             class="link"
@@ -327,12 +351,7 @@ function BlocoLinha({ l, leitura, modalidade, ativa, status, diverge, mostraNume
             Escolher no SEI
           </button>
         )}
-        {pode && i.marca?.situacao === 'na' && (
-          <button type="button" class="link" disabled={ocupado} onClick={() => void executar(() => marcarItem(l, i.chave, ''))}>
-            Desmarcar
-          </button>
-        )}
-        {pode && !i.marca && !i.essencial && !i.opcional && naoSeAplica !== i.chave && (
+        {pode && !i.essencial && !i.opcional && naoSeAplica !== i.chave && (
           <button
             type="button"
             class="link"

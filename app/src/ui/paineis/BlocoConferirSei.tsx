@@ -5,12 +5,10 @@ import type { DocumentoSei, LeituraSei, LinhaProducao, NumeroEtapa } from '../..
 import { podeEditar } from '../../dominio/acesso';
 import { dataBR } from '../../dominio/contratacoes';
 import { ETAPAS } from '../../dominio/linha';
-import { aberturaDoProcesso, caminhoDaLeitura, etapaSugerida, linkDocumentoSei, nomeDocumento } from '../../dominio/pistas';
+import { caminhoDaLeitura, etapaSugerida, linkDocumentoSei, nomeDocumento } from '../../dominio/pistas';
 import { useUsuario } from '../sessao';
 import { useEstado } from '../estado';
 import { conferirSei } from '../acoes/sei';
-
-const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 /** "Planejamento concluído: o processo foi para Preparação." (uma ou mais conclusões automáticas em sequência). */
 export function textoAvanco(automaticas: { de: number; para: number }[]): string {
@@ -59,7 +57,7 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
   if (!link) {
     return (
       <div class="bloco-conferir">
-        <p>Para o sistema sugerir a etapa, cole o link do SEI na ficha.</p>
+        <p>Ainda não conectado ao SEI: falta o link na ficha.</p>
         <button type="button" class="botao" onClick={() => abrirPainel({ tipo: 'demanda', id })}>
           Abrir a ficha
         </button>
@@ -68,41 +66,26 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
   }
 
   const sugerida = leitura && linha ? etapaSugerida(leitura, linha.caminho === 'a_definir' ? caminhoDaLeitura(leitura) || 'licitacao' : linha.caminho) : null;
+  // Enxuto (02/12/2026): só o estado da conexão, o botão e uma observação; o resto só aparece quando pede atenção
   return (
     <div class="bloco-conferir">
-      {leitura && (
-        <p>
-          SEI lido em {fmtQuando.format(new Date(leitura.lido_em))} por {leitura.lido_por}: {leitura.lidos} documentos.
-          {leitura.lidos < leitura.total && ` A página diz ter ${leitura.total}: a leitura está incompleta.`}
-        </p>
-      )}
+      <p>{leitura ? 'Conectado ao SEI.' : 'Ainda não conectado ao SEI.'}</p>
+      {leitura && leitura.lidos < leitura.total && <p class="alerta">Leitura incompleta: {leitura.lidos} de {leitura.total} documentos.</p>}
       {leitura && !!leitura.sem_link && (
         <p class="alerta">
           {leitura.sem_link >= leitura.lidos
-            ? 'O SEI não libera os documentos deste processo na pesquisa pública (o processo pode estar com acesso restrito). Os documentos aparecem com número, tipo e data para você confirmar, mas nenhum é preenchido sozinho.'
-            : `${leitura.sem_link} ${leitura.sem_link === 1 ? 'documento não tem' : 'documentos não têm'} acesso público: aparecem só com número, tipo e data, e não são preenchidos sozinhos.`}
+            ? 'Processo sem documentos públicos: nada é preenchido sozinho.'
+            : `${leitura.sem_link} ${leitura.sem_link === 1 ? 'documento sem' : 'documentos sem'} acesso público: não ${leitura.sem_link === 1 ? 'é preenchido' : 'são preenchidos'} sozinho${leitura.sem_link === 1 ? '' : 's'}.`}
         </p>
       )}
-      {aberturaDoProcesso(leitura) && (
-        <p>
-          Processo aberto no SEI em <strong>{dataBR(aberturaDoProcesso(leitura))}</strong>.
-        </p>
-      )}
-      {sugerida && linha && linha.etapa !== 9 && (
+      {sugerida && linha && linha.etapa !== 9 && sugerida.etapa !== linha.etapa && (
         <>
           <p>
-            {sugerida.etapa === linha.etapa ? (
-              <>Os documentos combinam com a etapa registrada.</>
-            ) : (
-              <>
-                Os documentos sugerem <strong>{ETAPAS[sugerida.etapa].rotulo}</strong>. A etapa registrada não muda sozinha.
-              </>
-            )}
+            O SEI sugere <strong>{ETAPAS[sugerida.etapa].rotulo}</strong>.
           </p>
           <LinkDocumento d={sugerida.doc} />
         </>
       )}
-      {leitura && linha && !sugerida && <p>Nenhum documento reconhecido para sugerir a etapa.</p>}
       {erro && (
         <p class="erros" role="alert">
           {erro}
@@ -113,8 +96,7 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
           {ocupado ? 'Lendo o SEI…' : leitura ? 'Conferir de novo no SEI' : 'Conferir no SEI'}
         </button>
       )}
-      <p class="dica">Os documentos sem dúvida são preenchidos sozinhos; os de nome genérico ou sem acesso público aparecem como sugestão, para
-        conferir antes de confirmar. Se um documento não for reconhecido, use “Escolher no SEI” no item.</p>
+      <p class="dica">Só aparecem documentos públicos. Verifique sempre.</p>
     </div>
   );
 }
