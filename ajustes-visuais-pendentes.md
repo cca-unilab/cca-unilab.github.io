@@ -58,3 +58,5 @@ Itens 5 a 10 publicados juntos em 02/12/2026 (só app, sem mudança no backend).
 11. ✅ **Cartões da Linha enxutos**: número, nome curto da DAPC (ou o objeto do PNCP, se não
     houver) e "Titular · há N dias". Saíram "2 de 11" e "Falta: …" (continuam no painel). Os selos de alerta
     (chegou, prazo, Aguardando limite, Status diferente) ficam. Onde: `app/src/ui/telas/TelaLinha.tsx`.
+12. ✅ **"Conectado ao SEI em DD/MM/AAAA."** no bloco do SEI da Linha (só o dia da última conferência, sem hora nem
+    pessoa). Onde: `app/src/ui/paineis/BlocoConferirSei.tsx`.

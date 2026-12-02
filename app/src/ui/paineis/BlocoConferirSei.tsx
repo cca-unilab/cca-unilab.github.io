@@ -10,6 +10,9 @@ import { useUsuario } from '../sessao';
 import { useEstado } from '../estado';
 import { conferirSei } from '../acoes/sei';
 
+/** Dia da última conferência (sem hora nem pessoa — 02/12/2026). */
+const fmtDia = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
+
 /** "Planejamento concluído: o processo foi para Preparação." (uma ou mais conclusões automáticas em sequência). */
 export function textoAvanco(automaticas: { de: number; para: number }[]): string {
   if (!automaticas.length) return '';
@@ -69,7 +72,7 @@ export function BlocoConferirSei({ id, link, leitura, linha }: { id: string; lin
   // Enxuto (02/12/2026): só o estado da conexão, o botão e uma observação; o resto só aparece quando pede atenção
   return (
     <div class="bloco-conferir">
-      <p>{leitura ? 'Conectado ao SEI.' : 'Ainda não conectado ao SEI.'}</p>
+      <p>{leitura ? `Conectado ao SEI em ${fmtDia.format(new Date(leitura.lido_em))}.` : 'Ainda não conectado ao SEI.'}</p>
       {leitura && leitura.lidos < leitura.total && <p class="alerta">Leitura incompleta: {leitura.lidos} de {leitura.total} documentos.</p>}
       {leitura && !!leitura.sem_link && (
         <p class="alerta">
