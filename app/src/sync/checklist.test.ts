@@ -64,8 +64,8 @@ describe('catálogo igual no servidor e na tela', () => {
     expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('ETP-06');
     expect(codigos('Serviços', 'Pregão Eletrônico')).not.toContain('ETP-07');
     expect(codigos('Aquisição', 'Pregão Eletrônico')).toContain('ETP-07');
-    expect(codigos('Aquisição', 'Pregão Eletrônico')).not.toContain('TR-08');
-    expect(codigos('Aquisição', 'Pregão Eletrônico SRP')).toContain('TR-08');
+    expect(codigos('Aquisição', 'Pregão Eletrônico')).not.toContain('ATA-01');
+    expect(codigos('Aquisição', 'Pregão Eletrônico SRP')).toEqual(expect.arrayContaining(['ATA-01', 'ATA-02']));
     expect(codigos('Serviços', 'Dispensa Eletrônica (valor)')).toContain('TR-07');
     expect(codigos('Serviços', 'Dispensa sem disputa')).not.toContain('TR-07');
     expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('SAD-03');

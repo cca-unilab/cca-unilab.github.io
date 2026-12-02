@@ -418,6 +418,8 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
     previstas no TR") · obrigações do contratado a manter ou retirar · cláusulas do TR que vão para o contrato.
   - **Campos de prazo**: nos itens de vigência e de prazos da DCCA, o "Sim" pede o prazo escrito (ex.: "12 meses",
     "30 dias"); sem ele o item fica pendente. Os prazos vão para a cópia congelada.
+  - **Ata de registro de preços** (só no Pregão SRP; bloco próprio desde 04/12/2026, com o antigo item de renovação do
+    quantitativo): prorrogação da vigência da ata (Lei nº 14.133/2021, art. 84) · renovação dos quantitativos na prorrogação.
   - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão
     das exigências de processos anteriores.
 - **Sem PDF por enquanto**: o formato do relatório será revisto, com os **blocos dirigidos à SAD e à DCCA**. Ao concluir, o

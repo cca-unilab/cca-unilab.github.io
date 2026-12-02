@@ -48,6 +48,8 @@ const EQUIPE = 'Equipe de planejamento';
 const ETP = 'Estudo Técnico Preliminar';
 const FUNDACAO = 'Fundação de apoio';
 const TR = 'Termo de Referência';
+const ATA = 'Ata de registro de preços';
+const SO_SRP = ['Pregão Eletrônico SRP'];
 const SAD = 'SAD (edital e aviso)';
 const DCCA = 'DCCA (minuta do contrato)';
 const SO_FUNDACAO = ['Dispensa (Fundação de Apoio)'];
@@ -73,8 +75,10 @@ export const CATALOGO_CHECKLIST: ItemChecklist[] = [
   item('TR-04', TR, 'Os valores monetários têm apenas duas casas decimais?'),
   item('TR-06', TR, 'A margem de preferência foi verificada?', 'Resoluções em www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/resolucoes'),
   item('TR-07', TR, 'A minuta do TR não traz critério de julgamento (menor preço, maior desconto)?', '', DISPENSAS_ELETRONICAS),
-  item('TR-08', TR, 'Há cláusula de renovação do quantitativo da ata de registro de preços?', '', ['Pregão Eletrônico SRP']),
   item('TR-10', TR, 'O TR informa expressamente se haverá termo de contrato ou instrumento substituto?'),
+
+  item('ATA-01', ATA, 'O TR prevê a possibilidade de prorrogação da vigência da ata (1 ano, prorrogável por igual período, desde que o preço continue vantajoso)?', 'Lei nº 14.133/2021, art. 84.', SO_SRP),
+  item('ATA-02', ATA, 'O TR diz se os quantitativos da ata serão renovados caso a vigência seja prorrogada?', '', SO_SRP),
 
   item('SAD-01', SAD, 'A tabela de itens traz valor unitário, quantidade (e quantidade mínima, no SRP) e valor total em colunas próprias, sem células mescladas e sem grupo de um item só?', 'O sistema de compras não aceita grupo com um único item.'),
   item('SAD-02', SAD, 'O CATMAT/CATSER está ativo, a descrição de cada item confere com a dele e a unidade de medida é uma das disponíveis no Compras.gov.br, com quantidades em números inteiros?', 'Se a unidade de medida mudar, recalcular a quantidade, a quantidade mínima e os valores.'),

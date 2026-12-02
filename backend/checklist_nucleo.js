@@ -45,8 +45,10 @@ const CATALOGO_CHECKLIST = [
   ['TR-04', 'Termo de Referência', 'Os valores monetários têm apenas duas casas decimais?', '', [], '', ''],
   ['TR-06', 'Termo de Referência', 'A margem de preferência foi verificada?', 'Resoluções em www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/resolucoes', [], '', ''],
   ['TR-07', 'Termo de Referência', 'A minuta do TR não traz critério de julgamento (menor preço, maior desconto)?', '', DISPENSAS_ELETRONICAS_CHECKLIST, '', ''],
-  ['TR-08', 'Termo de Referência', 'Há cláusula de renovação do quantitativo da ata de registro de preços?', '', ['Pregão Eletrônico SRP'], '', ''],
   ['TR-10', 'Termo de Referência', 'O TR informa expressamente se haverá termo de contrato ou instrumento substituto?', '', [], '', ''],
+
+  ['ATA-01', 'Ata de registro de preços', 'O TR prevê a possibilidade de prorrogação da vigência da ata (1 ano, prorrogável por igual período, desde que o preço continue vantajoso)?', 'Lei nº 14.133/2021, art. 84.', ['Pregão Eletrônico SRP'], '', ''],
+  ['ATA-02', 'Ata de registro de preços', 'O TR diz se os quantitativos da ata serão renovados caso a vigência seja prorrogada?', '', ['Pregão Eletrônico SRP'], '', ''],
 
   ['SAD-01', 'SAD (edital e aviso)', 'A tabela de itens traz valor unitário, quantidade (e quantidade mínima, no SRP) e valor total em colunas próprias, sem células mescladas e sem grupo de um item só?', 'O sistema de compras não aceita grupo com um único item.', [], '', ''],
   ['SAD-02', 'SAD (edital e aviso)', 'O CATMAT/CATSER está ativo, a descrição de cada item confere com a dele e a unidade de medida é uma das disponíveis no Compras.gov.br, com quantidades em números inteiros?', 'Se a unidade de medida mudar, recalcular a quantidade, a quantidade mínima e os valores.', [], '', ''],
