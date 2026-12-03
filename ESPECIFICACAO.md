@@ -437,7 +437,7 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
     quantitativo): prorrogação da vigência da ata (Lei nº 14.133/2021, art. 84) · renovação dos quantitativos na prorrogação.
   - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão
     das exigências de processos anteriores.
-- **Relatório (PDF) — formato aprovado pelo usuário em 04/12/2026; construído em 04/12/2026 (a SAD e a DCCA ainda
+- **Relatório (PDF) — formato aprovado pelo usuário em 04/12/2026; construído em 04/12/2026, **testado e aprovado pelo usuário** (a SAD e a DCCA ainda
   avaliam os requisitos: ajustes virão depois)**: botão **"Baixar PDF"** na lista concluída, para **todos** (só lê; vale
   no "Ver como…"). Ação `checklist_pdf` → `relatorioDoChecklist` monta o HTML (checklist_nucleo.js) e o Apps Script o
   converte em PDF (checklist.js); arquivo "CheckList PGC 58-2026.pdf". Lista em preenchimento não tem PDF. Horário de
