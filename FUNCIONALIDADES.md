@@ -22,7 +22,7 @@ Situações possíveis:
 | F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
 | F09 | Botões sem espera em todo o sistema (observações, Concluir etapa, Prazos, Cadastros…) | Implementada em 03/12/2026 |
 | F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | A definir |
-| F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Desejada (começa depois do CheckList) |
+| F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | A definir (começa depois do CheckList) |
 
 ---
 
@@ -387,12 +387,19 @@ _Pedida em 03/12/2026. Começa depois que o usuário concluir a tela CheckList._
      aniversariante.
 - **Como está hoje (conferido no código):** a tela Usuários não tem **data de nascimento**; não existe registro de férias nem de
   ausências. O menu prevê "Calendário" no grupo Acompanhamento (para todos, sobre contratações), que é outra coisa.
-- **Perguntas a responder antes de programar:**
-  1. "Só o coordenador": vale também para o coordenador substituto e para o Administrador?
-  2. Quem registra férias e ausências: só o coordenador, ou cada pessoa informa a sua?
-  3. Data de nascimento: entra no cadastro da pessoa (tela Usuários, feito pelo Administrador) ou é digitada na própria Agenda?
-  4. Recesso: um período para todos de uma vez (ex.: fim de ano), sem marcar pessoa por pessoa?
-  5. Tipos de ausência: além de férias e recesso, quais (licença, viagem, curso, atestado, folga…)? Basta "Ausência" com uma observação?
-  6. Calendário: onde fica o app Agenda de referência (pasta ou link), para copiar o jeito dele?
-- **Status:** Desejada.
+- **Decidido pelo usuário (03/12/2026):**
+  1. O coordenador **substituto** e o **Administrador** também veem a Agenda completa.
+  2. **Cada pessoa registra as próprias** férias, recessos e ausências. **Chefias** inserem e editam as dos outros,
+     principalmente as da sua equipe (a **Coordenação**, as de todos).
+  3. A **data de nascimento** fica no **cadastro da pessoa** (tela Usuários).
+  4. **Recesso é individual**, como as férias (um grupo tira num período, outro grupo em outro).
+  5. Por enquanto, basta **"Ausência" com uma observação** (sem tipos).
+  6. O calendário de referência é o do app **Agenda** (`D:-PESSOAL\AGENDA`: `app/src/ui/telas/TelaCalendario.tsx`,
+     `app/src/ui/calendario/` com as visões Dia, Semana e Mês, e `app/src/estilos/calendario.css`). Também é Preact: dá para
+     aproveitar.
+- **Ainda em aberto:**
+  1. Como o item 2 abre a tela para todos: o servidor vê só os próprios registros, ou vê também as ausências e os aniversários
+     dos colegas? Os destaques e o resumo da equipe continuam só para Coordenação, substituto e Administrador?
+  2. Quem é "chefia" e qual é "a equipe" dela: o nível **Chefe de Divisão**, editando as pessoas da(s) mesma(s) área(s)?
+- **Status:** A definir (faltam os 2 itens em aberto; começa depois do CheckList).
 
