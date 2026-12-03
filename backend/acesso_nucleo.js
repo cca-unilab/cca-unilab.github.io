@@ -25,6 +25,8 @@ const CAMPOS_USUARIO = [
   // Pessoas (F10, 03/12/2026). nome = o Vocativo (usado nas fichas e nas telas). acesso: '' (entra no sistema) ou 'NAO'
   // (pessoa de outra unidade, só integrante: sem usuário nem senha). unidade: da lista de Unidades do Cadastro.
   'nome_completo', 'email', 'unidade', 'acesso',
+  // Agenda da equipe (F11, 03/12/2026): 'AAAA-MM-DD'. Só o Administrador vê; a Agenda mostra só dia e mês.
+  'nascimento',
 ];
 const CAMPOS_SESSAO = ['token_hash', 'usuario_id', 'criada_em', 'ultimo_uso', 'dia', 'encerrada', 'admin_ate'];
 const CAMPOS_AUDITORIA = ['data', 'usuario', 'acao', 'alvo', 'detalhe'];
@@ -219,7 +221,10 @@ function pessoaDaLista(u, ctx, autor) {
   p.siape = u.siape || '';
   p.integrante = u.integrante || '';
   p.tem_cpf = !!u.cpf;
-  if (gerencia(autor)) p.cpf = u.cpf || '';
+  if (gerencia(autor)) {
+    p.cpf = u.cpf || '';
+    p.nascimento = u.nascimento || '';
+  }
   return p;
 }
 
@@ -232,6 +237,14 @@ function cpfValido(cpf) {
     return ((soma * 10) % 11) % 10;
   };
   return digito(9) === Number(cpf.charAt(9)) && digito(10) === Number(cpf.charAt(10));
+}
+
+/** Data de nascimento (F11): 'AAAA-MM-DD' que existe, de 1900 até hoje. */
+function nascimentoValido(d, hoje) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < '1900-01-01' || (hoje && d > hoje)) return false;
+  const p = d.split('-').map(Number);
+  const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  return dt.getUTCMonth() === p[1] - 1 && dt.getUTCDate() === p[2];
 }
 
 /* ---------------- Login e sessão ---------------- */
@@ -470,13 +483,15 @@ function cadastroDaPessoa(ctx, dados, id, atual) {
   const siape = String(valor('siape')).replace(/\D/g, '');
   const cpf = String(valor('cpf')).replace(/\D/g, '');
   const integrante = String(valor('integrante'));
+  const nascimento = String(valor('nascimento') || '').trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { erro: 'E-mail inválido.' };
   if (siape && !/^\d{5,8}$/.test(siape)) return { erro: 'SIAPE inválido: use de 5 a 8 números.' };
   if (cpf && !cpfValido(cpf)) return { erro: 'CPF inválido. Confira os números.' };
+  if (nascimento && !nascimentoValido(nascimento, ctx.hoje)) return { erro: 'Data de nascimento inválida.' };
   if (['', 'SIM', 'NAO'].indexOf(integrante) === -1) return { erro: 'Escolha se a pessoa pode ser integrante administrativo.' };
   const outro = acharUsuario(ctx, function (u) { return u.id !== id && ((cpf && u.cpf === cpf) || (siape && u.siape === siape)); });
   if (outro) return { erro: (cpf && outro.u.cpf === cpf ? 'Este CPF' : 'Este SIAPE') + ' já está em ' + outro.u.nome + '.' };
-  return { nome_completo: nomeCompleto, email: email, unidade: unidade, siape: siape, cpf: cpf, integrante: integrante };
+  return { nome_completo: nomeCompleto, email: email, unidade: unidade, siape: siape, cpf: cpf, integrante: integrante, nascimento: nascimento };
 }
 
 /** Cria (sem id) ou altera um usuário. Ao criar, devolve a senha provisória (mostrada UMA vez ao administrador). */
@@ -501,8 +516,8 @@ function salvarUsuario(ctx, autor, dados) {
   if (cadastro.erro) return negar(cadastro.erro);
   if (semAcesso && !areas.length && !cadastro.unidade) return negar('Escolha a área da CCA ou a unidade da pessoa.');
   const mudouCadastro = function (u) {
-    return ['nome_completo', 'email', 'unidade', 'siape', 'cpf', 'integrante'].filter(function (c) { return (u[c] || '') !== cadastro[c]; })
-      .map(function (c) { return { nome_completo: 'nome completo', email: 'e-mail', unidade: 'unidade', siape: 'SIAPE', cpf: 'CPF', integrante: 'integrante' }[c]; });
+    return ['nome_completo', 'email', 'unidade', 'siape', 'cpf', 'integrante', 'nascimento'].filter(function (c) { return (u[c] || '') !== cadastro[c]; })
+      .map(function (c) { return { nome_completo: 'nome completo', email: 'e-mail', unidade: 'unidade', siape: 'SIAPE', cpf: 'CPF', integrante: 'integrante', nascimento: 'data de nascimento' }[c]; });
   };
   if (nivel === 'administrador' && !(alvo && alvo.u.nivel === 'administrador')) {
     return negar('Só existe um administrador. Para ausências, use a delegação (em breve).');
@@ -867,6 +882,6 @@ if (typeof module !== 'undefined') {
     usuarioPublico: usuarioPublico, poderes: poderes, SEM_PRAZO: SEM_PRAZO,
     definirSenhaAdmin: definirSenhaAdmin, entrarModoAdmin: entrarModoAdmin, sairModoAdmin: sairModoAdmin,
     definirSubstituto: definirSubstituto, delegarAdministrador: delegarAdministrador,
-    opcoesIntegrantes: opcoesIntegrantes, opcoesPessoas: opcoesPessoas, pessoaDaLista: pessoaDaLista, cpfValido: cpfValido, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
+    nascimentoValido: nascimentoValido, opcoesIntegrantes: opcoesIntegrantes, opcoesPessoas: opcoesPessoas, pessoaDaLista: pessoaDaLista, cpfValido: cpfValido, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
   };
 }

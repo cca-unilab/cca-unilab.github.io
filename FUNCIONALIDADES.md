@@ -22,7 +22,7 @@ Situações possíveis:
 | F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
 | F09 | Botões sem espera em todo o sistema (observações, Concluir etapa, Prazos, Cadastros…) | Implementada em 03/12/2026 |
 | F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | A definir |
-| F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | A definir (começa depois do CheckList) |
+| F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Em construção |
 
 ---
 
@@ -397,9 +397,13 @@ _Pedida em 03/12/2026. Começa depois que o usuário concluir a tela CheckList._
   6. O calendário de referência é o do app **Agenda** (`D:\03-PESSOAL\AGENDA`: `app/src/ui/telas/TelaCalendario.tsx`,
      `app/src/ui/calendario/` com as visões Dia, Semana e Mês, e `app/src/estilos/calendario.css`). Também é Preact: dá para
      aproveitar.
-- **Ainda em aberto:**
-  1. Como o item 2 abre a tela para todos: o servidor vê só os próprios registros, ou vê também as ausências e os aniversários
-     dos colegas? Os destaques e o resumo da equipe continuam só para Coordenação, substituto e Administrador?
-  2. Quem é "chefia" e qual é "a equipe" dela: o nível **Chefe de Divisão**, editando as pessoas da(s) mesma(s) área(s)?
-- **Status:** A definir (faltam os 2 itens em aberto; começa depois do CheckList).
+- **Esboço aprovado pelo usuário (03/12/2026)** — resolve os itens que estavam em aberto:
+  | Quem | O que vê | O que registra e edita |
+  |---|---|---|
+  | Coordenador, substituto e Administrador | A Agenda inteira: destaques, resumo e calendário de todos | Os registros de todos |
+  | Chefe de Divisão | A Agenda só com as pessoas da(s) sua(s) área(s) | Os registros da(s) sua(s) área(s) |
+  | Servidor | Não abre a Agenda; no Início, o cartão "Minhas férias e ausências" | Só os próprios registros |
+  - Equipe = pessoas **ativas** com pelo menos uma área da CCA. Aniversário mostra só **dia e mês**.
+  - Faixa no Início para quem coordena quando há aniversariante ou ausente hoje, com o atalho "Abrir a agenda".
+- **Status:** Em construção (03/12/2026). Regras completas: ESPECIFICACAO.md, seção 6, "Agenda da equipe".
 

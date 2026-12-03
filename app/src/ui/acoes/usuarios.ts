@@ -68,6 +68,8 @@ export interface DadosUsuario {
   integrante: '' | 'SIM' | 'NAO';
   /** Sem o campo, o servidor mantém o CPF que já está lá (só o Administrador vê e envia). */
   cpf?: string;
+  /** F11: 'AAAA-MM-DD'. Sem o campo, o servidor mantém a data (só o Administrador vê e envia). */
+  nascimento?: string;
 }
 
 /** Cria ou altera. Ao criar (ou ao dar acesso a quem não tinha), devolve a senha provisória (mostrada uma única vez). */

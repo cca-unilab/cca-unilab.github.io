@@ -12,13 +12,15 @@ import {
 } from './icones';
 import { defineSubstituto, editaTudo, ehAdministrador, type Usuario } from '../dominio/acesso';
 
+/** Agenda da equipe (F11): Coordenação, substituto, Administrador e Chefe de Divisão. */
+const veAgenda = (u: Usuario | null) => editaTudo(u) || u?.nivel === 'chefe';
 const veAdministracao = (u: Usuario | null) => editaTudo(u) || ehAdministrador(u);
 const soAdministrador = (u: Usuario | null) => ehAdministrador(u);
 
 export const TELAS = [
   'inicio',
   'painel', 'linha', 'calendario', 'atencao',
-  'demandas', 'plano', 'prazos', 'cadastros', 'virada', 'externos',
+  'demandas', 'plano', 'prazos', 'agenda', 'cadastros', 'virada', 'externos',
   'dapc-acompanhamento', 'dapc-checklist', 'dapc-relatorios', 'dapc-painel',
   'dilic-licitacoes', 'dilic-editais', 'dilic-resultados',
   'dcca-formalizacao', 'dcca-vigencias',
@@ -81,6 +83,8 @@ export const GRUPOS: GrupoMenu[] = [
         descricao: 'O Plano de Contratações importado do PNCP, com o histórico de mudanças.' },
       { tela: 'prazos', rotulo: 'Prazos', Icone: IconeRelogio, origem: 'atual',
         descricao: 'Prazos da Portaria 811, prorrogações com justificativa, cobranças e o limite de 4 processos por servidor.' },
+      { tela: 'agenda', rotulo: 'Agenda', Icone: IconeCalendario, visivel: veAgenda,
+        descricao: 'Férias, recessos, ausências e aniversários da equipe da CCA (Coordenação: todos; Chefe de Divisão: a sua área).' },
       { tela: 'cadastros', rotulo: 'Cadastros', Icone: IconeDocumento, origem: 'atual',
         descricao: 'As listas usadas nos formulários: integrantes (os usuários), unidades e modalidades.' },
       { tela: 'virada', rotulo: 'Virada do ano', Icone: IconeRepetir,

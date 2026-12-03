@@ -16,6 +16,8 @@ import { TelaAtencao } from './telas/TelaAtencao';
 import { TelaAcompanhamento } from './telas/TelaAcompanhamento';
 import { TelaChecklist } from './telas/TelaChecklist';
 import { TelaCadastros } from './telas/TelaCadastros';
+import { TelaAgenda } from './telas/TelaAgenda';
+import { PainelAusencia } from './paineis/PainelAusencia';
 import { PainelCadastro } from './paineis/PainelCadastros';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
@@ -48,6 +50,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   linha: TelaLinha,
   atencao: TelaAtencao,
   cadastros: TelaCadastros,
+  agenda: TelaAgenda,
   'dapc-acompanhamento': TelaAcompanhamento,
   'dapc-checklist': TelaChecklist,
   usuarios: TelaUsuarios,
@@ -64,6 +67,7 @@ function TituloPainel({ painel }: { painel: Painel }) {
   if (painel.tipo === 'usuario') return <TituloUsuario id={painel.id} />;
   if (painel.tipo === 'feriados') return <>Feriados</>;
   if (painel.tipo === 'pca') return <>Atualizar pelo PCA</>;
+  if (painel.tipo === 'ausencia') return <>{painel.id ? 'Férias, recesso ou ausência' : 'Registrar férias, recesso ou ausência'}</>;
   if (painel.tipo === 'unidade' || painel.tipo === 'modalidade') return <>{painel.id ? '' : 'Nova '}{painel.tipo === 'unidade' ? (painel.id ? 'Unidade' : 'unidade') : painel.id ? 'Modalidade' : 'modalidade'}</>;
   return <TituloContratacao id={painel.id} />;
 }
@@ -127,6 +131,8 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
       return <PainelFeriados />;
     case 'usuario':
       return <PainelUsuario key={painel.id} id={painel.id} />;
+    case 'ausencia':
+      return <PainelAusencia key={painel.id + (painel.dia ?? '')} id={painel.id} dia={painel.dia} />;
   }
 }
 

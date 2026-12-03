@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AREAS, gerenciaUsuarios, NIVEIS, rotuloNivel, type Area, type Nivel, type Usuario } from '../../dominio/acesso';
 import { formatarCpf } from '../../dominio/cadastros';
+import { hojeISO } from '../../dominio/datas';
 import { copiarTexto } from '../copiar';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
@@ -13,7 +14,7 @@ import { enviarFilaSeHouver } from '../acoes/servidor';
 import { situacao } from '../telas/TelaUsuarios';
 
 const VAZIO: DadosUsuario = {
-  nome: '', login: '', nivel: 'servidor', areas: [], ativo: true, sem_acesso: false, nome_completo: '', email: '', unidade: '', siape: '', integrante: '', cpf: '',
+  nome: '', login: '', nivel: 'servidor', areas: [], ativo: true, sem_acesso: false, nome_completo: '', email: '', unidade: '', siape: '', integrante: '', cpf: '', nascimento: '',
 };
 
 const INTEGRANTE: { valor: DadosUsuario['integrante']; rotulo: string }[] = [
@@ -28,6 +29,8 @@ function doUsuario(u: Usuario): DadosUsuario {
     nome_completo: u.nome_completo ?? '', email: u.email ?? '', unidade: u.unidade ?? '', siape: u.siape ?? '', integrante: u.integrante ?? '',
     // Sem o CPF na resposta, o campo não vai no pedido e o servidor mantém o número
     cpf: u.cpf === undefined ? undefined : formatarCpf(u.cpf),
+    // F11: idem para a data de nascimento (só o Administrador vê)
+    nascimento: u.nascimento,
   };
 }
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -199,6 +202,13 @@ export function PainelUsuario({ id }: { id: string }) {
         <button type="button" class="botao" onClick={() => void copiarTexto(existente.cpf!).then((ok) => avisar({ texto: ok ? 'CPF copiado' : 'Não consegui copiar. Selecione o número e copie.' }))}>
           Copiar CPF
         </button>
+      )}
+      {form.nascimento !== undefined && (
+        <label class="rotulo">
+          Data de nascimento <small>(opcional)</small>
+          <input class="campo" type="date" min="1900-01-01" max={hojeISO()} value={form.nascimento} onInput={(e) => mudar({ nascimento: e.currentTarget.value })} />
+          <small>Para os aniversários da Agenda da equipe, que mostra só o dia e o mês. Só o Administrador vê.</small>
+        </label>
       )}
       <div class="rotulo">
         Pode ser integrante administrativo (titular ou suplente)

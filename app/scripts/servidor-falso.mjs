@@ -16,6 +16,7 @@ const cadastros = require('../../backend/cadastros_nucleo.js');
 const recomecar = require('../../backend/recomecar_nucleo.js');
 const pcaNucleo = require('../../backend/pca_nucleo.js');
 const conexoes = require('../../backend/conexoes_nucleo.js');
+const agenda = require('../../backend/agenda_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = Number(process.argv[2]) || 8787;
 
@@ -29,6 +30,7 @@ for (const [entidade, tabela] of Object.entries(tabelas)) {
 }
 const COM_ALTERADOS = new Set(['linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
 const usuarios = nucleo.tabelaEmMemoria();
+const ausencias = nucleo.tabelaEmMemoria(); // F11: aba Ausencias (só do servidor)
 const sessoes = nucleo.tabelaEmMemoria();
 
 const auditoria = [];
@@ -120,6 +122,28 @@ const gestor = { id: 'x', login: 'exemplo', nivel: 'administrador', areas: [], p
 for (const [nome, login, areas] of [['Servidor A', 'servidora', ['DAPC']], ['Servidor B', 'servidorb', ['DAPC']], ['Servidor C', 'servidorc', ['DCCA']]]) {
   const r = acesso.salvarUsuario(contexto(), gestor, { nome, login, nivel: 'servidor', areas });
   console.log(`${nome} (${areas}): ${login} · senha provisória: ${r.senha_provisoria}`);
+}
+// F11: agenda da equipe — um chefe, uma pessoa da DILIC, aniversário hoje e alguns registros
+{
+  const c = contexto();
+  const somar = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  for (const [nome, login, areas, nivel] of [['Chefe DAPC', 'chefedapc', ['DAPC'], 'chefe'], ['Servidor D', 'servidord', ['DILIC'], 'servidor']]) {
+    const r = acesso.salvarUsuario(c, gestor, { nome, login, nivel, areas });
+    console.log(`${nome} (${areas}): ${login} · senha provisória: ${r.senha_provisoria}`);
+  }
+  const nascer = { 'Servidor A': `1990-${c.hoje.slice(5)}`, 'Servidor C': `1985-${somar(4).slice(5)}`, 'Servidor D': '1992-02-29' };
+  const lista = acesso.listarUsuarios(c, gestor).usuarios;
+  for (const u of lista) {
+    if (!nascer[u.nome]) continue;
+    acesso.salvarUsuario(c, gestor, { id: u.id, nome: u.nome, login: u.login, nivel: u.nivel, areas: u.areas, nascimento: nascer[u.nome] });
+  }
+  const id = (nome) => lista.find((u) => u.nome === nome).id;
+  const coord = { ...gestor, nome: 'Administrador' };
+  const reg = (nome, tipo, de, ate, observacao = '') => agenda.executarAgenda({ pessoas: () => acesso.usuariosParaCadastro(c).todos(), ausencias, agora: c.agora, hoje: c.hoje, novoId: randomUUID }, coord, { op: 'salvar', registro: { pessoa: id(nome), tipo, inicio: somar(de), fim: somar(ate), observacao } });
+  reg('Servidor B', 'ferias', -3, 9);
+  reg('Servidor C', 'recesso', -1, 1);
+  reg('Servidor D', 'ausencia', 0, 0, 'Curso na reitoria');
+  reg('Chefe DAPC', 'ferias', 12, 21);
 }
 naLinha(7, 'a_definir', 2, 100);
 naLinha(8, 'a_definir', 1, 5);
@@ -217,6 +241,7 @@ function atender(req) {
   if (req.acao === 'auditoria') return acesso.listarAuditoria(ctx, u, req.limite);
   if (req.acao === 'ver_como') return acesso.registrarVerComo(ctx, u, req.id);
   if (req.acao === 'usuarios') return acesso.listarUsuarios(ctx, u);
+  if (req.acao === 'agenda') return agenda.executarAgenda({ pessoas: () => acesso.usuariosParaCadastro(ctx).todos(), ausencias, agora: ctx.agora, hoje: ctx.hoje, novoId: randomUUID }, u, req);
   if (req.acao === 'salvar_usuario') {
     const antes = acesso.nomeDoUsuario(ctx, req.usuario?.id);
     const salvo = acesso.salvarUsuario(ctx, u, req.usuario);

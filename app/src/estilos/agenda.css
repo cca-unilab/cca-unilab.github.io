@@ -1,0 +1,214 @@
+/* Agenda da equipe (F11): tela Agenda, faixa e cartão do Início. Cores por tipo (funcionam nos dois temas). */
+:root {
+  --cor-ferias: #0f8a7a;
+  --cor-recesso: #6d4fc2;
+  --cor-ausencia: #b7791f;
+  --cor-aniversario: #c2366e;
+}
+
+.agenda { display: flex; flex-direction: column; gap: 16px; }
+
+/* Etiqueta colorida (calendário, listas e legenda) */
+.agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 22px;
+  padding: 1px 6px;
+  border: none;
+  border-left: 3px solid var(--cor);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--cor) 15%, transparent);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+span.agenda-item { cursor: default; }
+.agenda-item svg { width: 14px; height: 14px; flex: none; color: var(--cor); }
+.tipo-ferias { --cor: var(--cor-ferias); }
+.tipo-recesso { --cor: var(--cor-recesso); }
+.tipo-ausencia { --cor: var(--cor-ausencia); }
+.tipo-aniversario { --cor: var(--cor-aniversario); }
+
+/* Destaque de aniversário */
+.agenda-destaque {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--raio);
+  background: color-mix(in srgb, var(--cor-aniversario) 14%, var(--superficie));
+  border: 1px solid color-mix(in srgb, var(--cor-aniversario) 35%, transparent);
+}
+.agenda-destaque > svg { width: 34px; height: 34px; flex: none; color: var(--cor-aniversario); }
+.agenda-destaque div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.agenda-destaque strong { font-size: 19px; }
+.agenda-destaque.discreto { padding: 10px 16px; background: var(--superficie); }
+.agenda-destaque.discreto > svg { width: 24px; height: 24px; }
+.agenda-destaque.discreto strong { font-size: 15px; }
+.agenda-proximos { color: var(--texto-2); font-size: 14.5px; }
+
+/* Resumo */
+.agenda-resumo-frase { margin: 0; font-size: 17px; }
+.agenda-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.agenda-numeros > div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+.agenda-numeros span { color: var(--texto-2); font-size: 14px; }
+.agenda-numeros strong { font-size: 28px; }
+.agenda-numeros .com-ausentes strong { color: var(--cor-ausencia); }
+
+/* Ausentes hoje */
+.agenda-ausentes, .agenda-calendario {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 14px 18px;
+}
+.agenda-ausentes h2, .agenda-calendario h2 { margin: 0 0 8px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.agenda-ausentes h2 svg { width: 22px; height: 22px; color: var(--primaria); }
+.agenda-ausentes ul, .lista-ausencias { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.agenda-ausentes li button, .lista-ausencias li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--toque);
+  padding: 6px 0;
+  border: none;
+  border-bottom: 1px solid var(--borda);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.agenda-ausentes li:last-child button, .lista-ausencias li:last-child button { border-bottom: none; }
+.agenda-ausentes .agenda-item, .lista-ausencias .agenda-item { width: auto; flex: none; min-width: 74px; }
+.agenda-ausente-nome { flex: 1; min-width: 0; }
+.agenda-ausente-nome small { color: var(--texto-2); }
+.agenda-ausente-volta { color: var(--texto-2); font-size: 14px; white-space: nowrap; }
+.agenda-sem-data { font-size: 14px; }
+
+/* Calendário */
+.agenda-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.agenda-barra h2 { flex: 1; margin: 0; min-width: 140px; }
+.agenda-navegacao { display: flex; align-items: center; gap: 4px; }
+.agenda-navegacao .botao-icone { font-size: 26px; line-height: 1; }
+.agenda-mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.agenda-mes-cabecalho {
+  padding: 6px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: uppercase;
+  color: var(--texto-2);
+  border-bottom: 1px solid var(--borda);
+}
+.agenda-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 104px;
+  min-width: 0;
+  padding: 4px;
+  border-right: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+  cursor: pointer;
+}
+.agenda-dia:nth-child(7n) { border-right: none; }
+.agenda-dia.fora { background: var(--superficie-2); }
+.agenda-dia.fora .agenda-numero { color: var(--texto-2); opacity: 0.7; }
+.agenda-numero {
+  align-self: flex-start;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  font-weight: 650;
+  font-size: 14.5px;
+}
+.agenda-dia.hoje .agenda-numero { background: var(--primaria); color: var(--primaria-texto); }
+.agenda-mais { padding: 0 6px; border: none; background: none; color: var(--texto-2); font: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; }
+
+.agenda-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.agenda-semana-dia { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px; border: 1px solid var(--borda); border-radius: 10px; min-height: 160px; }
+.agenda-semana-dia.hoje { border-color: var(--primaria); }
+.agenda-semana-titulo { display: flex; align-items: baseline; gap: 6px; padding: 0 2px 4px; border: none; background: none; color: var(--texto); font: inherit; cursor: pointer; text-align: left; }
+.agenda-semana-titulo span { color: var(--texto-2); font-size: 13px; text-transform: uppercase; }
+.agenda-semana-dia.hoje .agenda-semana-titulo strong { color: var(--primaria); }
+.agenda-semana-itens { display: flex; flex-direction: column; gap: 3px; }
+.agenda-semana .agenda-item { white-space: normal; }
+
+.agenda-legenda { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.agenda-legenda .agenda-item { width: auto; }
+
+/* Formulário */
+.agenda-datas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+/* Início */
+.faixa-agenda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  font-weight: 550;
+}
+.faixa-agenda svg { width: 22px; height: 22px; flex: none; color: var(--primaria); }
+.faixa-agenda span { flex: 1; min-width: 0; }
+.faixa-agenda .botao { min-height: 36px; padding: 4px 14px; font-size: 14px; flex: none; }
+.faixa-agenda.festa {
+  background: color-mix(in srgb, var(--cor-aniversario) 14%, var(--superficie));
+  border-color: color-mix(in srgb, var(--cor-aniversario) 35%, transparent);
+}
+.faixa-agenda.festa svg { color: var(--cor-aniversario); }
+.lista-ausencias { margin-bottom: 8px; }
+
+/* Celular e tablet em pé */
+@media (max-width: 899px) {
+  .agenda-dia { min-height: 72px; padding: 2px; }
+  .agenda-dia .agenda-item { font-size: 11px; padding: 0 3px; border-left-width: 2px; }
+  .agenda-dia .agenda-item svg { display: none; }
+  .agenda-semana { grid-template-columns: 1fr; }
+  .agenda-semana-dia { min-height: 0; flex-direction: row; align-items: flex-start; }
+  .agenda-semana-titulo { min-width: 72px; flex-direction: column; gap: 0; }
+  .agenda-semana-itens { flex: 1; min-width: 0; }
+  .agenda-numeros strong { font-size: 22px; }
+  .agenda-ausente-volta { white-space: normal; text-align: right; font-size: 13px; }
+}
+@media (max-width: 520px) {
+  .agenda-mes-cabecalho { font-size: 11px; padding: 4px 0; }
+  .agenda-dia { min-height: 58px; }
+  .agenda-numeros { gap: 6px; }
+  .agenda-numeros > div { padding: 8px 10px; }
+  .agenda-numeros span { font-size: 12.5px; }
+  .faixa-agenda { flex-wrap: wrap; }
+  .agenda-ausentes li button { flex-wrap: wrap; row-gap: 2px; }
+  .agenda-ausente-nome { flex-basis: calc(100% - 90px); }
+  .agenda-ausente-volta { width: 100%; padding-left: 84px; text-align: left; }
+}

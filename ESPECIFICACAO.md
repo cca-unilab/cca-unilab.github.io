@@ -852,6 +852,24 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
 - Aba **Equipes** (só o servidor grava; ação "linha", operações `equipe_incluir` e `equipe_retirar`, em
   `backend/linha_nucleo.js`). Tela: `app/src/ui/paineis/BlocoEquipe.tsx`. Testes: `app/src/sync/equipe.test.ts`.
 
+#### Agenda da equipe (F11) — decidida em 03/12/2026
+- Tela **Agenda** no grupo **CCA · Coordenação**: férias, recessos, ausências e aniversários da **equipe** (pessoas ativas com
+  pelo menos uma área da CCA: CCA, DAPC, DILIC, SAD, DCCA). Exceção à regra "todos veem tudo":
+  | Quem | Vê | Registra e edita |
+  |---|---|---|
+  | Coordenação, coordenador substituto e Administrador | Toda a equipe | Os registros de todos |
+  | Chefe de Divisão | As pessoas da(s) sua(s) área(s) | Os registros dessas pessoas |
+  | Servidor | Não abre a Agenda; cartão **Minhas férias e ausências** no Início | Só os próprios |
+- **Tipos**: Férias, Recesso (individual, como as férias) e Ausência (com observação). Cada registro: pessoa, tipo, início, fim
+  (até 1 ano) e observação. Excluir não apaga: o registro fica "excluído" (com Desfazer).
+- **Topo da tela**: "Parabéns! Hoje tem aniversariante no setor!" (com os próximos aniversários da semana); resumo
+  "N membros da equipe cadastrados, M em atividade"; lista de **ausentes hoje** com a data de volta. Depois, o **calendário**
+  (Mês e Semana, ‹ Hoje ›), inspirado no app Agenda.
+- **Data de nascimento** no cadastro da pessoa (tela Usuários; só o Administrador vê e altera). A Agenda mostra só dia e mês.
+- **Início de quem coordena**: faixa no topo quando há aniversariante ou ausente hoje, com "Abrir a agenda".
+- **Privacidade**: os registros ficam numa aba **só do servidor** (Ausencias) e não vão para os aparelhos pela sincronização;
+  cada pessoa recebe só o que pode ver (precisa de internet, como a tela Usuários).
+
 #### Tela Cadastros — decidido e construído em 30/11/2026
 - **Integrantes**: em 03/12/2026 (F10) passaram para a tela **Usuários** (cadastro das pessoas, SIAPE e CPF, "pode ser
   integrante", nomes das fichas sem usuário). O botão "Trazer SIAPE e CPF do PCA" saiu (a importação já foi feita).

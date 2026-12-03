@@ -157,6 +157,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'pca') return tudo ? atenderPca(planilha, ctx, u, req) : negar();
   // F02/F03: PNCP e SEI público no ar? Só o administrador força uma nova verificação.
   if (req.acao === 'conexoes') return verificarConexoes(!!req.forcar && u.nivel === 'administrador');
+  // F11: agenda da equipe (aba só do servidor; cada pessoa recebe só o que pode ver)
+  if (req.acao === 'agenda') return atenderAgenda(planilha, ctx, u, req);
 
   const gravados = [];
   const tabelas = tabelasDaPlanilha(planilha, gravados);

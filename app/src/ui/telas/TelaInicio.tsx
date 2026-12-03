@@ -7,6 +7,7 @@ import { BotaoSincronizarPncp, InfoUltimaSincronizacao } from '../componentes/Si
 import { CartaoMinhaMesa } from '../componentes/CartaoMinhaMesa';
 import { SeloStatusPca } from '../componentes/SeloStatusPca';
 import { AvisoConexoes } from '../componentes/AvisoConexoes';
+import { CartaoMinhasAusencias, FaixaAgenda } from '../componentes/AgendaInicio';
 
 const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -26,8 +27,10 @@ export function TelaInicio() {
       </header>
       <div class="conteudo">
         <AvisoConexoes />
+        <FaixaAgenda />
         <div class="colunas">
           <CartaoMinhaMesa />
+          <CartaoMinhasAusencias />
           <section class="cartao">
             <h2>
               <IconeLista /> Plano de Contratações {ano ?? ''}

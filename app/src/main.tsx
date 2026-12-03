@@ -13,6 +13,7 @@ import './estilos/prazos.css';
 import './estilos/linha.css';
 import './estilos/atencao.css';
 import './estilos/checklist.css';
+import './estilos/agenda.css';
 import './estilos/acesso.css';
 import './estilos/menu.css';
 
