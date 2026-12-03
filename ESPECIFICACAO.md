@@ -437,8 +437,11 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
     quantitativo): prorrogação da vigência da ata (Lei nº 14.133/2021, art. 84) · renovação dos quantitativos na prorrogação.
   - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão
     das exigências de processos anteriores.
-- **Relatório (PDF) — formato aprovado pelo usuário em 04/12/2026, aguardando a avaliação da SAD e da DCCA antes de
-  programar**: **um único PDF**, gerado a partir da **cópia congelada** (quem concluiu, papel, respostas e prazos).
+- **Relatório (PDF) — formato aprovado pelo usuário em 04/12/2026; construído em 04/12/2026 (a SAD e a DCCA ainda
+  avaliam os requisitos: ajustes virão depois)**: botão **"Baixar PDF"** na lista concluída, para **todos** (só lê; vale
+  no "Ver como…"). Ação `checklist_pdf` → `relatorioDoChecklist` monta o HTML (checklist_nucleo.js) e o Apps Script o
+  converte em PDF (checklist.js); arquivo "CheckList PGC 58-2026.pdf". Lista em preenchimento não tem PDF. Horário de
+  Fortaleza. Na linha-resumo, itens seguidos com números consecutivos viram faixa ("9.14 a 9.23"). **Um único PDF**, gerado a partir da **cópia congelada** (quem concluiu, papel, respostas e prazos).
   Cabeçalho: Unilab · Proadi · Coordenação de Compras e Aquisições – CCA · DAPC; título "Lista de Verificação do
   Planejamento da Contratação" e versão do catálogo. Seções: **1. Identificação** (processo, objeto, categoria e PGC,
   tipo, contrato e modelo da AGU, unidade, integrantes) · **2. Para a SAD** (itens SAD; ME/EPP mostra o inciso e os

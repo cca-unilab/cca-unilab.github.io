@@ -408,6 +408,192 @@ function executarChecklist(ctx, req) {
   return OPERACOES_CHECKLIST[req.op](ctx, req, c, ficha, antes, papel);
 }
 
+/* ---------------- Relatório (PDF) — formato aprovado em 04/12/2026 ---------------- */
+
+const CABECALHO_RELATORIO_CHECKLIST = [
+  'UNIVERSIDADE DA INTEGRAÇÃO INTERNACIONAL DA LUSOFONIA AFRO-BRASILEIRA – UNILAB',
+  'Pró-Reitoria de Administração e Infraestrutura – Proadi',
+  'Coordenação de Compras e Aquisições – CCA',
+  'Divisão de Apoio e Acompanhamento do Planejamento das Contratações Comuns – DAPC',
+];
+
+/** Seções do relatório: cada bloco do catálogo vai para uma delas (a Ata fica com a SAD). */
+const SECOES_RELATORIO_CHECKLIST = [
+  { titulo: 'Para a SAD', sub: 'edital e aviso', blocos: ['SAD (edital e aviso)', 'Ata de registro de preços'] },
+  { titulo: 'Para a DCCA', sub: 'minuta do contrato', blocos: ['DCCA (minuta do contrato)', 'DCCA (obrigações do contratado)'], dcca: true },
+  { titulo: 'Verificações do planejamento', sub: 'DAPC', blocos: ['Equipe de planejamento', 'Estudo Técnico Preliminar', 'Fundação de apoio', 'Termo de Referência'], plan: true },
+];
+
+function escHtmlChecklist(t) {
+  return String(t === null || t === undefined ? '' : t)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Data e hora de Fortaleza (UTC−3, sem horário de verão) a partir do ISO gravado: "03/12/2026 15:42". */
+function dataHoraChecklist(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso || '');
+  const f = new Date(d.getTime() - 3 * 3600 * 1000);
+  const dois = function (n) { return (n < 10 ? '0' : '') + n; };
+  return dois(f.getUTCDate()) + '/' + dois(f.getUTCMonth() + 1) + '/' + f.getUTCFullYear() + ' ' + dois(f.getUTCHours()) + ':' + dois(f.getUTCMinutes());
+}
+
+/** "9.20 a 9.23" → { prefixo: '9', ini: 20, fim: 23 } (null se não for número de item). */
+function faixaDoItemChecklist(ref) {
+  const m = /^(\d+(?:\.\d+)*)\.(\d+)(?: a \1\.(\d+))?$/.exec(String(ref || '').trim());
+  return m ? { prefixo: m[1], ini: Number(m[2]), fim: Number(m[3] || m[2]) } : null;
+}
+
+/**
+ * Linha-resumo das obrigações para a DCCA: "manter 9.24 a 9.26 e 9.28 · excluir 9.14 a 9.23 e 9.27".
+ * Junta em faixa só itens seguidos com a mesma resposta e números consecutivos.
+ */
+function resumoObrigacoesChecklist(itens) {
+  const grupos = { Manter: [], Excluir: [] };
+  itens.forEach(function (i) {
+    const g = grupos[i.r];
+    if (!g) return;
+    const f = faixaDoItemChecklist(i.ref);
+    const ult = g[g.length - 1];
+    if (f && ult && ult.f && ult.seguido && ult.f.prefixo === f.prefixo && ult.f.fim + 1 === f.ini) {
+      ult.f = { prefixo: f.prefixo, ini: ult.f.ini, fim: f.fim };
+    } else {
+      g.push({ f: f, ref: i.ref });
+    }
+    Object.keys(grupos).forEach(function (k) { grupos[k].forEach(function (x) { x.seguido = k === i.r; }); });
+  });
+  const texto = function (g) {
+    const partes = [];
+    g.forEach(function (x) {
+      if (!x.f) return partes.push(x.ref);
+      const p = x.f.prefixo + '.';
+      if (x.f.fim === x.f.ini) partes.push(p + x.f.ini);
+      else if (x.f.fim === x.f.ini + 1 && x.ref.indexOf(' a ') === -1) partes.push(p + x.f.ini, p + x.f.fim);
+      else partes.push(p + x.f.ini + ' a ' + p + x.f.fim);
+    });
+    return partes.length > 1 ? partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1] : partes.join('');
+  };
+  const out = [];
+  if (grupos.Manter.length) out.push('manter ' + texto(grupos.Manter));
+  if (grupos.Excluir.length) out.push('excluir ' + texto(grupos.Excluir));
+  return out.join(' · ');
+}
+
+/** Nome do arquivo: "CheckList PGC 58-2026.pdf" (sem caracteres que o Windows recusa). */
+function nomeDoRelatorioChecklist(documento, id) {
+  const pgc = String((documento.demanda || {}).pgc || id || '').replace(/[\\/:*?"<>|]+/g, '-').trim();
+  return 'CheckList ' + (pgc ? 'PGC ' + pgc : 'DAPC') + '.pdf';
+}
+
+/**
+ * HTML do relatório (o servidor converte em PDF). Sai da cópia congelada (documento) e do histórico (quem mais preencheu).
+ * Estilos em linha: o conversor de PDF do Google ignora parte do CSS em <style>.
+ */
+function htmlDoRelatorioChecklist(documento, historico) {
+  const d = documento.demanda || {};
+  const e = escHtmlChecklist;
+  const BORDA = 'border:1px solid #9a9a9a;padding:4px 6px;vertical-align:top;font-size:10pt;';
+  const TAB = 'width:100%;border-collapse:collapse;margin:0 0 4px 0;';
+  const H2 = 'font-size:11.5pt;margin:14px 0 6px 0;padding:4px 7px;background:#ececec;border-left:3px solid #000;';
+  const H3 = 'font-size:9.5pt;margin:10px 0 4px 0;color:#333;';
+  const TH = BORDA + 'background:#ececec;font-size:8.5pt;text-align:left;';
+  const RESP = BORDA + 'width:150px;font-weight:bold;';
+  const NUM = BORDA + 'width:70px;';
+  const N = BORDA + 'width:34px;';
+
+  const linhaId = function (rot, valor) {
+    return valor ? '<tr><td style="' + BORDA + 'background:#f4f4f4;font-weight:bold;width:32%;">' + e(rot) + '</td><td style="' + BORDA + '">' + e(valor) + '</td></tr>' : '';
+  };
+  const resposta = function (i) {
+    const extras = (i.campos || []).filter(function (c) { return c.valor; });
+    const soCampos = !i.r && extras.length === 1;
+    const topo = i.r ? e(i.r) : soCampos ? e(extras[0].valor) : '';
+    const notas = (soCampos ? [] : extras.map(function (c) { return e(String(c.rotulo).replace(/\s*\(ex\.:[^)]*\)/, '')) + ': ' + e(c.valor); }));
+    if (i.j) notas.push(e(i.j));
+    return '<td style="' + RESP + '">' + topo +
+      (notas.length ? '<div style="margin-top:3px;padding-left:6px;border-left:2px solid #bbb;font-style:italic;color:#333;font-weight:normal;">' + notas.join('<br>') + '</div>' : '') + '</td>';
+  };
+
+  const contrato = d.contrato === 'sim' ? 'Sim' + (d.modelo_contrato ? ' · modelo ' + d.modelo_contrato : '') : d.contrato === 'nao' ? 'Não' : '';
+  const integrantes = [d.titular ? d.titular + ' (titular)' : '', d.suplente ? d.suplente + ' (suplente)' : ''].filter(Boolean).join(' · ');
+  const partes = [];
+  partes.push('<div style="text-align:center;font-family:\'Times New Roman\',serif;font-weight:bold;font-size:10pt;border-bottom:1.5px solid #000;padding-bottom:6px;">' +
+    CABECALHO_RELATORIO_CHECKLIST.map(function (l) { return '<div>' + e(l) + '</div>'; }).join('') + '</div>');
+  partes.push('<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:14pt;font-weight:bold;margin:12px 0 2px 0;">Lista de Verificação do Planejamento da Contratação</div>');
+  partes.push('<div style="text-align:center;font-size:8.5pt;color:#444;margin-bottom:8px;">Versão do catálogo: ' + e(documento.versao) + '</div>');
+  partes.push('<div style="' + H2 + '">1. Identificação</div><table style="' + TAB + '">' +
+    linhaId('Processo SEI', d.processo) + linhaId('Objeto', d.objeto) +
+    linhaId('Categoria · PGC', [d.categoria + (d.natureza_tic ? ' (' + d.natureza_tic.toLowerCase() + ')' : ''), d.pgc ? 'PGC ' + d.pgc : ''].filter(Boolean).join(' · ')) +
+    linhaId('Tipo de contratação', d.tipo) + linhaId('Haverá termo de contrato', contrato) +
+    linhaId('Unidade demandante', d.ud) + linhaId('Integrante administrativo', integrantes) + '</table>');
+
+  let numSecao = 1;
+  SECOES_RELATORIO_CHECKLIST.forEach(function (sec) {
+    // Na ordem da seção (no catálogo a Ata vem antes do bloco da SAD)
+    const blocos = sec.blocos.map(function (t) { return (documento.blocos || []).filter(function (b) { return b.titulo === t; })[0]; })
+      .filter(Boolean);
+    if (!blocos.length) return;
+    numSecao += 1;
+    let n = 0;
+    const sub = sec.dcca && d.modelo_contrato ? 'minuta do contrato · modelo de ' + d.modelo_contrato : sec.sub;
+    partes.push('<div style="' + H2 + '">' + numSecao + '. ' + e(sec.titulo) + ' <span style="font-weight:normal;color:#333;">— ' + e(sub) + '</span></div>');
+    const plan = !!sec.plan;
+    const obrigacoes = blocos.filter(function (b) { return b.titulo === 'DCCA (obrigações do contratado)'; })[0];
+    const resumo = obrigacoes ? resumoObrigacoesChecklist(obrigacoes.itens) : '';
+    if (resumo) partes.push('<div style="margin:0 0 6px 0;padding:5px 8px;border:1px solid #9a9a9a;background:#fafafa;font-size:10pt;"><b>Obrigações do contratado:</b> ' + e(resumo) + '</div>');
+    blocos.forEach(function (b, k) {
+      const titulo = b.titulo === 'DCCA (obrigações do contratado)' ? 'Obrigações do contratado' : b.titulo;
+      if (k > 0 || plan) partes.push('<div style="' + H3 + '">' + e(titulo.toUpperCase()) + '</div>');
+      const cabeca = k > 0 || plan ? '' : sec.dcca
+        ? '<tr><th style="' + TH + 'width:70px;">Item da minuta</th><th style="' + TH + '">Assunto</th><th style="' + TH + 'width:150px;">Resposta</th></tr>'
+        : '<tr><th style="' + TH + 'width:34px;">Item</th><th style="' + TH + '">Verificação</th><th style="' + TH + 'width:150px;">Resposta</th></tr>';
+      partes.push('<table style="' + TAB + '">' + cabeca + b.itens.map(function (i) {
+        n += 1;
+        const rotulo = sec.dcca ? '<td style="' + NUM + '">' + e(i.ref || '—') + '</td>' : '<td style="' + N + '">' + numSecao + '.' + n + '</td>';
+        return '<tr>' + rotulo + '<td style="' + BORDA + '">' + e(i.texto) + '</td>' + resposta(i) + '</tr>';
+      }).join('') + '</table>');
+    });
+  });
+
+  numSecao += 1;
+  partes.push('<div style="' + H2 + '">' + numSecao + '. Observações</div><div style="font-size:10pt;white-space:pre-wrap;">' +
+    (documento.observacoes ? e(documento.observacoes) : 'Sem observações.') + '</div>');
+
+  const conc = documento.conclusao || {};
+  const outros = {};
+  (historico || []).forEach(function (h) {
+    if (h.acao === 'edição' && h.nome && h.nome !== conc.nome && (!h.data || !conc.data || h.data <= conc.data)) outros[h.nome] = h;
+  });
+  const tambem = Object.keys(outros).map(function (k) {
+    const h = outros[k];
+    return e(h.nome) + (h.papel ? ' (' + e(String(h.papel).toLowerCase()) + ')' : '') + (h.data ? ', última edição em ' + e(dataHoraChecklist(h.data).slice(0, 10)) : '');
+  });
+  const DC = 'border:0;padding:2px 8px 2px 0;font-size:10pt;vertical-align:top;';
+  const R = '<div style="font-size:7.5pt;color:#444;">';
+  partes.push('<div style="margin-top:16px;border:1px solid #000;padding:8px 10px;">' +
+    '<div style="font-size:10pt;margin-bottom:6px;">Declaro que realizei as verificações acima no processo identificado, com base nos documentos constantes dos autos até a data de conclusão desta lista.</div>' +
+    '<table style="width:100%;border-collapse:collapse;"><tr>' +
+    '<td style="' + DC + '">' + R + 'CONCLUÍDO POR</div>' + e(conc.nome) + '</td>' +
+    '<td style="' + DC + '">' + R + 'ATUAÇÃO NO PROCESSO</div>' + e(conc.papel) + '</td>' +
+    '<td style="' + DC + '">' + R + 'DATA E HORA DA CONCLUSÃO</div>' + e(dataHoraChecklist(conc.data)) + '</td></tr></table>' +
+    (tambem.length ? '<div style="margin-top:5px;font-size:8.5pt;color:#333;">Também preencheram: ' + tambem.join('; ') + '.</div>' : '') + '</div>');
+  partes.push('<div style="margin-top:12px;padding-top:4px;border-top:1px solid #bbb;font-size:7.5pt;color:#555;">Gerado pelo Sistema CCA · DAPC/CCA/Unilab</div>');
+
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + e(nomeDoRelatorioChecklist(documento, '')) + '</title></head>' +
+    '<body style="font-family:Arial,sans-serif;font-size:10pt;color:#000;margin:0;">' + partes.join('') + '</body></html>';
+}
+
+/**
+ * Ação "checklist_pdf" { contratacao }: todos podem baixar (todos veem tudo). Só lista concluída (sai da cópia congelada).
+ * Devolve { ok, nome, html }; checklist.js converte o HTML em PDF.
+ */
+function relatorioDoChecklist(ctx, req) {
+  const r = ctx.banco.listar('checklists').filter(function (x) { return x.id === req.contratacao; })[0];
+  if (!r) return erroChecklist('Lista não encontrada.');
+  if (r.situacao !== 'concluido' || !r.documento || !r.documento.blocos) return erroChecklist('O PDF sai quando a lista estiver concluída.');
+  return { ok: true, nome: nomeDoRelatorioChecklist(r.documento, r.id), html: htmlDoRelatorioChecklist(r.documento, r.historico) };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     VERSAO_CHECKLIST: VERSAO_CHECKLIST,
@@ -416,5 +602,8 @@ if (typeof module !== 'undefined') {
     objetoDoChecklist: objetoDoChecklist,
     itemAplicavelChecklist: itemAplicavelChecklist,
     executarChecklist: executarChecklist,
+    relatorioDoChecklist: relatorioDoChecklist,
+    resumoObrigacoesChecklist: resumoObrigacoesChecklist,
+    dataHoraChecklist: dataHoraChecklist,
   };
 }

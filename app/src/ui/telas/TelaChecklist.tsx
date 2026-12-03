@@ -14,7 +14,7 @@ import { ETAPAS } from '../../dominio/linha';
 import type { Checklist, LinhaProducao, RespostaChecklist } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
 import { listarTodos } from '../../dados/repositorio';
-import { concluirChecklist, reabrirChecklist, salvarChecklist, type RespostaChecklistServidor } from '../acoes/checklist';
+import { baixarRelatorioChecklist, concluirChecklist, reabrirChecklist, salvarChecklist, type RespostaChecklistServidor } from '../acoes/checklist';
 import { useEstado } from '../estado';
 import { IconeTarefas } from '../icones';
 import { irPara } from '../rotas';
@@ -364,6 +364,17 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
     if (ok) setGravacao({ estado: 'nada' });
   }
 
+  const [baixando, setBaixando] = useState(false);
+  /** Relatório (PDF) da lista concluída: o servidor monta a partir da cópia congelada. */
+  async function baixarPdf() {
+    setBaixando(true);
+    try {
+      await executar(() => baixarRelatorioChecklist(id), () => ({ texto: 'PDF baixado.' }));
+    } finally {
+      setBaixando(false);
+    }
+  }
+
   async function reabrir() {
     if (!registro) return;
     await executar(() => reabrirChecklist(registro), (r: RespostaChecklistServidor) => ({
@@ -605,6 +616,11 @@ function FormChecklist({ id, inicial, aoVoltar }: { id: string; inicial: DadosCh
         {editavel && (
           <button class="botao primario" disabled={ocupado || !!falta} title={falta || 'Concluir a lista'} onClick={() => void concluir()}>
             Concluir
+          </button>
+        )}
+        {concluida && (
+          <button class="botao primario" disabled={ocupado} onClick={() => void baixarPdf()}>
+            {baixando ? 'Gerando o PDF…' : 'Baixar PDF'}
           </button>
         )}
         {concluida && papel && (

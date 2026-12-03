@@ -270,3 +270,38 @@ describe('ligação com a Linha de produção', () => {
     expect(l().etapa).toBe(3);
   });
 });
+
+describe('relatório (PDF) da lista concluída', () => {
+  it('sai da cópia congelada, com as seções da SAD e da DCCA, o resumo das obrigações e quem mais preencheu', () => {
+    const { banco, pedir, tudoSim } = ambiente('Aquisição');
+    const relatorio = () => checklist.relatorioDoChecklist({ banco }, { contratacao: 'c1' });
+    expect(relatorio().ok).toBe(false); // ainda não existe
+    const respostas = tudoSim('Pregão Eletrônico SRP');
+    pedir(BETO, 'salvar', { tipo: 'Pregão Eletrônico SRP', contrato: 'sim', respostas });
+    expect(relatorio().erro).toMatch(/concluída/); // em preenchimento: sem PDF
+    expect(pedir(ANA, 'concluir', { tipo: 'Pregão Eletrônico SRP', contrato: 'sim', respostas, observacoes: 'Dados <pessoais>' }).ok).toBe(true);
+
+    const r = relatorio();
+    expect(r.ok).toBe(true);
+    expect(r.nome).toBe('CheckList PGC 12-2026.pdf');
+    const html: string = r.html;
+    expect(html).toContain('Coordenação de Compras e Aquisições – CCA');
+    // Ordem das seções; a Ata fica na parte da SAD
+    const pos = ['1. Identificação', '2. Para a SAD', 'ATA DE REGISTRO DE PREÇOS', '3. Para a DCCA', '4. Verificações do planejamento', '5. Observações'].map((t) => html.indexOf(t));
+    expect(pos).not.toContain(-1);
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+    expect(html).toContain('modelo de Compras (AGU, dezembro/2025)');
+    expect(html).toContain('manter 9.24 a 9.26 e 9.28 · excluir 9.14 a 9.23 e 9.27');
+    expect(html).toContain('8.1.8.1');
+    expect(html).toContain('Prazo de vigência: 30 dias'); // sem o exemplo do rótulo
+    expect(html).toContain('Sim · modelo Compras (AGU, dezembro/2025)');
+    expect(html).toContain('Dados &lt;pessoais&gt;'); // texto escapado
+    expect(html).toContain('03/12/2026 09:00'); // horário de Fortaleza
+    expect(html).toContain('Também preencheram: Beto (suplente)');
+    // Sem contrato: sem a parte da DCCA
+    pedir(ANA, 'reabrir');
+    pedir(ANA, 'concluir', { tipo: 'Pregão Eletrônico', contrato: 'nao', respostas: tudoSim('Pregão Eletrônico', 'nao') });
+    expect(relatorio().html).not.toContain('Para a DCCA');
+    expect(relatorio().html).toContain('3. Verificações do planejamento');
+  });
+});

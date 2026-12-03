@@ -4,7 +4,7 @@
 import type { Checklist, LinhaProducao, Registro } from '../../dominio/tipos';
 import type { DadosChecklist } from '../../dominio/checklist';
 import { substituirLocais } from '../../dados/repositorio';
-import { lerVerComo } from '../../sync/motor';
+import { chamarComSessao, lerVerComo } from '../../sync/motor';
 import { bloquearVerComo, pedirAoServidor } from './servidor';
 
 export interface RespostaChecklistServidor {
@@ -57,4 +57,27 @@ export function concluirChecklist(id: string, ano: number, antes: Checklist | un
 export function reabrirChecklist(c: Checklist) {
   if (lerVerComo()) return pedir('reabrir', c.id);
   return naHora(c, { ...c, situacao: 'preenchimento', concluido_por: '', papel_conclusao: '', concluido_em: '' }, () => pedir('reabrir', c.id));
+}
+
+/**
+ * Baixar o relatório (PDF) da lista concluída: o servidor monta a partir da cópia congelada e devolve o arquivo.
+ * Só lê (nada é gravado), por isso vale também no modo "Ver como…". O servidor de teste devolve HTML em vez de PDF.
+ */
+export async function baixarRelatorioChecklist(id: string): Promise<void> {
+  const r = await chamarComSessao<{ nome: string; pdf?: string; html?: string }>('checklist_pdf', { contratacao: id });
+  let arquivo: Blob;
+  if (r.pdf) {
+    const bytes = Uint8Array.from(atob(r.pdf), (ch) => ch.charCodeAt(0));
+    arquivo = new Blob([bytes], { type: 'application/pdf' });
+  } else {
+    arquivo = new Blob([r.html ?? ''], { type: 'text/html' });
+  }
+  const url = URL.createObjectURL(arquivo);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = r.nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

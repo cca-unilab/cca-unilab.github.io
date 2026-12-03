@@ -299,6 +299,11 @@ function atender(req) {
     c.marcarLista = (contratacao, ligar) => linha.marcarListaPeloChecklist(c, contratacao, ligar);
     return checklist.executarChecklist(c, req);
   }
+  if (req.acao === 'checklist_pdf') {
+    // Aqui não há conversor de PDF (o Apps Script converte): devolve o HTML do relatório para conferir na tela
+    const r = checklist.relatorioDoChecklist({ banco: nucleo.bancoDeTabelas(tabelas, ctx.agora) }, req);
+    return r.ok ? { ok: true, nome: r.nome.replace(/\.pdf$/, '.html'), html: r.html } : r;
+  }
   const ajustar = (e, r, existente) => (e === 'fichas' ? linha.ajustarStatusDaFicha(nucleo.bancoDeTabelas(tabelas, '').listar('linhas'), r, existente) : r);
   const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar, ajustar));
   delete r.log;
