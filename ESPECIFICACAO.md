@@ -437,8 +437,16 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
     quantitativo): prorrogação da vigência da ata (Lei nº 14.133/2021, art. 84) · renovação dos quantitativos na prorrogação.
   - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão
     das exigências de processos anteriores.
-- **Sem PDF por enquanto**: o formato do relatório será revisto, com os **blocos dirigidos à SAD e à DCCA**. Ao concluir, o
-  sistema já guarda a **cópia congelada** do documento (quem concluiu, papel, respostas e prazos), de onde o PDF sairá.
+- **Relatório (PDF) — formato aprovado pelo usuário em 04/12/2026, aguardando a avaliação da SAD e da DCCA antes de
+  programar**: **um único PDF**, gerado a partir da **cópia congelada** (quem concluiu, papel, respostas e prazos).
+  Cabeçalho: Unilab · Proadi · Coordenação de Compras e Aquisições – CCA · DAPC; título "Lista de Verificação do
+  Planejamento da Contratação" e versão do catálogo. Seções: **1. Identificação** (processo, objeto, categoria e PGC,
+  tipo, contrato e modelo da AGU, unidade, integrantes) · **2. Para a SAD** (itens SAD; ME/EPP mostra o inciso e os
+  itens; a **Ata de registro de preços fica nesta seção**) · **3. Para a DCCA** (modelo da AGU no título; **linha-resumo**
+  "manter … · excluir …" das obrigações; tabela "item da minuta | assunto | resposta"; tabela das obrigações) ·
+  **4. Verificações do planejamento** (equipe, ETP, Fundação, TR) · **5. Observações** · declaração (concluído por,
+  atuação, data e hora; "também preencheram") · rodapé "Gerado pelo Sistema CCA". Justificativas aparecem sob a
+  resposta. Modelo enviado às unidades: `SISTEMA PCA/modelo_relatorio_checklist_unidades.html`.
 - **Ainda a discutir**: as demais verificações (respostas curtas, minuta de contrato, procedimentos finais, TIC…).
 
 **Como funciona:**
