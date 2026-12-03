@@ -852,7 +852,7 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
 - Aba **Equipes** (só o servidor grava; ação "linha", operações `equipe_incluir` e `equipe_retirar`, em
   `backend/linha_nucleo.js`). Tela: `app/src/ui/paineis/BlocoEquipe.tsx`. Testes: `app/src/sync/equipe.test.ts`.
 
-#### Agenda da equipe (F11) — decidida em 03/12/2026
+#### Agenda da equipe (F11) — decidida, construída e aprovada pelo usuário em 03/12/2026
 - Tela **Agenda** no grupo **CCA · Coordenação**: férias, recessos, ausências e aniversários da **equipe** (pessoas ativas com
   pelo menos uma área da CCA: CCA, DAPC, DILIC, SAD, DCCA). Exceção à regra "todos veem tudo":
   | Quem | Vê | Registra e edita |

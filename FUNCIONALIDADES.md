@@ -22,7 +22,7 @@ Situações possíveis:
 | F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
 | F09 | Botões sem espera em todo o sistema (observações, Concluir etapa, Prazos, Cadastros…) | Implementada em 03/12/2026 |
 | F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | A definir |
-| F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Implementada em 03/12/2026 (aguarda aprovação) |
+| F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Implementada em 03/12/2026 (aprovada pelo usuário) |
 
 ---
 
@@ -405,7 +405,7 @@ _Pedida em 03/12/2026. Começa depois que o usuário concluir a tela CheckList._
   | Servidor | Não abre a Agenda; no Início, o cartão "Minhas férias e ausências" | Só os próprios registros |
   - Equipe = pessoas **ativas** com pelo menos uma área da CCA. Aniversário mostra só **dia e mês**.
   - Faixa no Início para quem coordena quando há aniversariante ou ausente hoje, com o atalho "Abrir a agenda".
-- **Status:** **Implementada e publicada em 03/12/2026** (servidor @35), aguardando a aprovação do usuário. Regras completas:
+- **Status:** **Implementada e publicada em 03/12/2026** (servidor @35); **aprovada pelo usuário em 03/12/2026**. Regras completas:
   ESPECIFICACAO.md, seção 6, "Agenda da equipe".
 - **O que foi feito:**
   - Servidor: `backend/agenda_nucleo.js` (`executarAgenda`, `pessoasDaAgenda`, `conferirAusencia`), `backend/agenda.js`
