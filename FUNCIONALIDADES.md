@@ -394,7 +394,7 @@ _Pedida em 03/12/2026. Começa depois que o usuário concluir a tela CheckList._
   3. A **data de nascimento** fica no **cadastro da pessoa** (tela Usuários).
   4. **Recesso é individual**, como as férias (um grupo tira num período, outro grupo em outro).
   5. Por enquanto, basta **"Ausência" com uma observação** (sem tipos).
-  6. O calendário de referência é o do app **Agenda** (`D:-PESSOAL\AGENDA`: `app/src/ui/telas/TelaCalendario.tsx`,
+  6. O calendário de referência é o do app **Agenda** (`D:\03-PESSOAL\AGENDA`: `app/src/ui/telas/TelaCalendario.tsx`,
      `app/src/ui/calendario/` com as visões Dia, Semana e Mês, e `app/src/estilos/calendario.css`). Também é Preact: dá para
      aproveitar.
 - **Ainda em aberto:**
