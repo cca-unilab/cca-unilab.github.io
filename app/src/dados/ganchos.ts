@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { aoMudarDados, lerConfig, listarTodos, type MapaEntidades } from './repositorio';
 import type { Config, Entidade } from '../dominio/tipos';
 import { CONFIG_PADRAO } from '../dominio/tipos';
+import { anoEmUso } from '../dominio/virada';
 
 /** Executa a consulta e repete sempre que qualquer dado local mudar. */
 export function useConsulta<T>(consulta: () => Promise<T>, inicial: T, deps: unknown[] = []): T {
@@ -22,6 +23,11 @@ export function useConsulta<T>(consulta: () => Promise<T>, inicial: T, deps: unk
 
 export function useEntidade<E extends Entidade>(entidade: E): MapaEntidades[E][] {
   return useConsulta(() => listarTodos(entidade), [] as MapaEntidades[E][], [entidade]);
+}
+
+/** Ano em que as telas abrem (o da última virada do ano; dominio/virada.ts). */
+export function useAnoEmUso(): number {
+  return anoEmUso(useEntidade('viradas'));
 }
 
 export function useConfig(): Config {

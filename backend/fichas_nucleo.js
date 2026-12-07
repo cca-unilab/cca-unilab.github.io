@@ -70,6 +70,8 @@ function numeroDoPgc(pgc) {
 /** Mesma regra de secaoDe (app/src/dominio/fichas.ts): seção da tela da Coordenação. */
 function secaoDaFicha(f) {
   const n = Number((String(f.status).match(/^(\d)/) || [0, 0])[1]);
+  if (n === 7) return 'nao_continuadas'; // virada do ano (virada_nucleo.js)
+  if (n === 8) return 'levadas';
   if (n === 4) return 'concluidas';
   if (n === 6) return 'canceladas';
   if (n === 5) return 'suspensas';
@@ -213,6 +215,7 @@ function opcoesDoPca(apoio, agora) {
 if (typeof module !== 'undefined') {
   module.exports = {
     prioridadeDaPortaria811: prioridadeDaPortaria811,
+    secaoDaFicha: secaoDaFicha,
     numeroBR: numeroBR,
     indexarFichasPca: indexarFichasPca,
     fichasDoPca: fichasDoPca,

@@ -7,7 +7,7 @@ import { hojeISO } from '../../dominio/datas';
 import { demandasDoAno } from '../../dominio/fichas';
 import { ETAPAS, prazoMaisUrgente, rotuloAreas } from '../../dominio/linha';
 import { datasDaLista, rotuloPrazo } from '../../dominio/prazos';
-import { useAgora, useEntidade } from '../../dados/ganchos';
+import { useAgora, useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { IconePrancheta } from '../icones';
 import { useUsuario } from '../sessao';
@@ -18,6 +18,7 @@ export function TelaAcompanhamento() {
   const usuario = useUsuario();
   const nome = usuario?.nome ?? '';
   const contratacoes = useEntidade('contratacoes');
+  const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
   const linhas = useEntidade('linhas');
   const historico = useEntidade('linha_historico');
@@ -33,7 +34,7 @@ export function TelaAcompanhamento() {
   const [abertas, setAbertas] = useState<Partial<Record<SecaoAcomp, boolean>>>({});
 
   const anos = anosDisponiveis(contratacoes);
-  const ano = anoEscolhido ?? anoPadrao(contratacoes);
+  const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
   const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
   const secoes = useMemo(() => montarAcompanhamento(demandas, linhas, historico, hoje), [demandas, linhas, historico, hoje]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);

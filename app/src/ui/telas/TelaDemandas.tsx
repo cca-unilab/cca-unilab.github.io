@@ -4,7 +4,8 @@ import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contratacoes';
 import { classificar, demandasDoAno, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, secaoDe, separarEmSecoes, type Demanda, type Secao } from '../../dominio/fichas';
 import type { Prioridade } from '../../dominio/tipos';
-import { useEntidade } from '../../dados/ganchos';
+import { congelada, rotuloVirada } from '../../dominio/virada';
+import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { salvarFichas } from '../acoes/fichas';
 import { IconeTarefas } from '../icones';
@@ -17,7 +18,9 @@ export function TelaDemandas() {
   /** Só a Coordenação (e o administrador) muda prioridade e ordem; os demais só visualizam. */
   const editavel = editaTudo(useUsuario());
   const contratacoes = useEntidade('contratacoes');
+  const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
+  const viradas = useEntidade('viradas');
   const [anoEscolhido, setAno] = useState<number | null>(null);
   const [busca, setBusca] = useState('');
   const [integrante, setIntegrante] = useState('');
@@ -25,7 +28,7 @@ export function TelaDemandas() {
   const [abertas, setAbertas] = useState<Partial<Record<Secao, boolean>>>({});
 
   const anos = anosDisponiveis(contratacoes);
-  const ano = anoEscolhido ?? anoPadrao(contratacoes);
+  const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
   const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
   const integrantes = [...new Set(demandas.flatMap((d) => [d.ficha.integrante_titular, d.ficha.integrante_suplente]).filter(Boolean))].sort();
 
@@ -128,6 +131,8 @@ export function TelaDemandas() {
               </div>
               {SECOES.map((s) => {
                 const lista = secoes[s.id];
+                // As da virada do ano só aparecem depois dela
+                if (!lista.length && (s.id === 'nao_continuadas' || s.id === 'levadas')) return null;
                 const aberta = estaAberta(s);
                 return (
                   <section key={s.id} class={`secao-demandas s-${s.id}`} data-aberta={aberta} data-vazia={lista.length === 0}>
@@ -152,7 +157,8 @@ export function TelaDemandas() {
                           aoAbrir={() => abrirPainel({ tipo: 'demanda', id: d.ficha.id })}
                           aoClassificar={(p) => aoClassificar(d, p)}
                           aoMudarOrdem={(v, campo) => aoMudarOrdem(d, v, campo)}
-                          editavel={editavel}
+                          editavel={editavel && !congelada(d.ficha)}
+                          virada={rotuloVirada(d.ficha, viradas)}
                         />
                       ))}
                   </section>
@@ -173,9 +179,11 @@ interface PropsLinha {
   aoClassificar: (p: Prioridade) => void;
   aoMudarOrdem: (valor: string, campo: HTMLInputElement) => void;
   editavel: boolean;
+  /** "Levada para 57/2027" ou "Não continuada em 2027" (virada do ano); '' nas demais. */
+  virada: string;
 }
 
-function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem, editavel }: PropsLinha) {
+function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem, editavel, virada }: PropsLinha) {
   const { contratacao: c, ficha: f } = d;
   const parar = (e: Event) => e.stopPropagation();
   return (
@@ -206,7 +214,7 @@ function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem, editavel
         <strong>{c.objeto}</strong>
         <small>
           {f.ud || 'UD não informada'}
-          {!f.status.startsWith('0') && <SeloStatusPca status={f.status} />}
+          {virada ? <span class="selo s-virada">{virada}</span> : !f.status.startsWith('0') && <SeloStatusPca status={f.status} />}
         </small>
       </span>
       <span onClick={editavel ? parar : undefined}>

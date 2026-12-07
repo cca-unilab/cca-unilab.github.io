@@ -357,15 +357,29 @@ export interface Checklist extends Registro {
   documento: unknown;
 }
 
+/** Virada do ano (07/12/2026, backend/virada_nucleo.js). tipo "demanda": id = código da demanda do ano em uso; tipo "ano": id =
+ * "ano|AAAA" (virada feita para AAAA). Só o servidor grava (ação "virada"). */
+export interface Virada extends Registro {
+  tipo: 'demanda' | 'ano';
+  ano: number;
+  /** Código da demanda do ano seguinte que continua esta ('' em "não continuar"). */
+  destino: string;
+  decisao: '' | 'levar' | 'nao_continuar';
+  usuario: string;
+  /** Quando a virada foi feita ('' = só anotada). */
+  feita_em: string;
+  detalhe: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes', 'checklists'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes', 'checklists', 'viradas'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */
 export const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const satisfies readonly Entidade[];
 
 /** "Recomeçar dados de trabalho" (modo de teste): o que se apaga. Usuários, cadastros, feriados, SEI e PNCP ficam. */
-export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes', 'checklists'] as const satisfies readonly Entidade[];
+export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes', 'checklists', 'viradas'] as const satisfies readonly Entidade[];
 
 /* ---------------- Infraestrutura ---------------- */
 

@@ -36,9 +36,9 @@ describe('plano de contratações', () => {
   });
 
   it('ano padrão = ano atual quando existe', () => {
-    expect(anoPadrao(lista, new Date(2026, 10, 26))).toBe(2026);
-    expect(anoPadrao(lista, new Date(2030, 0, 1))).toBe(2027);
-    expect(anoPadrao([], new Date())).toBeNull();
+    expect(anoPadrao(lista, null, new Date(2026, 10, 26))).toBe(2026);
+    expect(anoPadrao(lista, null, new Date(2030, 0, 1))).toBe(2027);
+    expect(anoPadrao([], null, new Date())).toBeNull();
   });
 
   it('filtros: ano, situação, categoria, status do PCA e busca sem acento', () => {

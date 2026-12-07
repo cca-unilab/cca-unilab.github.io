@@ -12,6 +12,9 @@ import { BlocoSei } from './BlocoSei';
 import { BlocoEquipe } from './BlocoEquipe';
 import { editaTudo, podeEditar } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
+import { congelada, rotuloVirada } from '../../dominio/virada';
+
+const numeroStatusTexto = (s: string) => Number(s.match(/^(\d)/)?.[1] ?? 0);
 
 /** Modalidades do sistema atual, usadas se a lista do PCA ainda não chegou (MODALIDADES_PADRAO). */
 export const MODALIDADES_PADRAO = ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)'];
@@ -50,6 +53,7 @@ export function PainelDemanda({ id }: { id: string }) {
   const contratacoes = useEntidade('contratacoes');
   const fichas = useEntidade('fichas');
   const opcoes = useEntidade('opcoes');
+  const viradas = useEntidade('viradas');
   const naLinha = useEntidade('linhas').find((l) => l.contratacao === id && l.linha === 1);
   const contratacao = contratacoes.find((c) => c.id === id);
   const salva = fichas.find((f) => f.id === id);
@@ -77,6 +81,9 @@ export function PainelDemanda({ id }: { id: string }) {
 
   if (!contratacao || !form || !original) return <p class="dica">Demanda não encontrada.</p>;
   const mudar = (parcial: Partial<Ficha>) => setForm({ ...form, ...parcial });
+  // Encerrada na virada do ano (Status 7 ou 8): só consulta
+  const fechada = congelada(original);
+  const salvaAlgo = editaAlgo && !fechada;
 
   async function salvar(e: Event) {
     e.preventDefault();
@@ -100,8 +107,13 @@ export function PainelDemanda({ id }: { id: string }) {
 
   return (
     <>
+      {fechada && (
+        <p class="alerta">
+          {rotuloVirada(original, viradas)} na virada do ano. Esta demanda é só para consulta{numeroStatusTexto(original.status) === 8 ? '; o trabalho continua no número novo' : ''}.
+        </p>
+      )}
       <form class="formulario" onSubmit={salvar}>
-        <fieldset disabled={!coord}>
+        <fieldset disabled={!coord || fechada}>
           <legend>Coordenação{!coord && <small> (somente leitura)</small>}</legend>
           <div class="grade-campos">
             <label class="rotulo">
@@ -124,7 +136,7 @@ export function PainelDemanda({ id }: { id: string }) {
             <label class="rotulo inteira">
               Status
               <select class="campo" value={form.status} onChange={(e) => mudar({ status: e.currentTarget.value })}>
-                {statusEscolhiveis(naLinha, original.status, STATUS_PCA).map((s) => (
+                {(fechada ? [original.status] : statusEscolhiveis(naLinha, original.status, STATUS_PCA)).map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
@@ -181,7 +193,7 @@ export function PainelDemanda({ id }: { id: string }) {
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset disabled={fechada}>
           <legend>DFD e valores</legend>
           <div class="grade-campos">
             <label class="rotulo">
@@ -203,9 +215,9 @@ export function PainelDemanda({ id }: { id: string }) {
         {erro && <p class="erros">{erro}</p>}
         <div class="acoes-form">
           <button type="button" class="botao" onClick={fecharPainel}>
-            {editaAlgo ? 'Cancelar' : 'Fechar'}
+            {salvaAlgo ? 'Cancelar' : 'Fechar'}
           </button>
-          {editaAlgo && (
+          {salvaAlgo && (
             <button type="submit" class="botao primario">
               Salvar
             </button>

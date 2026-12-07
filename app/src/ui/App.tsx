@@ -27,6 +27,7 @@ import { TelaFuncoes } from './telas/TelaFuncoes';
 import { TelaAuditoria } from './telas/TelaAuditoria';
 import { TelaVerComo } from './telas/TelaVerComo';
 import { TelaPlanilha } from './telas/TelaPlanilha';
+import { TelaVirada } from './telas/TelaVirada';
 import { FaixasTopo } from './layout/FaixasTopo';
 import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
 import { PainelUsuario } from './paineis/PainelUsuario';
@@ -51,6 +52,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   linha: TelaLinha,
   atencao: TelaAtencao,
   cadastros: TelaCadastros,
+  virada: TelaVirada,
   agenda: TelaAgenda,
   'dapc-acompanhamento': TelaAcompanhamento,
   'dapc-checklist': TelaChecklist,

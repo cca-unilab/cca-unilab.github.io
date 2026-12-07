@@ -55,9 +55,13 @@ export function anosDisponiveis(lista: Contratacao[]): number[] {
   return [...new Set(lista.map((c) => c.ano))].sort((a, b) => b - a);
 }
 
-/** Ano padrão da tela: o atual, se houver contratações nele; senão o mais recente. */
-export function anoPadrao(lista: Contratacao[], hoje = new Date()): number | null {
+/**
+ * Ano padrão da tela: o ano em uso (o da última virada do ano; dominio/virada.ts), se houver contratações nele; sem ele, o
+ * atual; senão o mais recente.
+ */
+export function anoPadrao(lista: Contratacao[], anoUso: number | null = null, hoje = new Date()): number | null {
   const anos = anosDisponiveis(lista);
+  if (anoUso !== null && anos.includes(anoUso)) return anoUso;
   return anos.includes(hoje.getFullYear()) ? hoje.getFullYear() : (anos[0] ?? null);
 }
 

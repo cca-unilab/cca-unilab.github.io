@@ -5,6 +5,7 @@ import type { Area, Usuario } from './acesso';
 import { editaTudo } from './acesso';
 import type { Cadastro, Caminho, Contratacao, Ficha, HistoricoLinha, LinhaProducao, MarcacaoItem, NumeroEtapa, Prazo } from './tipos';
 import { demandasDoAno, type Demanda } from './fichas';
+import { congelada } from './virada';
 import { anosDisponiveis, dataBR, numeroPgc } from './contratacoes';
 import { contarDiasUteis, situacaoDoPrazo, type SituacaoPrazo } from './prazos';
 
@@ -294,18 +295,21 @@ export interface Quadro {
   sem_processo: Demanda[];
   suspensas: (Demanda & { linha?: LinhaProducao })[];
   concluidas: (Demanda & { linha?: LinhaProducao })[];
+  /** Encerradas na virada do ano (Status 7 ou 8): só consulta, fora das colunas. */
+  encerradas: (Demanda & { linha?: LinhaProducao })[];
   divergentes: Cartao[];
 }
 
 /** Canceladas não aparecem; com Status 1 a 4, quem manda na coluna é a etapa. */
 export function montarQuadro(demandas: Demanda[], linhas: LinhaProducao[]): Quadro {
-  const q: Quadro = { sem_etapa: [], colunas: Object.fromEntries(COLUNAS.map((e) => [e, []])), sem_processo: [], suspensas: [], concluidas: [], divergentes: [] };
+  const q: Quadro = { sem_etapa: [], colunas: Object.fromEntries(COLUNAS.map((e) => [e, []])), sem_processo: [], suspensas: [], concluidas: [], encerradas: [], divergentes: [] };
   const porDemanda = new Map<string, LinhaProducao[]>();
   for (const l of linhas) porDemanda.set(l.contratacao, [...(porDemanda.get(l.contratacao) ?? []), l]);
   for (const d of demandas) {
     const n = numeroStatus(d.ficha);
     const suas = (porDemanda.get(d.contratacao.id) ?? []).sort((a, b) => a.linha - b.linha);
     if (n === 6) continue;
+    else if (n === 7 || n === 8) q.encerradas.push({ ...d, linha: suas[0] });
     else if (n === 0) q.sem_processo.push(d);
     else if (n === 5) q.suspensas.push({ ...d, linha: suas[0] });
     else if (!suas.length) (n === 4 ? q.concluidas : q.sem_etapa).push(d);
@@ -320,7 +324,7 @@ export function montarQuadro(demandas: Demanda[], linhas: LinhaProducao[]): Quad
   }
   const porNumero = (a: Demanda, b: Demanda) => a.contratacao.ano - b.contratacao.ano || numeroPgc(a.contratacao.pgc) - numeroPgc(b.contratacao.pgc);
   for (const e of COLUNAS) q.colunas[e].sort((a, b) => a.linha.desde.localeCompare(b.linha.desde) || porNumero(a.demanda, b.demanda));
-  for (const l of [q.sem_etapa, q.sem_processo, q.suspensas, q.concluidas]) l.sort(porNumero);
+  for (const l of [q.sem_etapa, q.sem_processo, q.suspensas, q.concluidas, q.encerradas]) l.sort(porNumero);
   return q;
 }
 
@@ -345,7 +349,7 @@ export function minhaMesa(contratacoes: Contratacao[], fichas: Ficha[], linhas: 
   const areasDaEtapa = (l: LinhaProducao, etapa: number) => itensDaEtapa(l.caminho, etapa).flatMap((i) => i.areas);
   const r: MinhaMesa = { comigo: [], aguardando: [], a_caminho: [], sem_etapa: 0 };
   for (const ano of anosDisponiveis(contratacoes)) {
-    const q = montarQuadro(demandasDoAno(contratacoes, fichas, ano), linhas);
+    const q = montarQuadro(demandasDoAno(contratacoes, fichas, ano).filter((d) => !congelada(d.ficha)), linhas);
     if (editaTudo(u)) r.sem_etapa += q.sem_etapa.length;
     for (const e of COLUNAS) {
       for (const c of q.colunas[e]) {

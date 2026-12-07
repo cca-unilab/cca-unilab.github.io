@@ -12,7 +12,7 @@ import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contrataco
 import { demandasDoAno, type Demanda } from '../../dominio/fichas';
 import { ETAPAS } from '../../dominio/linha';
 import type { Checklist, LinhaProducao, RespostaChecklist } from '../../dominio/tipos';
-import { useEntidade } from '../../dados/ganchos';
+import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { listarTodos } from '../../dados/repositorio';
 import { baixarRelatorioChecklist, concluirChecklist, reabrirChecklist, salvarChecklist, type RespostaChecklistServidor } from '../acoes/checklist';
 import { useEstado } from '../estado';
@@ -82,6 +82,7 @@ function ListaChecklist({ aoAbrir }: { aoAbrir: (id: string) => void }) {
   const usuario = useUsuario();
   const nome = usuario?.nome ?? '';
   const contratacoes = useEntidade('contratacoes');
+  const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
   const linhas = useEntidade('linhas');
   const checklists = useEntidade('checklists');
@@ -92,7 +93,7 @@ function ListaChecklist({ aoAbrir }: { aoAbrir: (id: string) => void }) {
   const [abertas, setAbertas] = useState<Partial<Record<Secao, boolean>>>({});
 
   const anos = anosDisponiveis(contratacoes);
-  const ano = anoEscolhido ?? anoPadrao(contratacoes);
+  const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
   const porId = useMemo(() => new Map(checklists.map((c) => [c.id, c])), [checklists]);
   const linhaDe = useMemo(() => new Map(linhas.filter((l) => l.linha === 1).map((l) => [l.contratacao, l])), [linhas]);
   const sinteseDe = useMemo(() => new Map(dapc.map((d) => [d.id, d.sintese])), [dapc]);

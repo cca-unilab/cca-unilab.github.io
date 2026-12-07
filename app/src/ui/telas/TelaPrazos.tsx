@@ -4,7 +4,7 @@ import { anoPadrao, anosDisponiveis, dataBR, normalizar } from '../../dominio/co
 import { demandasDoAno, type Demanda } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
 import { acimaDoLimite, ATOS, datasDaLista, definicao, descreverSituacao, LIMITE_PROCESSOS, montarListaPrazos, rotuloPrazo, type LinhaPrazo, type SituacaoPrazo } from '../../dominio/prazos';
-import { useAgora, useEntidade } from '../../dados/ganchos';
+import { useAgora, useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { IconeAlerta, IconeCalendario, IconeRelogio } from '../icones';
 
@@ -30,6 +30,7 @@ export function SeloPrazo({ s }: { s: SituacaoPrazo }) {
 export function TelaPrazos() {
   const { abrirPainel, painel } = useEstado();
   const contratacoes = useEntidade('contratacoes');
+  const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
   const prazos = useEntidade('prazos');
   const acoes = useEntidade('prazos_acoes');
@@ -42,7 +43,7 @@ export function TelaPrazos() {
   const [abertas, setAbertas] = useState<Partial<Record<Secao, boolean>>>({});
 
   const anos = anosDisponiveis(contratacoes);
-  const ano = anoEscolhido ?? anoPadrao(contratacoes);
+  const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
   const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
   const secoes = useMemo(() => montarListaPrazos(demandas, prazos, hoje, lista), [demandas, prazos, hoje, lista]);

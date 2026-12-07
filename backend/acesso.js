@@ -112,6 +112,27 @@ function registroVazio(entidade, novo) {
   return null;
 }
 
+/**
+ * Gravações do app (fichas e link do SEI): as regras de sempre (validarRegistro, sei.js) e, depois da virada do ano, a demanda
+ * encerrada (Status 7 ou 8) fica só para consulta. Ninguém escolhe 7 ou 8 à mão: só a virada grava esses Status.
+ */
+function validarComVirada(tabelas) {
+  let fichas = null;
+  return function (entidade, registro) {
+    const problema = validarRegistro(entidade, registro);
+    if (problema) return problema;
+    if (entidade !== 'fichas' && entidade !== 'sei') return '';
+    if (!fichas) {
+      fichas = {};
+      bancoDeTabelas(tabelas, '').listar('fichas').forEach(function (f) { fichas[f.id] = f; });
+    }
+    const gravada = fichas[registro.id];
+    if (gravada && fichaCongelada(gravada)) return 'A demanda foi encerrada na virada do ano: é só para consulta.';
+    if (entidade === 'fichas' && fichaCongelada(registro)) return 'Este Status só é dado pela virada do ano.';
+    return '';
+  };
+}
+
 /** As listas de integrantes e de pessoas (F10) acompanham o cadastro de pessoas (acesso_nucleo.js). */
 function atualizarIntegrantes(tabelas, ctx) {
   const banco = bancoDeTabelas(tabelas, ctx.agora);
@@ -169,6 +190,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'agenda') return atenderAgenda(planilha, ctx, u, req);
   // Administração → Planilha e backups (backup.js): listar, fazer cópia agora e restaurar
   if (req.acao === 'backups') return atenderBackups(planilha, ctx, u, req);
+  // CCA · Coordenação → Virada do ano (virada.js): situação, anotar, simular e virar
+  if (req.acao === 'virada') return atenderVirada(planilha, ctx, u, req);
 
   const gravados = [];
   const tabelas = tabelasDaPlanilha(planilha, gravados);
@@ -178,6 +201,11 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     if (r && r.ok) r.alterados = registrosGravados(gravados);
     return r;
   };
+  // Demanda encerrada na virada do ano (Status 7 ou 8): só consulta (virada_nucleo.js)
+  if (['testar_sei', 'conferir_sei', 'prazo', 'linha', 'checklist'].indexOf(req.acao) !== -1) {
+    const congelada = problemaCongelada(bancoDeTabelas(tabelas, ctx.agora), req);
+    if (congelada) return { ok: false, erro: congelada };
+  }
   if (req.acao === 'testar_sei') return comAlterados(testarLinkSei(tabelas, u, req.id, ctx.agora));
   if (req.acao === 'conferir_sei') return comAlterados(conferirSei(tabelas, ctx, u, req.id));
   if (req.acao === 'prazo') return comAlterados(atenderPrazo(tabelas, ctx, u, req));
@@ -185,7 +213,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'linha') return comAlterados(atenderLinha(tabelas, ctx, u, req));
   if (req.acao === 'checklist') return comAlterados(atenderChecklist(tabelas, ctx, u, req));
   if (req.acao === 'checklist_pdf') return atenderRelatorioChecklist(tabelas, ctx, u, req);
-  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarRegistro, ajustarRegistro(tabelas)));
+  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarComVirada(tabelas), ajustarRegistro(tabelas)));
   if (resposta.log && resposta.log.length) {
     resposta.log.forEach(function (l) { l.push(u.login); });
     registrarLog(planilha, resposta.log);

@@ -102,6 +102,8 @@
 .selo.s4 { background: color-mix(in srgb, var(--sucesso) 16%, transparent); color: var(--sucesso); }
 .selo.s5 { background: color-mix(in srgb, var(--aviso) 18%, transparent); color: var(--aviso); }
 .selo.s6 { background: var(--perigo-suave); color: var(--perigo); }
+/* Virada do ano: levada para o ano seguinte ou não continuada (só consulta) */
+.selo.s7, .selo.s8, .selo.s-virada { background: color-mix(in srgb, var(--texto-2) 16%, transparent); color: var(--texto-2); }
 .selo.s-vazio { background: transparent; border: 1px dashed var(--borda); }
 
 /* Painel da contratação */

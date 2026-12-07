@@ -18,6 +18,7 @@ const pcaNucleo = require('../../backend/pca_nucleo.js');
 const conexoes = require('../../backend/conexoes_nucleo.js');
 const agenda = require('../../backend/agenda_nucleo.js');
 const backup = require('../../backend/backup_nucleo.js');
+const virada = require('../../backend/virada_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = Number(process.argv[2]) || 8787;
 
@@ -29,7 +30,7 @@ for (const [entidade, tabela] of Object.entries(tabelas)) {
   tabela.atualizar = (i, valores) => (gravados?.push({ entidade, valores }), atualizar(i, valores));
   tabela.anexar = (valores) => (gravados?.push({ entidade, valores }), anexar(valores));
 }
-const COM_ALTERADOS = new Set(['linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
+const COM_ALTERADOS = new Set(['virada', 'linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
 const usuarios = nucleo.tabelaEmMemoria();
 const ausencias = nucleo.tabelaEmMemoria(); // F11: aba Ausencias (só do servidor)
 const sessoes = nucleo.tabelaEmMemoria();
@@ -154,6 +155,16 @@ marcarEx(7, 'etp', 64, 2);
 marcarEx(12, 'tr_final', 33, 6);
 banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-8/2026'), integrante_titular: '' });
 linha.executarLinha(ctxLinha, { op: 'dados_dapc', contratacao: '158565-5/2026', sintese: 'Cadeiras de escritório', valor_pesquisa: 120000 });
+// Virada do ano: o PCA 2027 já publicado (a 3/2027 é a 5/2026 no PCA antigo: mesmo ID)
+banco.gravar('contratacoes', { ...banco.listar('contratacoes').find((c) => c.id === '158565-5/2026'), pca_id: 'uuid-exemplo-5' });
+for (let n = 1; n <= 12; n++) {
+  const id = `158565-${n}/2027`;
+  banco.gravar('contratacoes', {
+    id, pgc: `${n}/2027`, ano: 2027, objeto: n === 3 ? 'Aquisição de cadeiras de escritório (continuação)' : `Demanda do PCA 2027 nº ${n}`, categoria: 'Serviço', valor_estimado: 80000,
+    previsao_inicio: '2027-03-01', qtd_itens: 1, situacao_pncp: 'no_plano', pca_status: '', pca_ud: '', pca_integrante: '', pca_processo: '', pca_modalidade: '',
+    pca_id: n === 3 ? 'uuid-exemplo-5' : '', criado_em: T, atualizado_em: T,
+  });
+}
 let geracaoTrabalho = 1;
 let geracaoDados = 1;
 // Planilha e backups: as cópias ficam só na memória (fotografia das tabelas)
@@ -334,6 +345,37 @@ function atender(req) {
       },
       req,
     );
+  }
+  if (req.acao === 'virada') {
+    const c = { coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() };
+    const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
+    const dados = Object.fromEntries(['contratacoes', ...virada.ENTIDADES_VIRADA].map((e) => [e, b.listar(e)]));
+    if (req.op === 'situacao') return { ok: true, situacao: virada.situacaoVirada(dados) };
+    if (req.op === 'anotar' || req.op === 'nao_continuar_varias') {
+      const r = req.op === 'anotar' ? virada.anotarVirada(dados, c, req) : virada.naoContinuarVarias(dados, c, req.ids);
+      if (!r.ok) return r;
+      (r.registros || [r.registro]).forEach((x) => b.gravar('viradas', x));
+      return { ok: true, situacao: virada.situacaoVirada({ ...dados, viradas: b.listar('viradas') }) };
+    }
+    if (req.op === 'simular') {
+      const plano = virada.planoDaVirada(dados, c, true);
+      return plano.ok ? { ok: true, resumo: plano.resumo } : plano;
+    }
+    if (req.op === 'virar') {
+      const problema = virada.problemaParaVirar(c, req.palavra);
+      if (problema) return { ok: false, erro: problema, codigo: 403 };
+      const plano = virada.planoDaVirada(dados, c);
+      if (!plano.ok) return plano;
+      const nome = virada.nomeAntesDaVirada('Sistema CCA - dados', plano.resumo.destino, new Date().toLocaleString('pt-BR'));
+      copiarTabelas(nome);
+      for (const [e, regs] of Object.entries(plano.gravar)) regs.forEach((x) => b.gravar(e, x));
+      return { ok: true, resumo: plano.resumo, copia: nome };
+    }
+    return { ok: false, erro: 'Operação desconhecida.' };
+  }
+  if (['testar_sei', 'conferir_sei', 'prazo', 'linha', 'checklist'].includes(req.acao)) {
+    const congelada = virada.problemaCongelada(nucleo.bancoDeTabelas(tabelas, ctx.agora), req);
+    if (congelada) return { ok: false, erro: congelada };
   }
   if (req.acao === 'conferir_sei') return conferirSeiFalso(u, req.id, ctx.agora);
   if (req.acao === 'testar_sei') return testarSeiFalso(u, req.id, ctx.agora);

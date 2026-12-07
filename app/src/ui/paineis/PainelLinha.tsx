@@ -22,6 +22,7 @@ import { useAgora, useEntidade } from '../../dados/ganchos';
 import { useEstado, type Aviso } from '../estado';
 import { MODALIDADES_PADRAO } from './PainelDemanda';
 import { useUsuario } from '../sessao';
+import { rotuloVirada } from '../../dominio/virada';
 import {
   acertarStatus, aguardarLimite, concluirEtapa, corrigirDataEtapa, corrigirEtapa, definirModalidade, desfazerConclusao, marcarItem, pularEtapa, registrarNaLinha, trocarCaminho, voltarEtapa,
   type RespostaLinha,
@@ -36,6 +37,7 @@ export function PainelLinha({ id }: { id: string }) {
   const linhas = useEntidade('linhas').filter((l) => l.contratacao === id).sort((a, b) => a.linha - b.linha);
   const sei = useEntidade('sei').find((s) => s.id === id);
   const lida = useEntidade('sei_leituras').find((s) => s.id === id);
+  const viradas = useEntidade('viradas');
   if (!contratacao) return <p class="dica">Demanda não encontrada.</p>;
   // A leitura só vale para o link que está na ficha hoje
   const leitura = lida && sei?.link === lida.link ? lida : undefined;
@@ -50,7 +52,8 @@ export function PainelLinha({ id }: { id: string }) {
       {naDapc && observacoes}
       {n === 5 && <p class="alerta">Demanda suspensa: a etapa fica guardada. A Coordenação a retoma em Demandas, mudando o Status.</p>}
       {n === 6 && <p class="alerta">Demanda cancelada.</p>}
-      {n !== 4 && n !== 6 && <BlocoConferirSei id={id} link={sei?.link ?? ''} leitura={leitura} linha={foraDaLinha ? undefined : linhas[0]} />}
+      {(n === 7 || n === 8) && <p class="alerta">{rotuloVirada(ficha, viradas)} na virada do ano. Esta demanda é só para consulta.</p>}
+      {n !== 4 && n < 6 && <BlocoConferirSei id={id} link={sei?.link ?? ''} leitura={leitura} linha={foraDaLinha ? undefined : linhas[0]} />}
       {foraDaLinha ? (
         n <= 3 ? (
           coord ? (

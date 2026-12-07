@@ -1,6 +1,6 @@
 // Tela inicial: resumo do Plano de Contratações e da última sincronização com o PNCP.
 import { anoPadrao, moeda, resumirPlano, STATUS_PCA, ultimaSincronizacao } from '../../dominio/contratacoes';
-import { useEntidade } from '../../dados/ganchos';
+import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { irPara } from '../rotas';
 import { IconeLista, IconeRepetir, IconeTarefas } from '../icones';
 import { BotaoSincronizarPncp, InfoUltimaSincronizacao } from '../componentes/SincronizacaoPncp';
@@ -13,8 +13,9 @@ const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'n
 
 export function TelaInicio() {
   const todas = useEntidade('contratacoes');
+  const anoUso = useAnoEmUso();
   const ultima = ultimaSincronizacao(useEntidade('sincronizacoes'));
-  const ano = anoPadrao(todas);
+  const ano = anoPadrao(todas, anoUso);
   const doAno = todas.filter((c) => c.ano === ano && c.situacao_pncp === 'no_plano');
   const resumo = resumirPlano(doAno);
   const porStatus = [...STATUS_PCA, ''].map((s) => ({ status: s, quantidade: doAno.filter((c) => c.pca_status === s).length })).filter((p) => p.quantidade);

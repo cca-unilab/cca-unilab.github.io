@@ -13,7 +13,7 @@ export const PRIORIDADES: { valor: Exclude<Prioridade, 0>; rotulo: string }[] = 
 
 export const rotuloPrioridade = (p: Prioridade) => PRIORIDADES.find((x) => x.valor === p)?.rotulo ?? 'Não classificada';
 
-export type Secao = 'nao_classificadas' | 'nao_iniciadas' | 'em_andamento' | 'suspensas' | 'concluidas' | 'canceladas';
+export type Secao = 'nao_classificadas' | 'nao_iniciadas' | 'em_andamento' | 'suspensas' | 'concluidas' | 'canceladas' | 'nao_continuadas' | 'levadas';
 
 /** Seções na ordem da tela; "aberta" = como vem quando tem demandas (vazia vem sempre fechada). */
 export const SECOES: { id: Secao; titulo: string; aberta: boolean }[] = [
@@ -23,6 +23,9 @@ export const SECOES: { id: Secao; titulo: string; aberta: boolean }[] = [
   { id: 'suspensas', titulo: 'Suspensas', aberta: false },
   { id: 'concluidas', titulo: 'Concluídas', aberta: false },
   { id: 'canceladas', titulo: 'Canceladas', aberta: false },
+  // Virada do ano (07/12/2026): encerradas, só consulta
+  { id: 'nao_continuadas', titulo: 'Não continuadas', aberta: false },
+  { id: 'levadas', titulo: 'Levadas para o ano seguinte', aberta: false },
 ];
 
 const numeroStatus = (status: string) => Number(status.match(/^(\d)/)?.[1] ?? 0);
@@ -30,6 +33,8 @@ const numeroStatus = (status: string) => Number(status.match(/^(\d)/)?.[1] ?? 0)
 /** Suspensas/concluídas/canceladas vão pelo status; as demais, sem prioridade, ficam em "Não classificadas". */
 export function secaoDe(f: Ficha): Secao {
   const n = numeroStatus(f.status);
+  if (n === 7) return 'nao_continuadas';
+  if (n === 8) return 'levadas';
   if (n === 4) return 'concluidas';
   if (n === 6) return 'canceladas';
   if (n === 5) return 'suspensas';
@@ -84,7 +89,7 @@ export function demandasDoAno(contratacoes: Contratacao[], fichas: Ficha[], ano:
 const nivel = (p: Prioridade) => p || 6;
 
 /** A seção que tem numeração (todas menos "Não classificadas"). */
-const temOrdem = (s: Secao) => s !== 'nao_classificadas';
+const temOrdem = (s: Secao) => s !== 'nao_classificadas' && s !== 'nao_continuadas' && s !== 'levadas';
 
 /** Demandas de uma seção, na ordem atual (sem número / empate: prioridade e número da contratação). */
 function sequencia(demandas: Demanda[], secao: Secao): Demanda[] {

@@ -194,6 +194,16 @@ const ESQUEMA = {
       ['documento', 'j'], ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // Virada do ano (07/12/2026, virada_nucleo.js): as anotações de cada demanda (id = código; tipo "demanda") e as viradas feitas
+  // (id = "ano|AAAA"; tipo "ano"). decisao: levar | nao_continuar | '' (desfeita). Só o servidor grava, pela ação "virada".
+  viradas: {
+    aba: 'Viradas',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['tipo', 's'], ['ano', 'n'], ['destino', 's'], ['decisao', 's'], ['usuario', 's'], ['feita_em', 's'], ['detalhe', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
 };
 
 const COLUNA_RECEBIDO = '_recebido_em';

@@ -1,0 +1,39 @@
+/* Tela CCA · Coordenação → Virada do ano (ui/telas/TelaVirada.tsx) */
+.virada { display: flex; flex-direction: column; gap: 14px; }
+.virada .cartao h2 { font-size: 19px; margin: 0 0 10px; }
+.passos-virada { margin: 0 0 12px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+.virada .filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.lista-virada { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; container-type: inline-size; }
+.linha-virada {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center;
+  padding: 10px 14px; border-bottom: 1px solid var(--borda);
+}
+.linha-virada:last-child { border-bottom: none; }
+.linha-virada[data-decidida='true'] { background: var(--superficie-2); }
+.linha-virada-demanda {
+  display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: baseline; text-align: left;
+  background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer;
+}
+.linha-virada-demanda .pgc { font-weight: 650; font-variant-numeric: tabular-nums; }
+.linha-virada-demanda .objeto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.linha-virada-demanda .objeto strong { font-weight: 550; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.linha-virada-demanda .objeto small { color: var(--texto-2); font-size: 13.5px; }
+.linha-virada-demanda:hover .objeto strong { color: var(--primaria); }
+.linha-virada-decisao { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.escolha-virada { display: flex; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.escolha-virada .campo { flex: 1; min-width: 0; }
+.decisao-virada { margin: 0; display: flex; flex-direction: column; gap: 2px; flex: 1 1 100%; }
+.decisao-virada small { color: var(--texto-2); font-size: 13.5px; }
+.decisao-virada.levar strong { color: var(--primaria); }
+.decisao-virada.nao { color: var(--texto-2); font-weight: 600; }
+
+.resumo-virada { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.resumo-virada p { margin: 0; }
+.lista-resumo-virada { margin: 0; padding-left: 20px; columns: 2 220px; font-variant-numeric: tabular-nums; }
+.lista-resumo-virada small { color: var(--texto-2); }
+.confirmar-virada { margin-top: 14px; max-width: 640px; }
+
+@container (max-width: 640px) {
+  .linha-virada { grid-template-columns: minmax(0, 1fr); }
+}

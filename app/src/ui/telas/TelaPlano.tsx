@@ -15,7 +15,7 @@ import {
   ultimaSincronizacao,
   type FiltroPlano,
 } from '../../dominio/contratacoes';
-import { useEntidade } from '../../dados/ganchos';
+import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { IconeLista } from '../icones';
 import { BotaoSincronizarPncp, InfoUltimaSincronizacao } from '../componentes/SincronizacaoPncp';
@@ -24,11 +24,12 @@ import { SeloStatusPca } from '../componentes/SeloStatusPca';
 export function TelaPlano() {
   const { abrirPainel, painel } = useEstado();
   const todas = useEntidade('contratacoes');
+  const anoUso = useAnoEmUso();
   const ultima = ultimaSincronizacao(useEntidade('sincronizacoes'));
   const [filtro, setFiltro] = useState<FiltroPlano>(FILTRO_INICIAL);
 
   const anos = anosDisponiveis(todas);
-  const ano = filtro.ano ?? anoPadrao(todas);
+  const ano = filtro.ano ?? anoPadrao(todas, anoUso);
   const f = { ...filtro, ano };
   const lista = useMemo(() => ordenarContratacoes(filtrarContratacoes(todas, f)), [todas, filtro, ano]);
   const resumo = resumirPlano(lista);

@@ -9,24 +9,26 @@ import { datasDaLista, rotuloPrazo } from '../../dominio/prazos';
 import type { Area } from '../../dominio/acesso';
 import { editaTudo } from '../../dominio/acesso';
 import type { LinhaProducao } from '../../dominio/tipos';
-import { useAgora, useEntidade } from '../../dados/ganchos';
+import { useAgora, useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
 import { IconeAlerta, IconeFluxo } from '../icones';
 import { SeloPrazo } from './TelaPrazos';
 
-type Lateral = 'sem_processo' | 'suspensas' | 'concluidas';
+type Lateral = 'sem_processo' | 'suspensas' | 'concluidas' | 'encerradas';
 /** Fora das etapas: numa faixa só, no alto e fechada, para todos saberem que existem (decidido 02/12/2026). */
 const LATERAIS: { id: Lateral; titulo: string }[] = [
   { id: 'sem_processo', titulo: 'Sem processo' },
   { id: 'concluidas', titulo: 'Concluídas' },
   { id: 'suspensas', titulo: 'Suspensas' },
+  { id: 'encerradas', titulo: 'Encerradas na virada do ano' },
 ];
 
 export function TelaLinha() {
   const { abrirPainel, painel } = useEstado();
   const usuario = useUsuario();
   const contratacoes = useEntidade('contratacoes');
+  const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
   const linhas = useEntidade('linhas');
   const prazos = useEntidade('prazos');
@@ -41,7 +43,7 @@ export function TelaLinha() {
   const [foraAberta, setForaAberta] = useState<boolean | null>(null);
 
   const anos = anosDisponiveis(contratacoes);
-  const ano = anoEscolhido ?? anoPadrao(contratacoes);
+  const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
   const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
   const quadro = useMemo(() => montarQuadro(demandas, linhas), [demandas, linhas]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
@@ -129,7 +131,7 @@ export function TelaLinha() {
                 <span class="seta" aria-hidden="true">
                   {grupoAberto ? '▾' : '▸'}
                 </span>
-                Concluídas, suspensas e sem processo
+                {quadro.encerradas.length ? 'Concluídas, suspensas, sem processo e encerradas' : 'Concluídas, suspensas e sem processo'}
                 <span class="contagem">{totalFora}</span>
               </button>
               {grupoAberto &&

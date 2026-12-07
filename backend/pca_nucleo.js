@@ -48,6 +48,8 @@ function compararComPca(pca, atuais, ctx, regras) {
   atuais.contratacoes.forEach(function (c) {
     const p = pca[c.pgc];
     if (!p) return;
+    // Encerrada na virada do ano (7 ou 8): só consulta
+    if (fichas[c.id] && /^[78]/.test(String(fichas[c.id].status))) return;
     const ficha = fichas[c.id] || regras.fichaVazia(c.id, c.ano);
     const mudancas = {};
     CAMPOS_FICHA_PCA.forEach(function (campo) {

@@ -4,6 +4,7 @@ import type { Area, Usuario } from './acesso';
 import { editaTudo } from './acesso';
 import type { AtoPrazo, Contratacao, Ficha, HistoricoLinha, LinhaProducao, Prazo } from './tipos';
 import { demandasDoAno, type Demanda } from './fichas';
+import { congelada } from './virada';
 import { anosDisponiveis, numeroPgc } from './contratacoes';
 import { acimaDoLimite, definicao, descreverSituacao, montarListaPrazos, rotuloPrazo, type AcimaDoLimite, type LinhaPrazo } from './prazos';
 import { ETAPAS, statusDiverge } from './linha';
@@ -88,7 +89,8 @@ export function montarPontosAtencao(
   const todas: Demanda[] = [];
 
   for (const ano of anosDisponiveis(contratacoes)) {
-    const demandas = demandasDoAno(contratacoes, fichas, ano);
+    // Encerradas na virada do ano (Status 7 ou 8) são só consulta: sem alertas
+    const demandas = demandasDoAno(contratacoes, fichas, ano).filter((d) => !congelada(d.ficha));
     todas.push(...demandas);
 
     const atrasados: LinhaPrazo[] = montarListaPrazos(demandas, prazos, hoje, feriados).atrasados.filter((x) => !x.situacao.justificado);
