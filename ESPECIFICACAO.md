@@ -435,6 +435,21 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
       pede justificativa. Sem resposta comum definida: manter ou excluir, sem justificativa.
   - **Ata de registro de preços** (só no Pregão SRP; bloco próprio desde 04/12/2026, com o antigo item de renovação do
     quantitativo): prorrogação da vigência da ata (Lei nº 14.133/2021, art. 84) · renovação dos quantitativos na prorrogação.
+  - **Roteiro da SAD (07/12/2026, versão 4 do catálogo)**: a SAD mandou o "Roteiro dos apontamentos recorrentes para
+    saneamento prévio da DAPC" (18 pontos, pasta EXTERNOS). Comparado item a item e aprovado pelo usuário: o bloco SAD
+    segue a ordem do roteiro · unidade de medida x CATMAT (SAD-02) · **valores** (SAD-06, novo: duas casas, total =
+    quantidade × unitário arredondado, planilha arredonda, global fecha; substitui o TR-04) · tabela com **requisição
+    mínima por pedido** no SRP (SAD-01) · **critério de julgamento definido no TR** só na Dispensa Eletrônica (valor)
+    (SAD-07; **substitui o TR-07**, que perguntava o contrário: o roteiro é mais recente) · sustentabilidade com o Guia
+    (SAD-04) · **exclusividade ME/EPP até R$ 130.984,20** (SAD-03, valor do roteiro) · **cota reservada** em bens
+    divisíveis acima do limite, só compras (SAD-08, novo: Aplicada pede os itens; Não aplicada pede justificativa) ·
+    critérios de aceitabilidade/catálogos/laudos por item (SAD-09) · **margem de preferência** (SAD-10, substitui o TR-06:
+    Há margem pede resolução e itens, normal/adicional e percentuais) · local de entrega, só compras (SAD-11) ·
+    instrumento substituto sem obrigações futuras, só sem contrato (SAD-12) · índices econômicos atestados por contador
+    justificados (SAD-13) · pesquisa de preços com o **Painel de Preços perto de 1 ano** atualizado por índice (SAD-05) ·
+    Ata: renovação dos quantitativos com os pareceres da AGU (ATA-02) e **abrangência regional da IRP** (ATA-03, novo:
+    Região metropolitana/Maciço de Baturité, Estadual ou Nacional). Listas concluídas antes não mudam (cópia congelada);
+    em listas abertas, respostas de TR-04, TR-06 e TR-07 deixam de valer.
   - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão
     das exigências de processos anteriores.
 - **Relatório (PDF) — formato aprovado pelo usuário em 04/12/2026; construído em 04/12/2026, **testado e aprovado pelo usuário** (a SAD e a DCCA ainda

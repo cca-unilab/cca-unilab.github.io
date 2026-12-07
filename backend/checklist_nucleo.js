@@ -5,7 +5,7 @@
 // ao concluir, congela uma cópia do documento e marca o item "Lista de verificação" do Planejamento na Linha de produção.
 // O catálogo abaixo é IGUAL ao de app/src/dominio/checklist.ts (um teste garante). Itens novos: o usuário pede (03/12/2026).
 
-const VERSAO_CHECKLIST = '3 (dez/2026)';
+const VERSAO_CHECKLIST = '4 (dez/2026)';
 
 /** Tipos de contratação (lista aberta: novos tipos entram aqui e em app/src/dominio/checklist.ts). */
 const TIPOS_CHECKLIST = [
@@ -58,7 +58,7 @@ const CATALOGO_CHECKLIST = (function () {
   const OBR = 'DCCA (obrigações do contratado)';
   const SO_FUNDACAO = ['Dispensa (Fundação de Apoio)'];
   const SO_SRP = ['Pregão Eletrônico SRP'];
-  const DISPENSAS_ELETRONICAS = ['Dispensa Eletrônica (valor)', 'Dispensa Eletrônica (demais)'];
+  const SO_DISPENSA_VALOR = ['Dispensa Eletrônica (valor)'];
   const RATIFICO = ['Ratifico', 'Não ratifico'];
   const NAO_RATIFICO = ['Não ratifico'];
   const MANTER = ['Manter', 'Excluir'];
@@ -89,27 +89,47 @@ const CATALOGO_CHECKLIST = (function () {
 
     item('TR-01', TR, 'A minuta do TR é a versão atualizada do modelo da AGU?', { ajuda: 'Conferir a versão mais recente publicada pela AGU.' }),
     item('TR-02', TR, 'Os itens da tabela estão numerados em sequência, sem subitens (1, 2, 3, e não 1, 1.1)?'),
-    item('TR-04', TR, 'Os valores monetários têm apenas duas casas decimais?'),
-    item('TR-06', TR, 'A margem de preferência foi verificada?', { ajuda: 'Resoluções em www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/resolucoes' }),
-    item('TR-07', TR, 'A minuta do TR não traz critério de julgamento (menor preço, maior desconto)?', { tipos: DISPENSAS_ELETRONICAS }),
     item('TR-10', TR, 'O TR informa expressamente se haverá termo de contrato ou instrumento substituto?'),
 
-    item('ATA-01', ATA, 'O TR prevê a possibilidade de prorrogação da vigência da ata (1 ano, prorrogável por igual período, desde que o preço continue vantajoso)?', { ajuda: 'Lei nº 14.133/2021, art. 84.', tipos: SO_SRP }),
-    item('ATA-02', ATA, 'O TR diz se os quantitativos da ata serão renovados caso a vigência seja prorrogada?', { tipos: SO_SRP }),
-
-    item('SAD-01', SAD, 'A tabela de itens traz valor unitário, quantidade (e quantidade mínima, no SRP) e valor total em colunas próprias, sem células mescladas e sem grupo de um item só?', { ajuda: 'O sistema de compras não aceita grupo com um único item.' }),
-    item('SAD-02', SAD, 'O CATMAT/CATSER está ativo, a descrição de cada item confere com a dele e a unidade de medida é uma das disponíveis no Compras.gov.br, com quantidades em números inteiros?', { ajuda: 'Se a unidade de medida mudar, recalcular a quantidade, a quantidade mínima e os valores.' }),
-    item('SAD-03', SAD, 'Tratamento para ME/EPP (exclusividade nos itens ou grupos de até R$ 80 mil, ou cota reservada): foi aplicado ou afastado?', {
+    // Bloco SAD na ordem do "Roteiro dos apontamentos recorrentes para saneamento prévio da DAPC" (SAD, dez/2026)
+    item('SAD-02', SAD, 'A unidade de medida da tabela de itens é compatível com a do CATMAT/CATSER adotado (código ativo, descrição igual à dele, unidade disponível no Compras.gov.br e quantidades inteiras)?', { ajuda: 'Se a unidade de medida mudar, recalcular a quantidade, a requisição mínima e os valores.' }),
+    item('SAD-06', SAD, 'Os valores estão consistentes: valor unitário com no máximo duas casas decimais, total de cada item igual à quantidade × valor unitário já arredondado, e valor global igual à soma dos itens?', { ajuda: 'Na planilha (Excel), arredondar o valor unitário para duas casas (ARRED(valor; 2)) antes de multiplicar pela quantidade, para os valores mostrados serem os mesmos usados nos cálculos.' }),
+    item('SAD-01', SAD, 'A tabela de itens traz valor unitário, quantidade e valor total em colunas próprias (no SRP, também a requisição mínima por pedido, preenchida), sem células mescladas e sem grupo de um item só?', { ajuda: 'O sistema de compras não aceita grupo com um único item.' }),
+    item('SAD-07', SAD, 'O critério de julgamento está definido no TR (menor preço por item, por grupo ou maior desconto)?', { tipos: SO_DISPENSA_VALOR }),
+    item('SAD-04', SAD, 'Foi verificado se se aplica algum critério de sustentabilidade do Guia Nacional de Contratações Sustentáveis, próprio do objeto (e não só genérico)?', { ajuda: 'Guia em www.gov.br/secretariageral/pt-br/cnods (Cursos, cartilhas e materiais).' }),
+    item('SAD-03', SAD, 'Tratamento exclusivo para ME/EPP nos itens ou grupos de até R$ 130.984,20: foi aplicado ou afastado?', {
       ajuda: 'Se afastado: indicar o inciso do art. 10 do Decreto nº 8.538/2015 e os itens. No inciso II, a contratação não é vantajosa quando o preço fica acima da referência ou a natureza do objeto é incompatível com os benefícios.',
       opcoes: ['Aplicado', 'Afastado', 'N/A'],
       campos: [
-        { chave: 'itens_aplicado', rotulo: 'Itens ou grupos com exclusividade ou cota reservada', quando: ['Aplicado'] },
+        { chave: 'itens_aplicado', rotulo: 'Itens ou grupos com exclusividade', quando: ['Aplicado'] },
         { chave: 'inciso', rotulo: 'Inciso do art. 10 do Decreto nº 8.538/2015', quando: ['Afastado'], opcoes: INCISOS_ART10 },
         { chave: 'itens_afastado', rotulo: 'Itens ou grupos em que foi afastado', quando: ['Afastado'] },
       ],
     }),
-    item('SAD-04', SAD, 'Os critérios de sustentabilidade são próprios do objeto (Guia Nacional de Contratações Sustentáveis), e não só genéricos?'),
-    item('SAD-05', SAD, 'Nenhum preço da pesquisa (sites ou cotações) terá mais de 6 meses na data prevista do edital, e os preços de compras antigas foram atualizados por índice?', { ajuda: 'IN SEGES/ME nº 65/2021, art. 5º. No SRP, aproveitar o prazo da IRP para atualizar a pesquisa.' }),
+    item('SAD-08', SAD, 'Cota reservada para ME/EPP nos bens de natureza divisível com valor acima de R$ 130.984,20: foi aplicada? Se não, há justificativa no TR?', {
+      objeto: 'Compra',
+      opcoes: ['Aplicada', 'Não aplicada', 'N/A'],
+      justificar: ['Não aplicada'],
+      campos: [{ chave: 'itens', rotulo: 'Itens com cota reservada', quando: ['Aplicada'] }],
+    }),
+    item('SAD-09', SAD, 'Se há critérios de aceitabilidade ou exigência de catálogos, laudos ou outros documentos técnicos ou legais, o TR diz a quais itens se aplica cada exigência?'),
+    item('SAD-10', SAD, 'Margem de preferência: algum item está sujeito a ela, conforme as Resoluções da CIIA ou da CICS?', {
+      ajuda: 'Resoluções em www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/resolucoes',
+      opcoes: ['Há margem', 'Não há margem'],
+      campos: [
+        { chave: 'resolucao', rotulo: 'Resolução e itens', quando: ['Há margem'] },
+        { chave: 'tipo', rotulo: 'Margem', quando: ['Há margem'], opcoes: ['Normal', 'Adicional', 'Normal e adicional'] },
+        { chave: 'percentual', rotulo: 'Percentuais e condições', quando: ['Há margem'] },
+      ],
+    }),
+    item('SAD-11', SAD, 'O local de entrega considerou a logística de recebimento e o local de uso dos bens, com os serviços associados quando houver (adequação do ambiente, instalação, montagem, testes e treinamento)?', { objeto: 'Compra' }),
+    item('SAD-12', SAD, 'Com instrumento substituto do contrato: a entrega será imediata e integral, sem obrigações futuras do contratado (garantia, assistência técnica ou outros serviços acessórios)?', { contrato: 'nao' }),
+    item('SAD-13', SAD, 'Se o TR exige que os índices econômicos sejam atestados por declaração de profissional habilitado da área contábil, essa exigência está justificada?'),
+    item('SAD-05', SAD, 'A pesquisa de preços está válida: nenhum preço de sites ou cotações terá mais de 6 meses na data prevista do edital, e os preços do Painel de Preços com homologação perto de 1 ano (ou mais) foram atualizados por índice?', { ajuda: 'IN SEGES/ME nº 65/2021, art. 5º, inciso I. No SRP, aproveitar o prazo da IRP para atualizar a pesquisa.' }),
+
+    item('ATA-01', ATA, 'O TR prevê a possibilidade de prorrogação da vigência da ata (1 ano, prorrogável por igual período, desde que o preço continue vantajoso)?', { ajuda: 'Lei nº 14.133/2021, art. 84.', tipos: SO_SRP }),
+    item('ATA-02', ATA, 'A renovação dos quantitativos em caso de prorrogação da ata foi analisada no planejamento e, se adotada, está prevista no TR?', { ajuda: 'Ver o PARECER n. 00015/2024/CPLC/SUBCONSU/PGF/AGU e o PARECER n. 00075/2024/DECOR/CGU/AGU (NUP 71000.062490/2024-61, seq. 58 e 61).', tipos: SO_SRP }),
+    item('ATA-03', ATA, 'Abrangência regional para aceitar órgãos participantes na IRP (pela pesquisa de mercado e pelas características do fornecimento)', { tipos: SO_SRP, opcoes: ['Região metropolitana/Maciço de Baturité', 'Estadual', 'Nacional'] }),
 
     item('DCCA-01', DCCA, 'Vigência contada da última assinatura do contrato', {
       contrato: 'sim',

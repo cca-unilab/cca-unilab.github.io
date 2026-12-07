@@ -73,8 +73,25 @@ describe('catálogo igual no servidor e na tela', () => {
     expect(codigos('Aquisição', 'Pregão Eletrônico')).toContain('ETP-07');
     expect(codigos('Aquisição', 'Pregão Eletrônico')).not.toContain('ATA-01');
     expect(codigos('Aquisição', 'Pregão Eletrônico SRP')).toEqual(expect.arrayContaining(['ATA-01', 'ATA-02']));
-    expect(codigos('Serviços', 'Dispensa Eletrônica (valor)')).toContain('TR-07');
-    expect(codigos('Serviços', 'Dispensa sem disputa')).not.toContain('TR-07');
+    // Roteiro da SAD (dez/2026): critério de julgamento definido no TR só na dispensa por valor
+    expect(codigos('Serviços', 'Dispensa Eletrônica (valor)')).toContain('SAD-07');
+    expect(codigos('Serviços', 'Dispensa Eletrônica (demais)')).not.toContain('SAD-07');
+    expect(codigos('Serviços', 'Dispensa sem disputa')).not.toContain('SAD-07');
+    // Cota reservada e local de entrega só em compras; instrumento substituto só sem contrato; abrangência da IRP só no SRP
+    expect(codigos('Aquisição', 'Pregão Eletrônico')).toEqual(expect.arrayContaining(['SAD-08', 'SAD-11']));
+    expect(codigos('Serviços', 'Pregão Eletrônico')).not.toContain('SAD-08');
+    expect(codigos('Serviços', 'Pregão Eletrônico')).not.toContain('SAD-12');
+    expect(itensDaLista('Serviços', { tipo: 'Pregão Eletrônico', contrato: 'nao', natureza_tic: '' }).map((i) => i.codigo)).toContain('SAD-12');
+    expect(codigos('Aquisição', 'Pregão Eletrônico SRP')).toContain('ATA-03');
+    expect(codigos('Aquisição', 'Pregão Eletrônico')).not.toContain('ATA-03');
+    // Cota não aplicada pede justificativa; margem de preferência pede resolução, tipo e percentuais
+    const cota = CATALOGO_CHECKLIST.find((i) => i.codigo === 'SAD-08')!;
+    expect(respostaCompleta({ r: 'Não aplicada', j: '' }, cota, 'Compras')).toBe(false);
+    expect(respostaCompleta({ r: 'Não aplicada', j: 'Justificada no item 4.3 do TR' }, cota, 'Compras')).toBe(true);
+    const margem = CATALOGO_CHECKLIST.find((i) => i.codigo === 'SAD-10')!;
+    expect(respostaCompleta({ r: 'Não há margem', j: '' }, margem, '')).toBe(true);
+    expect(respostaCompleta({ r: 'Há margem', j: '', c: { resolucao: 'CIIA 1/2025, itens 2 e 3', tipo: 'Normal', percentual: '' } }, margem, '')).toBe(false);
+    expect(respostaCompleta({ r: 'Há margem', j: '', c: { resolucao: 'CIIA 1/2025, itens 2 e 3', tipo: 'Normal', percentual: '10%' } }, margem, '')).toBe(true);
     expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('SAD-03');
     expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('DCCA-02');
     const semContrato = itensDaLista('Serviços', { tipo: 'Pregão Eletrônico', contrato: 'nao', natureza_tic: '' }).map((i) => i.codigo);
