@@ -433,7 +433,7 @@ function executarChecklist(ctx, req) {
 const CABECALHO_RELATORIO_CHECKLIST = [
   'UNIVERSIDADE DA INTEGRAÇÃO INTERNACIONAL DA LUSOFONIA AFRO-BRASILEIRA – UNILAB',
   'Pró-Reitoria de Administração e Infraestrutura – Proadi',
-  'Coordenação de Compras e Aquisições – CCA',
+  'Coordenação de Contratações e Aquisições – CCA',
   'Divisão de Apoio e Acompanhamento do Planejamento das Contratações Comuns – DAPC',
 ];
 

@@ -463,7 +463,7 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
   no "Ver como…"). Ação `checklist_pdf` → `relatorioDoChecklist` monta o HTML (checklist_nucleo.js) e o Apps Script o
   converte em PDF (checklist.js); arquivo "CheckList PGC 58-2026.pdf". Lista em preenchimento não tem PDF. Horário de
   Fortaleza. Na linha-resumo, itens seguidos com números consecutivos viram faixa ("9.14 a 9.23"). **Um único PDF**, gerado a partir da **cópia congelada** (quem concluiu, papel, respostas e prazos).
-  Cabeçalho: Unilab · Proadi · Coordenação de Compras e Aquisições – CCA · DAPC; título "Lista de Verificação do
+  Cabeçalho: Unilab · Proadi · Coordenação de Contratações e Aquisições – CCA · DAPC; título "Lista de Verificação do
   Planejamento da Contratação" e versão do catálogo. Seções: **1. Identificação** (processo, objeto, categoria e PGC,
   tipo, contrato e modelo da AGU, unidade, integrantes) · **2. Para a SAD** (itens SAD; ME/EPP mostra o inciso e os
   itens; a **Ata de registro de preços fica nesta seção**) · **3. Para a DCCA** (modelo da AGU no título; **linha-resumo**

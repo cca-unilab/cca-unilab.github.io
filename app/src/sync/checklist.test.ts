@@ -302,7 +302,7 @@ describe('relatório (PDF) da lista concluída', () => {
     expect(r.ok).toBe(true);
     expect(r.nome).toBe('CheckList PGC 12-2026.pdf');
     const html: string = r.html;
-    expect(html).toContain('Coordenação de Compras e Aquisições – CCA');
+    expect(html).toContain('Coordenação de Contratações e Aquisições – CCA');
     // Ordem das seções; a Ata fica na parte da SAD
     const pos = ['1. Identificação', '2. Para a SAD', 'ATA DE REGISTRO DE PREÇOS', '3. Para a DCCA', '4. Verificações do planejamento', '5. Observações'].map((t) => html.indexOf(t));
     expect(pos).not.toContain(-1);
