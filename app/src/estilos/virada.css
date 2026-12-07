@@ -1,5 +1,7 @@
 /* Tela CCA · Coordenação → Virada do ano (ui/telas/TelaVirada.tsx) */
 .virada { display: flex; flex-direction: column; gap: 14px; }
+/* A tela rola inteira: nenhum bloco encolhe (sem isto, a lista ficava espremida e cortada) */
+.virada > * { flex-shrink: 0; }
 .virada .cartao h2 { font-size: 19px; margin: 0 0 10px; }
 .passos-virada { margin: 0 0 12px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
 .virada .filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
