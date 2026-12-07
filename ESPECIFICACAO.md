@@ -891,8 +891,17 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 ### Menu lateral (decidido 27/11/2026)
 - **Grupos por unidade, recolhíveis.** Os grupos das áreas da pessoa ficam **abertos e no topo**; os demais,
   recolhidos (resolve a decisão em aberto "usuário com várias áreas": vê os grupos de todas as suas áreas).
-- **Todos veem todas as telas** da CCA; o que muda é o que cada um **edita** dentro delas.
-  Exceção: o grupo Administração.
+- ~~Todos veem todas as telas da CCA~~ — **mudado em 07/12/2026 (F13), menu por perfil:**
+  - **Acompanhamento** (todos): Painel, Linha de produção, Calendário, Pontos de atenção, **Demandas**, **Agenda** e
+    **Painéis externos** (os três vieram do grupo CCA). Na Agenda, cada um registra os seus afastamentos; o Chefe de
+    Divisão, os da sua área; a Coordenação, todos (regra do servidor, `backend/agenda_nucleo.js`).
+  - **CCA · Coordenação** (Plano, Prazos, Cadastros, Virada do ano): só quem coordena (Coordenação, substituto,
+    Administrador). Servidores da CCA não abrem.
+  - **Grupos das áreas** (DAPC, DILIC / SAD, DCCA): o da área da pessoa abre; os das outras áreas (e o da CCA, para quem
+    não coordena) aparecem **recolhidos, com cadeado, e não abrem**. Quem digita o endereço de uma tela sem permissão cai no
+    Início. Quem coordena abre tudo.
+  - Esconder do menu organiza; não é sigilo (os dados das demandas vão a todos os aparelhos). O sigiloso fica no servidor.
+  - O grupo Administração continua com as suas regras.
 - Até ~6 itens por grupo; passando disso, as telas viram abas dentro de um item.
 - **Ações não viram itens de menu** (ex.: "Sincronizar agora" fica dentro da tela Plano).
 - O menu pode ser **recolhido** a uma faixa de ícones (um por grupo; tocar abre a lista do grupo).
@@ -904,8 +913,8 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 | Grupo | Telas |
 |---|---|
 | — | **Início** ("minha mesa": pendências da área, meus prazos, avisos) |
-| Acompanhamento (todos) | Painel · Linha de produção · Calendário · Pontos de atenção |
-| CCA · Coordenação | Demandas · Plano (PNCP) · Prazos · Cadastros · Virada do ano · Painéis externos |
+| Acompanhamento (todos) | Painel · Linha de produção · Calendário · Pontos de atenção · Demandas · Agenda · Painéis externos |
+| CCA · Coordenação (só quem coordena) | Plano (PNCP) · Prazos · Cadastros · Virada do ano |
 | DAPC | Acompanhamento · CheckList · Relatórios · Painel DAPC |
 | DILIC / SAD | Licitações · Editais e avisos · Resultados |
 | DCCA | Formalização · Vigências |

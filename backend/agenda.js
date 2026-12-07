@@ -7,6 +7,12 @@ const ABA_AUSENCIAS = 'Ausencias';
 function atenderAgenda(planilha, ctx, u, req) {
   return executarAgenda({
     pessoas: function () { return todosUsuarios(ctx); },
+    // "Ver como…" (F13): a pessoa escolhida, com os poderes dela (sem sessão: sem modo administrador)
+    pessoaComPoderes: function (id) {
+      const alvo = todosUsuarios(ctx).filter(function (p) { return p.id === id; })[0];
+      if (alvo) alvo.poderes = poderes(alvo, ctx);
+      return alvo || null;
+    },
     ausencias: tabelaDaAba(planilha, ABA_AUSENCIAS, CAMPOS_AUSENCIA),
     agora: ctx.agora,
     hoje: ctx.hoje,

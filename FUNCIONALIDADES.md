@@ -24,6 +24,7 @@ Situações possíveis:
 | F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | Implementada em 03/12/2026 |
 | F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Implementada em 03/12/2026 (aprovada pelo usuário) |
 | F12 | TEMPORÁRIO: modo administrador sempre ligado até liberar o sistema aos servidores | Implementada em 07/12/2026 (desligar ao liberar) |
+| F13 | Menu por perfil: o que cada um vê (Demandas, Agenda e Painéis externos no Acompanhamento; CCA só para a Coordenação; outras áreas trancadas) | Implementada em 07/12/2026 |
 
 ---
 
@@ -442,3 +443,69 @@ _Pedida e implementada em 07/12/2026._
   - Teste: `app/src/sync/acesso.test.ts` ("modo administrador sempre ligado").
 - **Para voltar à regra anterior (ao liberar o sistema):** em `backend/acesso.js`, trocar `ADMIN_SEMPRE_LIGADO = true` por
   `false` e publicar o servidor. Nada mais precisa mudar.
+
+## F13 — Menu por perfil: o que cada pessoa vê
+_Pedida em 07/12/2026._
+
+- **O que o usuário pediu:** decidir se todos veem tudo (e editam só o que lhes compete) ou se parte do menu fica escondida.
+  Escolheu o **meio-termo**, com estes detalhes:
+  1. **Início** está em reconstrução: **não mexer**.
+  2. **Demandas**: todos veem (as unidades acompanham as demandas que vão chegar a elas).
+  3. **Plano (PNCP), Prazos, Cadastros e Virada do ano**: só a Coordenação.
+  4. **Painéis externos** (ainda não construída): pode ser vista por todos.
+  5. **Agenda**: todos abrem e registram os **próprios** afastamentos (férias, recesso, ausências); não mexem nos de outros,
+     salvo o **chefe de unidade**, que mexe nos da mesma unidade.
+  6. **Demandas, Agenda e Painéis externos vão para o grupo Acompanhamento.** O grupo CCA fica só com telas exclusivas da CCA.
+- **Como está hoje (conferido no código, `app/src/ui/rotas.ts`):** todos veem todos os grupos (os da própria área primeiro);
+  quem altera o quê é conferido pelo servidor. Escondidos: Agenda (só Coordenação, substituto, Administrador e Chefe de
+  Divisão) e Administração (cada item com a sua regra). A **Agenda no servidor já funciona como o pedido**: o Servidor vê e
+  registra só os seus; o **Chefe de Divisão**, os das pessoas da(s) mesma(s) área(s); a Coordenação, todos
+  (`pessoasDaAgenda`, em `backend/agenda_nucleo.js`). Só o menu a esconde.
+- **Proposta:**
+
+  | Grupo | Telas | Quem vê | Quem altera |
+  |---|---|---|---|
+  | Início | Início | todos | (sem mudança) |
+  | Acompanhamento | Painel · Linha de produção · Calendário · Pontos de atenção | todos | como hoje |
+  | Acompanhamento | **Demandas** (vem da CCA) | todos | Coordenação (como hoje) |
+  | Acompanhamento | **Agenda** (vem da CCA) | todos | cada um os seus; Chefe de Divisão, os da sua área; Coordenação, todos |
+  | Acompanhamento | **Painéis externos** (vem da CCA) | todos | — (em construção) |
+  | CCA · Coordenação | Plano (PNCP) · Prazos · Cadastros · Virada do ano | **só quem coordena** (Coordenação, substituto, Administrador) | Coordenação |
+  | DAPC / DILIC-SAD / DCCA | as telas de cada área | a própria área: grupo **aberto**; as outras áreas: o grupo **aparece recolhido e trancado** (não abre) | a própria área (como hoje) |
+  | Administração | Usuários, Funções temporárias, Auditoria… | como hoje | como hoje |
+
+  - **Coordenação e Administrador** continuam vendo tudo aberto (eles alteram em todas as áreas).
+  - **Grupos das outras áreas (decidido em 07/12/2026):** aparecem no menu **recolhidos e sem poder abrir** (com um
+    cadeado). A pessoa só abre os grupos e as telas que tem permissão. Por isso não há "só consulta" tela por tela.
+  - **Endereço digitado**: quem não pode ver uma tela e digita o endereço dela cai no Início (já funciona assim).
+  - **Atenção:** esconder do menu é organização, não sigilo: os dados das demandas e da Linha continuam indo para todos os
+    aparelhos (a sincronização é a mesma). O que é sigiloso de verdade (CPF, Agenda dos outros, Usuários) já fica só no
+    servidor.
+- **A decidir antes de implementar:**
+  1. ~~Os servidores da CCA veem o grupo CCA · Coordenação?~~ **Decidido (07/12/2026): não, só quem coordena** (Coordenação,
+     substituto, Administrador). Os prazos de cada um continuam no Início.
+  2. ~~Chefe de unidade = Chefe de Divisão?~~ **Decidido (07/12/2026): sim**, o nível Chefe de Divisão, com a(s) área(s) dele.
+     As pessoas de outras unidades (sem área da CCA) não entram na Agenda, que é da equipe da CCA.
+  3. ~~"Só consulta" nas telas das outras áreas?~~ **Decidido (07/12/2026):** os grupos das outras áreas aparecem
+     recolhidos e não abrem; só se abre o que se tem permissão.
+- **Encontrado no teste com "Ver como…" (07/12/2026):**
+  - **Daniel (Servidor, DCCA):** a Agenda não aparece no menu, e o botão "Abrir a agenda" do Início não leva a lugar nenhum
+    (a tela é recusada e volta ao Início). Com a F13, a Agenda aparece para todos e o botão passa a funcionar.
+  - **Fabiula (Chefe de Divisão, DILIC):** a Agenda mostrou **todas as pessoas** e o botão **Excluir** num recesso do
+    Iristenio. **Causa:** a Agenda vem do servidor sempre com a visão de **quem está conectado de verdade** (o
+    Administrador); o "Ver como…" só muda o menu e as telas que usam os dados do aparelho. A Fabiula de verdade veria só ela
+    e as pessoas da DILIC (a regra do servidor está certa), e no "Ver como…" nada é gravado. **Correção proposta:** no
+    "Ver como…", o app pede ao servidor a Agenda **como a pessoa escolhida a veria** (só leitura), para o teste ficar fiel.
+- **Status:** **Implementada em 07/12/2026** ("Sim, implemente e publique").
+- **O que foi feito:**
+  - Menu (`app/src/ui/rotas.ts`): Demandas, Agenda e Painéis externos no grupo Acompanhamento, para todos; `gruposDaArea`
+    (o grupo CCA é só de quem coordena); `gruposDoUsuario` marca `trancado` nos grupos das outras áreas; `telaPermitida`
+    não abre tela de grupo trancado. Saiu `veAgenda` (a Agenda é de todos).
+  - `app/src/ui/layout/MenuLateral.tsx`: o grupo trancado aparece apagado, com cadeado, e não abre (também no menu
+    recolhido); estilo em `app/src/estilos/menu.css`.
+  - Agenda no "Ver como…": `visaoComo` em `backend/agenda_nucleo.js` (só quem gerencia; devolve a visão da pessoa escolhida,
+    marcada `somente_leitura`); `pessoaComPoderes` em `backend/agenda.js`; o app pede com `ver_como` e recarrega ao entrar
+    ou sair do "Ver como…" (`app/src/ui/acoes/agenda.ts`); o painel da ausência usa a pessoa vista
+    (`app/src/ui/paineis/PainelAusencia.tsx`).
+  - Início: não mexido (está em reconstrução).
+  - Testes: `app/src/ui/rotas.test.ts` (novo) e `app/src/sync/agenda.test.ts`.

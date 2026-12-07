@@ -12,8 +12,6 @@ import {
 } from './icones';
 import { defineSubstituto, editaTudo, ehAdministrador, type Usuario } from '../dominio/acesso';
 
-/** Agenda da equipe (F11): Coordenação, substituto, Administrador e Chefe de Divisão. */
-const veAgenda = (u: Usuario | null) => editaTudo(u) || u?.nivel === 'chefe';
 const veAdministracao = (u: Usuario | null) => editaTudo(u) || ehAdministrador(u);
 const soAdministrador = (u: Usuario | null) => ehAdministrador(u);
 
@@ -49,6 +47,8 @@ export interface GrupoMenu {
   Icone: Icone;
   itens: ItemMenu[];
   visivel?: (u: Usuario | null) => boolean;
+  /** F13: grupo de outra área (ou o da CCA, para quem não coordena): aparece recolhido, com cadeado, e não abre. */
+  trancado?: boolean;
 }
 
 export const INICIO: ItemMenu = {
@@ -72,25 +72,26 @@ export const GRUPOS: GrupoMenu[] = [
         descricao: 'Datas previstas, sessões das licitações e fins de vigência.' },
       { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
         descricao: 'O que precisa de cuidado: prazos atrasados, servidor acima do limite de 4 processos, divergências PNCP × ficha, cadastro incompleto e planejamento parado.' },
+      // F13 (07/12/2026): Demandas, Agenda e Painéis externos vieram do grupo CCA (todos veem)
+      { tela: 'demandas', rotulo: 'Demandas', Icone: IconeTarefas,
+        descricao: 'Prioridade, ordem de processamento, status, integrantes, modalidade e processos de cada demanda do ano.' },
+      { tela: 'agenda', rotulo: 'Agenda', Icone: IconeCalendario,
+        descricao: 'Férias, recessos, ausências e aniversários. Cada pessoa registra os seus; o Chefe de Divisão, os da sua área; a Coordenação, todos.' },
+      { tela: 'externos', rotulo: 'Painéis externos', Icone: IconeLink, origem: '2C',
+        descricao: 'Prévia do que os visitantes veem e os links pessoais da gestão superior.' },
     ],
   },
   {
     id: 'cca', rotulo: 'CCA · Coordenação', Icone: IconePredio,
     itens: [
-      { tela: 'demandas', rotulo: 'Demandas', Icone: IconeTarefas,
-        descricao: 'Prioridade, ordem de processamento, status, integrantes, modalidade e processos de cada demanda do ano.' },
       { tela: 'plano', rotulo: 'Plano (PNCP)', Icone: IconeLista,
         descricao: 'O Plano de Contratações importado do PNCP, com o histórico de mudanças.' },
       { tela: 'prazos', rotulo: 'Prazos', Icone: IconeRelogio, origem: 'atual',
         descricao: 'Prazos da Portaria 811, prorrogações com justificativa, cobranças e o limite de 4 processos por servidor.' },
-      { tela: 'agenda', rotulo: 'Agenda', Icone: IconeCalendario, visivel: veAgenda,
-        descricao: 'Férias, recessos, ausências e aniversários da equipe da CCA (Coordenação: todos; Chefe de Divisão: a sua área).' },
       { tela: 'cadastros', rotulo: 'Cadastros', Icone: IconeDocumento, origem: 'atual',
-        descricao: 'As listas usadas nos formulários: integrantes (os usuários), unidades e modalidades.' },
+        descricao: 'As listas usadas nos formulários: unidades e modalidades.' },
       { tela: 'virada', rotulo: 'Virada do ano', Icone: IconeRepetir,
         descricao: 'Levar as demandas não concluídas para o plano do ano seguinte (ex.: 105/2026 → 57/2027) ou descontinuá-las.' },
-      { tela: 'externos', rotulo: 'Painéis externos', Icone: IconeLink, origem: '2C',
-        descricao: 'Prévia do que os visitantes veem e os links pessoais da gestão superior.' },
     ],
   },
   {
@@ -150,23 +151,30 @@ export const TODOS_ITENS: ItemMenu[] = [INICIO, ...GRUPOS.flatMap((g) => g.itens
 export const itemDaTela = (t: Tela) => TODOS_ITENS.find((i) => i.tela === t) ?? INICIO;
 export const grupoDaTela = (t: Tela) => GRUPOS.find((g) => g.itens.some((i) => i.tela === t));
 
-/** Grupos que abrem sozinhos para a pessoa (os da sua área; Coordenação e Administrador: CCA). */
+/** Grupos da área da pessoa: abrem sozinhos (Coordenação e Administrador: CCA). F13: o grupo CCA é só de quem coordena. */
 export function gruposDaArea(u: Usuario | null): GrupoMenu['id'][] {
   if (!u) return [];
   const ids: GrupoMenu['id'][] = [];
-  if (editaTudo(u) || u.areas.includes('CCA')) ids.push('cca');
+  if (editaTudo(u)) ids.push('cca');
   if (u.areas.includes('DAPC')) ids.push('dapc');
   if (u.areas.includes('DILIC') || u.areas.includes('SAD')) ids.push('dilic');
   if (u.areas.includes('DCCA')) ids.push('dcca');
   return ids;
 }
 
-/** Grupos e itens que a pessoa vê — os grupos da sua área primeiro, Administração por último. */
+/** Grupos das áreas (F13): quem não é da área (e não coordena) vê o grupo trancado. */
+const GRUPOS_DE_AREA: GrupoMenu['id'][] = ['cca', 'dapc', 'dilic', 'dcca'];
+
+/**
+ * Grupos e itens que a pessoa vê — os grupos da sua área primeiro, Administração por último.
+ * F13 (07/12/2026): os grupos das outras áreas (e o da CCA, para quem não coordena) vêm trancados: aparecem, mas não abrem.
+ */
 export function gruposDoUsuario(u: Usuario | null): GrupoMenu[] {
   const meus = new Set(gruposDaArea(u));
-  const peso = (g: GrupoMenu) => (g.id === 'admin' ? 3 : meus.has(g.id) ? 0 : g.id === 'acompanhamento' ? 1 : 2);
+  const trancado = (g: GrupoMenu) => GRUPOS_DE_AREA.includes(g.id) && !editaTudo(u) && !meus.has(g.id);
+  const peso = (g: GrupoMenu) => (g.id === 'admin' ? 4 : trancado(g) ? 3 : meus.has(g.id) ? 0 : g.id === 'acompanhamento' ? 1 : 2);
   return GRUPOS.filter((g) => !g.visivel || g.visivel(u))
-    .map((g) => ({ ...g, itens: g.itens.filter((i) => !i.visivel || i.visivel(u)) }))
+    .map((g) => ({ ...g, itens: g.itens.filter((i) => !i.visivel || i.visivel(u)), trancado: trancado(g) }))
     .filter((g) => g.itens.length)
     .sort((a, b) => peso(a) - peso(b));
 }
@@ -174,7 +182,7 @@ export function gruposDoUsuario(u: Usuario | null): GrupoMenu[] {
 /** A tela pode ser aberta por este usuário? (quem digitar o endereço de outra cai no Início) */
 export function telaPermitida(t: Tela, u: Usuario | null): boolean {
   if (t === 'inicio' || t === 'config') return true;
-  return gruposDoUsuario(u).some((g) => g.itens.some((i) => i.tela === t));
+  return gruposDoUsuario(u).some((g) => !g.trancado && g.itens.some((i) => i.tela === t));
 }
 
 function lerTela(): Tela {

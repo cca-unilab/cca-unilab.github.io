@@ -33,8 +33,10 @@ export interface Ausencia {
 
 export interface VisaoAgenda {
   hoje: string;
-  /** Coordenação, substituto, Administrador e Chefe de Divisão: abrem a tela Agenda. */
+  /** Coordenação, substituto, Administrador e Chefe de Divisão: veem a equipe (os outros, só a si). */
   ve_equipe: boolean;
+  /** F13: visão do "Ver como…" (só leitura). */
+  somente_leitura?: boolean;
   coordena: boolean;
   pessoas: PessoaAgenda[];
   ausencias: Ausencia[];

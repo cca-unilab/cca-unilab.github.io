@@ -5,13 +5,13 @@ import { problemaDaAusencia, rotuloTipo, TIPOS_AUSENCIA, type TipoAusencia } fro
 import { hojeISO } from '../../dominio/datas';
 import { excluirAusencia, restaurarAusencia, salvarAusencia, useAgenda } from '../acoes/agenda';
 import { useEstado } from '../estado';
-import { useUsuarioReal } from '../sessao';
+import { useUsuario } from '../sessao';
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function PainelAusencia({ id, dia }: { id: string; dia?: string }) {
   const { fecharPainel, avisar, perguntar } = useEstado();
-  const eu = useUsuarioReal();
+  const eu = useUsuario(); // no "Ver como…", a pessoa vista (F13)
   const { visao } = useAgenda();
   const salvo = id ? visao?.ausencias.find((a) => a.id === id) : undefined;
   const pessoas = visao?.pessoas ?? [];

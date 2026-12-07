@@ -56,6 +56,10 @@
 }
 .menu-grupo-titulo svg { width: 15px; height: 15px; transition: transform 0.15s; }
 .menu-grupo-titulo[aria-expanded='true'] svg { transform: rotate(90deg); }
+/* F13: grupo de outra área (só para quem é da área): aparece apagado, com cadeado, e não abre */
+.menu-grupo-trancado button:disabled { opacity: 0.55; cursor: not-allowed; }
+.menu-grupo-trancado .menu-grupo-titulo svg { width: 13px; height: 13px; }
+.menu.recolhido .menu-grupo-trancado .menu-grupo-icone svg + svg { display: none; }
 
 /* Status da sincronização (no rodapé) */
 .status-sync { font-size: 13px; min-height: 34px; }

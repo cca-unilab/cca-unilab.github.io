@@ -93,6 +93,19 @@ function visaoDaAgenda(c, autor) {
   };
 }
 
+/**
+ * "Ver como…" (F13, 07/12/2026): a agenda como a pessoa escolhida a veria, só para leitura. Só para quem gerencia (o mesmo
+ * que pode usar o "Ver como…"). c.pessoaComPoderes(id) devolve a pessoa com os poderes dela calculados (ou null).
+ */
+function visaoComo(c, autor, id) {
+  if (!(autor && autor.poderes && autor.poderes.gerencia)) return negarAgenda('Ligue o modo administrador para usar o "Ver como…".');
+  const alvo = c.pessoaComPoderes ? c.pessoaComPoderes(id) : null;
+  if (!alvo || !alvo.ativo) return negarAgenda('Usuário não encontrado.');
+  const v = visaoDaAgenda(c, alvo);
+  v.somente_leitura = true;
+  return v;
+}
+
 function negarAgenda(msg) { return { ok: false, erro: msg || 'Você não tem permissão para isso.', codigo: 403 }; }
 
 function acharAusencia(c, id) {
@@ -123,6 +136,7 @@ function conferirAusencia(dados) {
  */
 function executarAgenda(c, autor, req) {
   const op = req && req.op;
+  if (op === 'ver' && req.ver_como) return visaoComo(c, autor, req.ver_como);
   if (op === 'ver') return visaoDaAgenda(c, autor);
   const permitidas = {};
   pessoasDaAgenda(c.pessoas(), autor).forEach(function (p) { permitidas[p.id] = p; });

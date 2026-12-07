@@ -27,6 +27,26 @@ function ambiente() {
   return { pedir };
 }
 
+describe('agenda no "Ver como…" (F13, 07/12/2026)', () => {
+  it('quem gerencia vê a agenda como a pessoa escolhida a veria, só leitura; os outros não podem pedir', () => {
+    const ausencias = nucleo.tabelaEmMemoria();
+    let n = 0;
+    const c = {
+      pessoas: () => PESSOAS, ausencias, agora: '2026-12-03T12:00:00.000Z', hoje: '2026-12-03', novoId: () => `a${++n}`,
+      pessoaComPoderes: (id: string) => PESSOAS.find((p) => p.id === id) ?? null,
+    };
+    const coord = PESSOAS.find((p) => p.id === 'coord')!;
+    agenda.executarAgenda(c, coord, ferias('coord'));
+    const admin = { ...coord, poderes: { coordena: true, gerencia: true } };
+    const comoBeto = agenda.executarAgenda(c, admin, { op: 'ver', ver_como: 'beto' });
+    expect(comoBeto.somente_leitura).toBe(true);
+    expect(comoBeto.pessoas.map((p: { id: string }) => p.id)).toEqual(['beto']);
+    expect(comoBeto.ausencias).toEqual([]); // as férias da Coordenadora não aparecem para o Beto
+    expect(agenda.executarAgenda(c, coord, { op: 'ver', ver_como: 'beto' }).codigo).toBe(403);
+    expect(agenda.executarAgenda(c, admin, { op: 'ver', ver_como: 'inativo' }).ok).toBe(false);
+  });
+});
+
 const ferias = (pessoa: string) => ({ op: 'salvar', registro: { pessoa, tipo: 'ferias', inicio: '2026-12-01', fim: '2026-12-12', observacao: '' } });
 
 describe('agenda da equipe: quem vê', () => {

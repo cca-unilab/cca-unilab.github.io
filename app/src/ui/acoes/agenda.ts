@@ -2,7 +2,7 @@
 // Cada clique é uma ida ao servidor: a tela muda na hora e depois troca pela visão que o servidor devolve.
 import { useEffect, useState } from 'preact/hooks';
 import type { Ausencia, VisaoAgenda } from '../../dominio/agenda';
-import { aoMudarSessao, chamarComSessao, lerSessao } from '../../sync/motor';
+import { aoMudarSessao, chamarComSessao, lerSessao, lerVerComo } from '../../sync/motor';
 import { bloquearVerComo } from './servidor';
 
 let visao: VisaoAgenda | null = null;
@@ -11,14 +11,17 @@ let carregando = false;
 const ouvintes = new Set<() => void>();
 const avisarOuvintes = () => ouvintes.forEach((fn) => fn());
 
-// Só vale para quem a carregou: ao sair ou trocar de pessoa, é esquecida
+// Só vale para quem a carregou: ao sair, trocar de pessoa ou entrar/sair do "Ver como…", é esquecida
 let dono: string | null = null;
 aoMudarSessao(() => {
-  const atual = lerSessao()?.usuario.id ?? null;
+  const atual = `${lerSessao()?.usuario.id ?? ''}|${lerVerComo()?.id ?? ''}`;
   if (atual !== dono) {
     dono = atual;
     visao = null;
     erro = '';
+    carregadaEm = 0;
+    // Tela aberta (ex.: entrou no "Ver como…" com a Agenda na frente): busca de novo
+    if (ouvintes.size && lerSessao()) setTimeout(() => void carregarAgenda(), 0);
   }
 });
 
@@ -26,7 +29,9 @@ export async function carregarAgenda(): Promise<void> {
   if (carregando) return;
   carregando = true;
   try {
-    visao = await chamarComSessao<VisaoAgenda>('agenda', { op: 'ver' });
+    // F13: no "Ver como…", o servidor devolve a agenda como a pessoa escolhida a veria (só leitura)
+    const como = lerVerComo()?.id;
+    visao = await chamarComSessao<VisaoAgenda>('agenda', como ? { op: 'ver', ver_como: como } : { op: 'ver' });
     erro = '';
   } catch (e) {
     erro = e instanceof Error ? e.message : String(e);

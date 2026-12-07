@@ -7,7 +7,7 @@ import { AJUSTES, gruposDaArea, gruposDoUsuario, grupoDaTela, INICIO, irPara, ty
 import { ROTULO_STATUS, useSync } from '../../sync/ganchos';
 import { useUsuario, useUsuarioReal } from '../sessao';
 import { useSair } from '../acoes/sair';
-import { IconeBusca, IconeFechar, IconeMenu, IconeRecolher, IconeSair, IconeSeta } from '../icones';
+import { IconeBusca, IconeCadeado, IconeFechar, IconeMenu, IconeRecolher, IconeSair, IconeSeta } from '../icones';
 import { BuscaMenu } from './BuscaMenu';
 import { useContagemAtencao } from '../telas/TelaAtencao';
 
@@ -64,7 +64,7 @@ export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: Readonly
   const [escolhas, setEscolhas] = useState<Record<string, boolean>>(() => lerLocal(CHAVE_GRUPOS, {}));
   const focarBusca = useRef(false);
 
-  const aberto = (g: GrupoMenu) => escolhas[g.id] ?? (meus.includes(g.id) || g.id === 'acompanhamento' || grupoDaTela(atual)?.id === g.id);
+  const aberto = (g: GrupoMenu) => !g.trancado && (escolhas[g.id] ?? (meus.includes(g.id) || g.id === 'acompanhamento' || grupoDaTela(atual)?.id === g.id));
   const alternarGrupo = (g: GrupoMenu) => {
     const novo = { ...escolhas, [g.id]: !aberto(g) };
     setEscolhas(novo);
@@ -135,7 +135,15 @@ export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: Readonly
         <div class="menu-rolagem">
           <Item item={INICIO} />
           {grupos.map((g) =>
-            compacto ? (
+            g.trancado ? (
+              // F13: grupo de outra área — aparece, mas não abre
+              <div key={g.id} class="menu-grupo menu-grupo-trancado">
+                <button class={compacto ? 'menu-link menu-grupo-icone' : 'menu-grupo-titulo'} disabled title={`${g.rotulo}: só para quem é da área`}>
+                  {compacto ? <g.Icone /> : <span>{g.rotulo}</span>}
+                  <IconeCadeado />
+                </button>
+              </div>
+            ) : compacto ? (
               <button
                 key={g.id}
                 class="menu-link menu-grupo-icone"
