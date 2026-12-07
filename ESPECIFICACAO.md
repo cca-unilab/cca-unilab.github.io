@@ -1133,7 +1133,8 @@ uma camada adicional de proteção).
     de novo. Nos dias de uso o botão nunca aparece. **Segue a regra atual**: apaga fichas (refeitas do PCA), Linha de produção,
     histórico, observações, prazos, ações, DAPC, CheckLists e equipes; mantém usuários, cadastros, feriados, links e leituras do
     SEI, plano do PNCP, agenda e auditoria.
-  - Pendente: decidir sobre o e-mail semanal das segundas-feiras do sistema antigo (`email_resumo_integrantes.js`).
+  - **E-mail semanal das segundas-feiras** (o do sistema antigo, `email_resumo_integrantes.js`): decidido em 07/12/2026 que,
+    **por enquanto, o sistema novo não terá**. Pode voltar a ser discutido depois (exigiria a permissão do Gmail).
 
 ---
 
