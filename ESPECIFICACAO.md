@@ -836,8 +836,8 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
   consideradas **não continuadas**. O sistema avisa e pede a decisão; migrar exige **relacionar** a
   demanda antiga com uma demanda do ano seguinte no PNCP.
 
-#### Tela Virada do ano (CCA · Coordenação) — decidida e construída em 07/12/2026
-Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no mesmo dia (backend @41, commit 71e5afc).
+#### Tela Virada do ano (CCA · Coordenação) — decidida, construída e aprovada pelo usuário em 07/12/2026
+Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no mesmo dia (backend @41, commits 71e5afc e e6d2ad3); conferida no ar com os dados reais (35 demandas de 2026 a decidir; simulação sem gravar) e **aprovada pelo usuário**.
 - **Ano em uso**: as telas (Demandas, Plano, Linha de produção, Prazos, Acompanhamento, CheckList, Início) abrem no ano da
   **última virada feita**; antes da primeira, 2026. **Não muda sozinho em 1º de janeiro**. O seletor de ano continua mostrando
   os anteriores.
