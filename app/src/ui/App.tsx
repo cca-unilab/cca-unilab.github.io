@@ -26,6 +26,7 @@ import { TelaModoAdmin } from './telas/TelaModoAdmin';
 import { TelaFuncoes } from './telas/TelaFuncoes';
 import { TelaAuditoria } from './telas/TelaAuditoria';
 import { TelaVerComo } from './telas/TelaVerComo';
+import { TelaPlanilha } from './telas/TelaPlanilha';
 import { FaixasTopo } from './layout/FaixasTopo';
 import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
 import { PainelUsuario } from './paineis/PainelUsuario';
@@ -58,6 +59,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   auditoria: TelaAuditoria,
   'ver-como': TelaVerComo,
   'modo-admin': TelaModoAdmin,
+  planilha: TelaPlanilha,
   config: TelaAjustes,
 };
 const PRONTAS: ReadonlySet<Tela> = new Set(Object.keys(TELA) as Tela[]);

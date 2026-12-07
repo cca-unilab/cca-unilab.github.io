@@ -36,6 +36,8 @@ function configurar() {
 
   // 3. Sincronização diária com o PNCP (pncp.js)
   garantirGatilhoPncp();
+  // 3b. Cópia de segurança diária ao meio-dia, de segunda a sexta (backup.js)
+  garantirGatilhoBackup();
 
   // 4. O antigo código de conexão (APP1) deixou de existir: agora cada pessoa entra com usuário e senha.
   props.deleteProperty('TOKEN');

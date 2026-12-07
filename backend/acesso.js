@@ -159,6 +159,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'conexoes') return verificarConexoes(!!req.forcar && u.nivel === 'administrador');
   // F11: agenda da equipe (aba só do servidor; cada pessoa recebe só o que pode ver)
   if (req.acao === 'agenda') return atenderAgenda(planilha, ctx, u, req);
+  // Administração → Planilha e backups (backup.js): listar, fazer cópia agora e restaurar
+  if (req.acao === 'backups') return atenderBackups(planilha, ctx, u, req);
 
   const gravados = [];
   const tabelas = tabelasDaPlanilha(planilha, gravados);
@@ -185,6 +187,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (u.nivel === 'administrador') resposta.planilha = planilha.getUrl();
   resposta.geracao_pncp = geracaoPncp();
   resposta.geracao_trabalho = geracaoTrabalho();
+  resposta.geracao_dados = geracaoDados();
   resposta.modo_teste_pncp = MODO_TESTE_PNCP;
   return resposta;
 }

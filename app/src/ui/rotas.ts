@@ -140,7 +140,7 @@ export const GRUPOS: GrupoMenu[] = [
       { tela: 'modo-admin', rotulo: 'Modo administrador', Icone: IconeCadeado, visivel: (u) => u?.nivel === 'administrador',
         descricao: 'Liga as ações de gestão com a senha de administrador (separada da senha do dia a dia); desliga sozinho em 15 minutos.' },
       { tela: 'planilha', rotulo: 'Planilha e backups', Icone: IconeBanco, origem: 'atual', visivel: soAdministrador,
-        descricao: 'Abrir a planilha de dados do sistema e consultar os backups.' },
+        descricao: 'Abrir a planilha de dados, ver as cópias de segurança (automáticas, de segunda a sexta ao meio-dia), fazer uma cópia agora e restaurar uma cópia.' },
     ],
   },
 ];

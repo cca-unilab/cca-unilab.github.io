@@ -109,8 +109,8 @@ function CartaoRecomecar() {
       <h2>Recomeçar dados de trabalho</h2>
       <p class="dica">
         <strong>Apaga</strong> fichas (com prioridade e ordem), Linha de produção, histórico, observações, prazos, ações e dados da DAPC, aqui e na planilha, e refaz as
-        fichas com a cópia do PCA. <strong>Mantém</strong> usuários, cadastros, feriados, links do SEI, o plano do PNCP e a auditoria. Não dá para desfazer: antes, faça uma
-        cópia da planilha (Arquivo → Fazer uma cópia).
+        fichas com a cópia do PCA. <strong>Mantém</strong> usuários, cadastros, feriados, links do SEI, o plano do PNCP e a auditoria. Não dá para desfazer: antes, use
+        “Fazer cópia agora” em Administração → Planilha e backups.
       </p>
       {!ligado ? (
         <p class="alerta">

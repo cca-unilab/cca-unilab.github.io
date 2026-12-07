@@ -20,6 +20,7 @@ let tabelas: Record<string, ReturnType<typeof nucleo.tabelaEmMemoria>>;
 let relogio = 0;
 let geracaoPncp: string | undefined;
 let geracaoTrabalho: string | undefined;
+let geracaoDados: string | undefined;
 let pedidos = 0;
 /** Quem o servidor falso considera conectado (permissões); null = grava tudo. */
 let usuarioServidor: { nivel: string; areas: string[] } | null = null;
@@ -39,7 +40,7 @@ function instalarServidor() {
           ? { ok: false, erro: 'A sessão não é mais válida. Entre novamente.', codigo: 401 }
           : req.acao === 'sair'
             ? { ok: true }
-            : { ...nucleo.processar(tabelas, req, agoraServidor(), filtro), geracao_pncp: geracaoPncp, geracao_trabalho: geracaoTrabalho };
+            : { ...nucleo.processar(tabelas, req, agoraServidor(), filtro), geracao_pncp: geracaoPncp, geracao_trabalho: geracaoTrabalho, geracao_dados: geracaoDados };
     return { ok: true, status: 200, json: async () => corpo } as Response;
   });
 }
@@ -57,6 +58,7 @@ beforeEach(async () => {
   });
   geracaoPncp = undefined;
   geracaoTrabalho = undefined;
+  geracaoDados = undefined;
   usuarioServidor = null;
   instalarServidor();
   await entrar('teste', 'x'); // cada teste começa com uma sessão aberta
@@ -202,6 +204,32 @@ describe('dados importados do PNCP apagados no servidor (modo de teste)', () => 
     tabelas.contratacoes.anexar(nucleo.registroParaLinha('contratacoes', { ...contratacao, objeto: 'Y' }, agoraServidor()));
     await sincronizar();
     expect((await buscar('contratacoes', contratacao.id))?.objeto).toBe('Y');
+  });
+});
+
+describe('restaurar uma cópia de segurança (geração dos dados)', () => {
+  const sei: RegistroSei = { id: 'c9', ano: 2026, link: 'https://depois', teste_em: '', teste_resultado: '', teste_processo: '', teste_detalhe: '', criado_em: 'T', atualizado_em: 'T' };
+
+  it('o aparelho apaga TUDO (inclusive o que não é dado de trabalho) e baixa a planilha restaurada', async () => {
+    geracaoDados = '1';
+    tabelas.sei.anexar(nucleo.registroParaLinha('sei', sei, agoraServidor()));
+    await sincronizar();
+    expect((await buscar('sei', 'c9'))?.link).toBe('https://depois');
+    // A cópia restaurada é de antes desse link
+    tabelas.sei.linhas().length = 0;
+    geracaoDados = '2';
+    await sincronizar();
+    expect(await buscar('sei', 'c9')).toBeUndefined();
+    expect(await lerInterno('_geracao_dados')).toBe('2');
+    expect(await listarFila()).toEqual([]);
+  });
+
+  it('a primeira vez que o aparelho vê a geração não apaga nada', async () => {
+    tabelas.sei.anexar(nucleo.registroParaLinha('sei', sei, agoraServidor()));
+    await sincronizar();
+    geracaoDados = '5';
+    await sincronizar();
+    expect((await buscar('sei', 'c9'))?.link).toBe('https://depois');
   });
 });
 

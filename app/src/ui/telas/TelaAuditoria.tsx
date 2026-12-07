@@ -30,6 +30,8 @@ const ACOES: Record<string, string> = {
   delegacao_ligada: 'Delegou a função de administrador',
   delegacao_desligada: 'Desligou a delegação',
   ver_como: 'Usou o “Ver como…”',
+  backup_criado: 'Fez uma cópia da planilha',
+  backup_restaurado: 'Restaurou uma cópia da planilha',
 };
 const ALERTAS = new Set(['login_recusado', 'troca_senha_recusada', 'senha_admin_recusada', 'modo_admin_recusado']);
 const fmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });

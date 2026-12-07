@@ -17,6 +17,7 @@ const recomecar = require('../../backend/recomecar_nucleo.js');
 const pcaNucleo = require('../../backend/pca_nucleo.js');
 const conexoes = require('../../backend/conexoes_nucleo.js');
 const agenda = require('../../backend/agenda_nucleo.js');
+const backup = require('../../backend/backup_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = Number(process.argv[2]) || 8787;
 
@@ -154,6 +155,41 @@ marcarEx(12, 'tr_final', 33, 6);
 banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-8/2026'), integrante_titular: '' });
 linha.executarLinha(ctxLinha, { op: 'dados_dapc', contratacao: '158565-5/2026', sintese: 'Cadeiras de escritório', valor_pesquisa: 120000 });
 let geracaoTrabalho = 1;
+let geracaoDados = 1;
+// Planilha e backups: as cópias ficam só na memória (fotografia das tabelas)
+const copias = [];
+function copiarTabelas(nome) {
+  if (copias.some((c) => c.nome === nome)) return;
+  const id = randomUUID();
+  copias.push({ id, nome, criado: new Date().toISOString(), url: 'https://drive.google.com/#' + id, dados: Object.fromEntries(Object.entries(tabelas).map(([e, t]) => [e, t.linhas().map((l) => [...l])])) });
+}
+function atenderBackups(ctx, u, req) {
+  if (!backup.podeVerBackups(u)) return { ok: false, erro: 'Você não tem permissão para isso.', codigo: 403 };
+  const agora = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const dia = `${p(agora.getDate())}/${p(agora.getMonth() + 1)}/${agora.getFullYear()}`;
+  const hora = `${p(agora.getHours())}h${p(agora.getMinutes())}`;
+  const extra = {};
+  if (req.operacao === 'copiar') {
+    extra.feita = backup.nomeBackupManual('Sistema CCA - dados', dia, hora);
+    copiarTabelas(extra.feita);
+    ctx.auditar([ctx.agora, u.login, 'backup_criado', extra.feita, '']);
+  } else if (req.operacao === 'restaurar') {
+    const problema = backup.problemaParaRestaurar(u, req.palavra);
+    if (problema) return { ok: false, erro: problema, codigo: 403 };
+    const origem = copias.find((c) => c.id === req.id);
+    if (!origem) return { ok: false, erro: 'Cópia não encontrada na pasta Backups.' };
+    const salvaguarda = backup.nomeAntesDeRestaurar('Sistema CCA - dados', dia, hora);
+    copiarTabelas(salvaguarda);
+    for (const [e, t] of Object.entries(tabelas)) {
+      t.linhas().length = 0;
+      (origem.dados[e] ?? []).forEach((l) => t.linhas().push([...l]));
+    }
+    geracaoDados++;
+    extra.restaurada = { de: origem.nome, salvaguarda };
+  }
+  return { ok: true, backups: backup.listaDeBackups(copias), pasta: copias.length ? 'https://drive.google.com/#backups' : '', planilha: 'https://docs.google.com/', automatica: true, hora: 12, manter: backup.QTD_BACKUPS_AUTO_MANTER, ...extra };
+}
 const abasPca = {
   Acompanhamento_PCA: { cabecalho: ['PGC', 'ID', 'Síntese do Objeto', 'Status', 'UD Centralizadora', 'Valor de pesquisa', 'Integrante administrativo do planejamento'], linhas: [['6/2026', 'u6', 'Material de laboratório', '3 - Seleção de fornecedor', 'PROAD', '', 'Servidor B'], ['5/2026', 'u5', 'não deve trocar', '5 - Suspenso', 'SGP', '130.000,00', 'Servidor A']] },
   Integrantes: { cabecalho: ['SIAPE', 'Vocativo'], linhas: [['1', 'Servidor A']] },
@@ -250,6 +286,7 @@ function atender(req) {
   }
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
+  if (req.acao === 'backups') return atenderBackups(ctx, u, req);
   if (req.acao === 'recomecar') {
     const problema = recomecar.problemaParaRecomecar(u, true, req.palavra);
     if (problema) return { ok: false, erro: problema, codigo: 403 };
@@ -332,7 +369,7 @@ function atender(req) {
   const ajustar = (e, r, existente) => (e === 'fichas' ? linha.ajustarStatusDaFicha(nucleo.bancoDeTabelas(tabelas, '').listar('linhas'), r, existente) : r);
   const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar, ajustar));
   delete r.log;
-  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1', geracao_trabalho: String(geracaoTrabalho) };
+  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1', geracao_trabalho: String(geracaoTrabalho), geracao_dados: String(geracaoDados) };
 }
 
 createServer((req, res) => {

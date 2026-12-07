@@ -1088,6 +1088,32 @@ uma camada adicional de proteção).
   Substitui o botão "Copiar dados do PCA". Arquivos: `backend/recomecar_nucleo.js` (`problemaParaRecomecar`), `backend/recomecar.js`
   (`recomecarDados`, `geracaoTrabalho`), `app/src/sync/motor.ts` (`recomecarDados`, `conferirGeracaoTrabalho`),
   `app/src/dados/repositorio.ts` (`esquecerFila`), `app/src/ui/telas/TelaAjustes.tsx` (`CartaoRecomecar`).
+- **Preparação para a CCA e a DAPC começarem a usar** (combinado em 07/12/2026): fazer os itens indispensáveis; o usuário testa
+  alguns dias já fora do modo de teste; depois o sistema é recomeçado mais uma vez, mantendo só o que for combinado. Ordem:
+  (1) cópia de segurança automática; (2) revisão de segurança; (3) roteiro para um colega da CCA e um da DAPC testarem;
+  (4) saída do modo de teste (antes, combinar o recomeço final); (5) decidir sobre o e-mail semanal das segundas-feiras.
+- **Cópia de segurança automática** (construída em 07/12/2026, mesmo padrão do sistema PCA antigo):
+  - **Uma cópia completa por dia, de segunda a sexta, ao meio-dia**, na subpasta **"Backups"** criada ao lado da planilha
+    (a planilha fica numa pasta do Meu Drive da conta Unilab; o usuário decidiu **não** movê-la agora — se mudar de pasta, mova
+    a "Backups" junto). Nome "Sistema CCA - dados (bkp-auto DD/MM/AAAA)"; se a do dia já existe, não cria outra. Ficam **só as
+    últimas 30 automáticas**; as mais antigas vão para a lixeira do Drive (recuperáveis por ~30 dias). As outras nunca são apagadas.
+  - **Permissão nova**: Drive completo (`auth/drive`), escolhida pelo usuário — o script roda só na conta Unilab e só mexe na
+    planilha e na pasta Backups. (`drive.file` foi descartada: no Apps Script não funciona com o DriveApp.)
+  - **Tela Administração → Planilha e backups**: Administrador (e o delegado) veem a situação (ligada ou não, última cópia),
+    abrem a planilha e a pasta, a lista de cópias, e usam **"Fazer cópia agora"** (nome "(bkp DD/MM/AAAA HHhMM)", fica na
+    auditoria, nunca é apagada sozinha). Um clique = uma ida ao servidor, que devolve a lista atualizada.
+  - **Restaurar** (decidido pelo usuário): **só o Administrador**, com o **modo administrador ligado** e digitando **RESTAURAR**.
+    Antes, guarda o estado atual numa cópia "(antes de restaurar …)" — para desfazer, restaura-se essa. Volta todas as abas,
+    **menos** Usuarios, Sessoes, Auditoria e LOG_SYNC (senhas e o registro de quem fez o quê não voltam no tempo); abas criadas
+    depois da cópia ficam vazias. Só aceita arquivos da pasta Backups. Fica na auditoria. Todos os aparelhos apagam a cópia
+    deles e baixam tudo de novo (geração dos dados); o que alguém deixou sem enviar se perde.
+  - Arquivos: `backend/backup_nucleo.js` (regras: nomes, `automaticasExcedentes`, `podeVerBackups`, `problemaParaRestaurar`,
+    `abasParaRestaurar`), `backend/backup.js` (`instalarGatilhoBackupAutomatico`, `executarBackupAutomatico`,
+    `gatilhoBackupAutomatico`, `removerGatilhoBackupAutomatico`, `garantirGatilhoBackup`, `atenderBackups`, `restaurarCopia`,
+    `geracaoDados`), `app/src/ui/acoes/backups.ts`, `app/src/ui/telas/TelaPlanilha.tsx`, `app/src/sync/motor.ts`
+    (`conferirGeracaoDados`). Testes: `app/src/sync/backup.test.ts` e `motor.test.ts`.
+  - **Para ligar** (uma vez, conta Unilab): no editor do Apps Script, executar `instalarGatilhoBackupAutomatico` e autorizar o
+    Drive. Ele liga o gatilho e já faz a cópia do dia.
 - **Saída do modo de teste**: depois da tela Cadastros. Ficam bloqueados "Apagar dados importados" e "Recomeçar dados de
   trabalho", e a busca diária no PNCP é religada. Antes: cópia de segurança da planilha e nova revisão de segurança.
 

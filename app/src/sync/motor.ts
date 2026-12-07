@@ -85,6 +85,8 @@ interface RespostaSync {
   /** Muda quando os dados importados do PNCP são apagados no servidor (modo de teste). */
   geracao_pncp?: string;
   geracao_trabalho?: string;
+  /** Muda quando uma cópia de segurança é restaurada (backup.js): o aparelho apaga tudo e baixa de novo. */
+  geracao_dados?: string;
   modo_teste_pncp?: boolean;
 }
 
@@ -376,8 +378,22 @@ export async function zerarDadosPncp(): Promise<void> {
  */
 async function conferirGeracaoPncp(r: RespostaSync): Promise<boolean> {
   if (r.modo_teste_pncp !== undefined) await salvarInterno('_modo_teste_pncp', r.modo_teste_pncp);
+  const restaurou = await conferirGeracaoDados(r);
   const recomecou = await conferirGeracaoTrabalho(r);
-  return (await conferirImportados(r)) || recomecou;
+  return (await conferirImportados(r)) || recomecou || restaurou;
+}
+
+/** Uma cópia de segurança foi restaurada na planilha: apaga TODA a cópia deste aparelho (e a fila) e baixa tudo de novo. */
+async function conferirGeracaoDados(r: RespostaSync): Promise<boolean> {
+  if (r.geracao_dados === undefined) return false;
+  const conhecida = await lerInterno<string>('_geracao_dados');
+  if (conhecida === r.geracao_dados) return false;
+  await salvarInterno('_geracao_dados', r.geracao_dados);
+  if (conhecida === undefined) return false; // primeira vez neste aparelho: nada a limpar
+  await esquecerFila(ENTIDADES);
+  await limparEntidades(ENTIDADES);
+  await salvarInterno('_cursor', undefined);
+  return true;
 }
 
 /** Os dados de trabalho foram recomeçados: apaga a cópia deste aparelho (e o que ficou na fila) e baixa tudo de novo. */
