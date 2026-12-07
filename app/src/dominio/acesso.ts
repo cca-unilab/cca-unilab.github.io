@@ -63,6 +63,18 @@ export interface Poderes {
 
 export const SEM_PRAZO = 'SEM_PRAZO';
 
+/**
+ * Seções da tela Usuários (F10, 07/12/2026): quem entra no sistema, quem é só cadastro (sem usuário nem senha, ex.:
+ * integrante de outra unidade) e, à parte, os desativados (de um tipo ou de outro).
+ */
+export function separarPorAcesso<T extends Pick<Usuario, 'ativo' | 'sem_acesso'>>(pessoas: T[]): { comAcesso: T[]; semAcesso: T[]; desativados: T[] } {
+  return {
+    comAcesso: pessoas.filter((p) => p.ativo && !p.sem_acesso),
+    semAcesso: pessoas.filter((p) => p.ativo && p.sem_acesso),
+    desativados: pessoas.filter((p) => !p.ativo),
+  };
+}
+
 type Perfil = Pick<Usuario, 'nivel' | 'areas'> & { poderes?: Pick<Poderes, 'coordena'> & Partial<Poderes> };
 
 /** Coordena = edita tudo. Sem os poderes calculados pelo servidor, vale o nível. */

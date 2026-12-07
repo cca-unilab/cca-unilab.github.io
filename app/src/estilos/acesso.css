@@ -66,6 +66,16 @@ legend small { font-weight: 500; text-transform: none; letter-spacing: 0; }
   cursor: pointer;
 }
 .linha-usuario:last-child { border-bottom: none; }
+/* Tela Usuários em seções (F10, 07/12/2026): com acesso, sem acesso e desativados (recolhida) */
+.secao-usuarios { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 10px; font-size: 18px; }
+.secao-usuarios:first-of-type { margin-top: 4px; }
+.secao-usuarios small, .secao-usuarios-desativados summary small { color: var(--texto-2); font-size: 15px; font-weight: 600; }
+.secao-usuarios + .dica { margin: -4px 0 10px; }
+.secao-usuarios-desativados { margin-top: 22px; }
+.secao-usuarios-desativados summary { display: flex; align-items: baseline; gap: 8px; min-height: var(--toque); cursor: pointer; font-size: 18px; font-weight: 700; }
+.secao-usuarios-desativados summary::before { content: '▸'; }
+.secao-usuarios-desativados[open] summary::before { content: '▾'; }
+.secao-usuarios-desativados .lista-usuarios { margin-top: 8px; }
 .linha-usuario[aria-current='true'] { background: var(--primaria-suave); }
 .com-pc .linha-usuario:hover { background: var(--superficie-2); }
 .linha-usuario .nome { display: flex; flex-direction: column; min-width: 0; }

@@ -368,6 +368,10 @@ _Pedida em 03/12/2026._
     `PainelUsuario.tsx` (formulário completo, interruptor "Tem acesso ao sistema", CPF e Copiar CPF só para o Administrador);
     `TelaCadastros.tsx` e `PainelCadastros.tsx` ficaram só com Unidades e Modalidades.
   - Testes: `app/src/dominio/cadastros.test.ts` (pessoas, CPF e SIAPE) e `app/src/sync/equipe.test.ts`.
+- **Ajuste pedido em 07/12/2026:** a tela Usuários ficou dividida em seções: **Com acesso ao sistema** e **Sem acesso ao
+  sistema**, cada uma com a contagem no título; os **desativados** vão para uma terceira seção, recolhida (decisões do usuário).
+  Função nova `separarPorAcesso` em `app/src/dominio/acesso.ts` (teste em `app/src/dominio/acesso.test.ts`); tela em
+  `app/src/ui/telas/TelaUsuarios.tsx`; estilo das seções em `app/src/estilos/acesso.css`.
 
 ---
 

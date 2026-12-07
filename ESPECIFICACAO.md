@@ -171,6 +171,8 @@ Todas as demais pessoas entram como **visitantes**.
   - **Só o Administrador** (modo administrador ou delegado) cadastra e altera pessoas. **CPF: só o Administrador vê**
     (a Coordenação não precisa; a DAPC não tem acesso). **SIAPE**: visível a quem vê a tela. CPF e SIAPE ficam só na aba
     Usuarios (nunca baixados pelos aparelhos) e a auditoria diz que mudaram, nunca o número.
+  - **Seções (07/12/2026):** "Com acesso ao sistema" e "Sem acesso ao sistema", cada uma com a contagem no título; os
+    **desativados** (de um tipo ou de outro) ficam numa terceira seção, recolhida. As contagens acompanham a busca e o filtro.
   - Filtro por unidade e busca (nome, e-mail, SIAPE). Os **nomes das fichas que não são de nenhuma pessoa** (troca pelo
     integrante certo) ficam aqui, para quem coordena.
 - Fica para a **Etapa 2B**: modo administrador com senha separada, coordenador substituto, delegação, "Ver como…".
