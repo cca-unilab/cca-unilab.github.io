@@ -255,6 +255,7 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 | 3 – Seleção de fornecedor | Seleção · Empenho · Formalização |
 | 4 – Concluído | Contrato ou ata assinados, ou, só com empenho, extrato publicado |
 | 5 – Suspenso · 6 – Cancelado | Podem ocorrer em qualquer etapa; o sistema guarda a etapa em que o processo estava |
+| 7 – Não continuada · 8 – Levada para o ano seguinte | Só pela **virada do ano** (07/12/2026; seção 5B, "Tela Virada do ano"): a demanda fica no ano dela, só para consulta |
 
 - **Processo devolvido pela unidade demandante** (Portaria 811, art. 7º, §§ 3º e 4º): a demanda **volta ao Status 0** —
   o coordenador não registra o processo ou **apaga o número** e aguarda o novo.
@@ -830,10 +831,58 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
 
 ### Anos
 - **Cada ano é visto separadamente**; um botão permite ver anos anteriores.
-- **Virada de ano** (a construir depois): as demandas não finalizadas do ano anterior precisam ser
+- **Virada de ano**: as demandas não finalizadas do ano anterior precisam ser
   **migradas no PGC** (recebem novo número no ano seguinte; ex.: 105/2026 → 57/2027) ou são
   consideradas **não continuadas**. O sistema avisa e pede a decisão; migrar exige **relacionar** a
   demanda antiga com uma demanda do ano seguinte no PNCP.
+
+#### Tela Virada do ano (CCA · Coordenação) — decidida e construída em 07/12/2026
+Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no mesmo dia (backend @41, commit 71e5afc).
+- **Ano em uso**: as telas (Demandas, Plano, Linha de produção, Prazos, Acompanhamento, CheckList, Início) abrem no ano da
+  **última virada feita**; antes da primeira, 2026. **Não muda sozinho em 1º de janeiro**. O seletor de ano continua mostrando
+  os anteriores.
+- **1º momento: anotar, aos poucos.** A tela fica liberada assim que o PCA do ano seguinte aparece no Plano (a busca diária no
+  PNCP já lê o ano atual e o seguinte). Para cada demanda do ano em uso que **não está concluída nem cancelada** (Status 0, 1,
+  2, 3 e 5), a Coordenação anota **"Continua em …"** (escolhe a demanda do ano seguinte) ou **"Não continua"**.
+  - Anotar **não muda nada** nas outras telas, e cada anotação pode ser desfeita até a virada. Um clique = uma ida ao servidor.
+  - Cada demanda do ano seguinte recebe **uma só**, e só se ainda não tiver trabalho próprio (Linha de produção, prazos, equipe
+    ou CheckList).
+  - O sistema **sugere** o par quando o PCA antigo já ligou as duas (mesmo ID da linha, depois da "Migração de Dados Ativos"
+    dele) ou quando o processo do SEI é o mesmo.
+  - Botão para marcar de uma vez como "Não continua" as **sem processo e não classificadas** ainda sem decisão.
+- **"Simular"**: mostra, **sem gravar nada**, o que a virada faria com o que já foi anotado (as sem decisão ficam de fora e são
+  contadas). Serve também para conferir com os dados reais antes da virada.
+- **2º momento: "Virar para AAAA".** Só a **Coordenação** (Coordenador, Substituto, Administrador), **com todas anotadas**,
+  digitando **VIRAR**. O sistema:
+  1. faz uma **cópia de segurança** na pasta Backups ("… (antes da virada AAAA - data hora)"), que nunca é apagada sozinha;
+  2. **copia o trabalho** de cada demanda levada para o número novo: ficha (prioridade, Status, modalidade, integrantes, UD,
+     processo de contratação, valores), Linha de produção (etapa, caminho, itens) com o histórico e as versões anteriores, prazos
+     com o histórico e a ação/cobrança, equipe de planejamento, CheckList, dados da DAPC, link e leitura do SEI e o "Manter o
+     daqui". O histórico da Linha ganha a anotação "Virada do ano: veio da demanda 105/2026". **Processo de origem e nº do DFD
+     não vão** (são do ano; regra do sistema antigo: o processo de origem muda na virada) — fica o que a demanda nova já tiver.
+     Objeto, valor e categoria são os do PNCP do ano novo. No ano novo, a demanda entra **no fim do seu nível** de prioridade;
+  3. **a demanda antiga fica no ano anterior, para consulta** (decidido pelo usuário: as levadas **não somem**), com tudo o
+     que tinha no dia da virada. Ganha o Status **"8 - Levada para o ano seguinte"** (aparece "Levada para 57/2027") ou
+     **"7 - Não continuada"** (situação própria, decidida pelo usuário: **não** vira Cancelada);
+  4. registra a virada (aba **Viradas**) e a auditoria; as telas passam a abrir no ano novo.
+- **Concluídas e canceladas** ficam no ano delas, **sem apagar nada** (o sistema antigo apagava; os registros da DAPC das
+  arquivadas ficavam soltos).
+- **Encerradas (Status 7 e 8) são só consulta**: em Demandas, seções próprias e fechadas, **"Não continuadas"** e **"Levadas
+  para o ano seguinte"** (só aparecem depois da virada); na Linha de produção, a faixa "Encerradas na virada do ano"; nos
+  painéis, um aviso. **Ficam fora** do Início, dos Pontos de atenção e do limite de 4 processos (não contam duas vezes). O
+  servidor **recusa** qualquer mudança nelas (ficha, SEI, Linha, prazos, CheckList), e ninguém escolhe os Status 7 ou 8 à mão.
+  O "Atualizar pelo PCA" não mexe nelas.
+- **Desfazer** (decidido pelo usuário): o **Administrador restaura** a cópia "antes da virada" em Planilha e backups; o que for
+  feito depois da virada se perde.
+- **Convivência com o sistema antigo**: a planilha do PCA continua **só lida**; cada sistema faz a sua virada. Ficou para uma
+  tarefa à parte a revisão do "Iniciar Novo Ciclo" do sistema antigo (`virada_ciclo.js`): a limpeza não apaga os registros da
+  DAPC e do CheckList das demandas arquivadas, e o ano sugerido é o atual em vez do seguinte.
+- O **Recomeçar dados de trabalho** (seção 9) apaga também as anotações e viradas (aba Viradas).
+- Arquivos: `backend/virada_nucleo.js` (regras: `situacaoVirada`, `anotarVirada`, `naoContinuarVarias`, `planoDaVirada`,
+  `problemaParaVirar`, `problemaCongelada`, `anoEmUsoVirada`), `backend/virada.js` (`atenderVirada`, ação "virada"),
+  `backend/acesso.js` (`validarComVirada` e a recusa nas ações), `app/src/dominio/virada.ts` (`anoEmUso`, `congelada`,
+  `rotuloVirada`), `app/src/dados/ganchos.ts` (`useAnoEmUso`), `app/src/ui/acoes/virada.ts`, `app/src/ui/telas/TelaVirada.tsx`,
+  `app/src/estilos/virada.css`. Entidade nova **viradas**. Testes: `app/src/sync/virada.test.ts`.
 
 ---
 
@@ -1135,7 +1184,7 @@ uma camada adicional de proteção).
     religa o modo de teste; o usuário faz "Fazer cópia agora" e "Recomeçar dados de trabalho"; o Claude desliga o modo de teste
     de novo. Nos dias de uso o botão nunca aparece. **Segue a regra atual**: apaga fichas (refeitas do PCA), Linha de produção,
     histórico, observações, prazos, ações, DAPC, CheckLists e equipes; mantém usuários, cadastros, feriados, links e leituras do
-    SEI, plano do PNCP, agenda e auditoria.
+    SEI, plano do PNCP, agenda e auditoria. Desde 07/12/2026 apaga também as anotações e viradas da Virada do ano (aba Viradas).
   - **E-mail semanal das segundas-feiras** (o do sistema antigo, `email_resumo_integrantes.js`): decidido em 07/12/2026 que,
     **por enquanto, o sistema novo não terá**. Pode voltar a ser discutido depois (exigiria a permissão do Gmail).
 
