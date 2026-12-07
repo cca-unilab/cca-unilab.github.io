@@ -1117,7 +1117,12 @@ uma camada adicional de proteção).
     `geracaoDados`), `app/src/ui/acoes/backups.ts`, `app/src/ui/telas/TelaPlanilha.tsx`, `app/src/sync/motor.ts`
     (`conferirGeracaoDados`). Testes: `app/src/sync/backup.test.ts` e `motor.test.ts`.
   - **Para ligar** (uma vez, conta Unilab): no editor do Apps Script, executar `instalarGatilhoBackupAutomatico` e autorizar o
-    Drive. Ele liga o gatilho e já faz a cópia do dia.
+    Drive. Ele liga o gatilho e já faz a cópia do dia. **Feito e conferido pelo usuário em 07/12/2026** (pasta e cópia apareceram).
+- **Revisão de segurança antes da saída do modo de teste** (07/12/2026): feita por três revisores independentes; **nada grave**.
+  Detalhes em `SEGURANCA.md` ("Segunda revisão"). O usuário **deixou as correções para depois** (achados A–E: modalidade desfeita
+  por outra área, data e valores na sincronização, Conferir no SEI sem nº do processo, pasta Backups compartilhada, reforços
+  pequenos) e **aceitou** o risco do SEI lento travar a fila. Conferido por ele: a pasta da planilha e a pasta Backups estão só com a
+  conta Unilab; a planilha do PCA não está compartilhada por link.
 - **Saída do modo de teste**: depois da tela Cadastros. Ficam bloqueados "Apagar dados importados" e "Recomeçar dados de
   trabalho", e a busca diária no PNCP é religada. Antes: cópia de segurança da planilha e nova revisão de segurança.
 
