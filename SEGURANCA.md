@@ -52,4 +52,36 @@ compilação), que não são publicadas.
 2. **Compartilhamento do projeto "Sistema CCA API" (Apps Script):** só o dono. Quem edita o projeto pode executar
    `acessoDoAdministrador()` e assumir o sistema. **Conferido em 27/11/2026: OK.**
 3. Executar **`testarProtecaoFormulas()`** no editor uma vez: deve mostrar "OK — nenhuma fórmula foi criada". **Feito em 27/11/2026: OK.**
-4. Ao sair do modo de teste: repetir esta revisão para o que tiver mudado.
+4. Ao sair do modo de teste: repetir esta revisão para o que tiver mudado. **Feito em 07/12/2026** (seção abaixo).
+5. **Pasta da planilha e pasta "Backups":** só o dono (cada cópia leva a aba Usuarios, com CPF e hashes). **Conferido em 07/12/2026: OK.**
+6. **Planilha antiga "PCA - ACOMPANHAMENTO":** sem compartilhamento por link (o código dela aparece no repositório público).
+   **Conferido em 07/12/2026: OK** (compartilhada só com pessoas).
+
+## Segunda revisão (07/12/2026)
+
+**Escopo:** tudo o que mudou desde 27/11 (Linha de produção, Prazos, DAPC, CheckList, Cadastros, Agenda, SEI, PCA, Recomeçar,
+cópias de segurança), feita por três revisores independentes: permissões no servidor, chamadas externas e injeção, app no navegador.
+**Nada grave (Alta).** Conferido OK: todas as ações do servidor conferem quem pode; CPF, aniversário, Ausencias, sessões e auditoria
+não vão a quem não pode; proteção contra fórmulas em todas as gravações (inclusive restauração); relatório do CheckList escapado e
+nunca salvo no Drive; nenhum arquivo do Drive é aberto por um código vindo do pedido; link do SEI preso ao endereço oficial; nada
+monta HTML a partir de dados no app; CSP intacta; o service worker não guarda respostas do servidor; Sair apaga tudo do aparelho;
+`npm audit` sem vulnerabilidades no que vai para o site.
+
+**Achados — o usuário decidiu deixar as correções para depois (07/12/2026):**
+| # | Achado | Gravidade | Correção prevista |
+|---|---|---|---|
+| A | Qualquer área consegue **desfazer a "Modalidade definida"** na Linha (`linha_nucleo.js`, `marcar` chama `desmarcarModalidade` antes de `podeMarcarItem`). | Média | Conferir `podeMarcarItem` também em `desmarcarModalidade`. |
+| B | Na sincronização, quem edita só alguns campos (DAPC: valor da pesquisa e nº do DFD; DILIC/SAD: valor homologado; todos: link do SEI) pode mandar **`atualizado_em` no futuro** (as edições seguintes da Coordenação naquela ficha passam a ser ignoradas) e **valores sem conferência** (texto no lugar de número, tamanho). | Média | `filtroDePermissao`: data do servidor para quem não edita tudo; `validarRegistro` das fichas: número 0–1e12, formato do DFD, só ids existentes. |
+| C | **Conferir no SEI** com a ficha ainda sem "Processo de contratação": alguém de outra área pode colar o link de outro processo e o sistema marca itens e etapas com ele. | Baixa | Sem número na ficha e sem coordenar: guardar a leitura, sem aplicar na Linha. |
+| D | **Pasta Backups** herda o compartilhamento da pasta onde está; cada cópia tem a aba Usuarios. Hoje está só com o dono (conferência 5). | Média se compartilhada | Recusar a cópia e avisar na tela se a pasta estiver compartilhada. |
+| E | Reforços: conferir o link do SEI também ao mostrar (`BlocoSei.tsx`); `followRedirects: false` no SEI; impedir o app dentro de moldura de outro site; tirar `PCA_PLANILHA_ID_PADRAO` (`pncp.js`) do código público (usar só a propriedade do script). | Baixa | — |
+
+**Riscos aceitos novos (07/12/2026):**
+- **SEI lento trava a fila:** "Testar/Conferir no SEI" chama o SEI com a trava geral do servidor; com o SEI lento, cliques repetidos
+  podem deixar o sistema lento para todos por alguns minutos. Aceito pelo usuário por enquanto.
+- **Sessão que vence com alterações não enviadas** (fim do dia ou 2 h sem uso): os dados ficam no aparelho até a mesma pessoa entrar
+  de novo (assim nada se perde); se outra pessoa entrar, são apagados antes. Só "Sair" apaga na hora.
+- **SIAPE, e-mail e nome completo** aparecem para quem vê a tela Usuários (Coordenação e substituto), como decidido na F10. CPF e
+  aniversário continuam só para o modo administrador/delegado (corrige a frase de 30/11 acima, que dizia que o SIAPE não ia na lista).
+- **Moldura (clickjacking):** o GitHub Pages não permite proibir que outro site mostre o app numa moldura; os navegadores atuais abrem
+  a moldura sem a sessão (tela de login), o que limita o risco.
