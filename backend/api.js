@@ -14,6 +14,10 @@ function doPost(e) {
   let resposta;
   try {
     const req = JSON.parse(e.postData.contents);
+    // F14 (07/12/2026): visão de visitante — pedidos públicos, sem sessão (só os campos liberados em publico_nucleo.js)
+    if (typeof req.acao === 'string' && req.acao.indexOf('publico_') === 0) {
+      return ContentService.createTextOutput(JSON.stringify(atenderPublico(req))).setMimeType(ContentService.MimeType.JSON);
+    }
     const trava = LockService.getScriptLock();
     trava.waitLock(30000);
     try {

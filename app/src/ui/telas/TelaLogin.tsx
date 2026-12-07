@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { APP } from '../../app.config';
 import { entrar, ErroApi, lerMotivoSaida, sair, trocarSenha } from '../../sync/motor';
+import { entrarComoVisitante } from '../visitante/visitante';
 import { useSessao } from '../sessao';
 
 const mensagem = (e: unknown) => (e instanceof ErroApi || e instanceof Error ? e.message : 'Não foi possível concluir.');
@@ -73,6 +74,10 @@ export function TelaLogin() {
           {ocupado ? 'Entrando…' : 'Entrar'}
         </button>
         <p class="dica">Esqueceu a senha ou ainda não tem acesso? Fale com o administrador do sistema.</p>
+        {/* F14 (07/12/2026): visão de visitante, sem usuário nem senha */}
+        <button type="button" class="botao" onClick={entrarComoVisitante}>
+          Entrar como visitante
+        </button>
       </form>
     </div>
   );

@@ -68,7 +68,7 @@ export const GRUPOS: GrupoMenu[] = [
       // F13 (07/12/2026): Demandas, Agenda e Painéis externos vieram do grupo CCA (todos veem)
       { tela: 'demandas', rotulo: 'Demandas', Icone: IconeTarefas,
         descricao: 'Prioridade, ordem de processamento, status, integrantes, modalidade e processos de cada demanda do ano.' },
-      { tela: 'calendario', rotulo: 'Calendário', Icone: IconeCalendario, origem: 'atual',
+      { tela: 'calendario', rotulo: 'Calendário de Contratações', Icone: IconeCalendario, origem: 'atual',
         descricao: 'Calendário de Contratações do ano: demandas em andamento (com a etapa), previstas (na ordem de processamento) e concluídas.' },
       { tela: 'linha', rotulo: 'Linha de produção', Icone: IconeFluxo, origem: 'linha',
         descricao: 'Os processos em colunas, uma por etapa (da Abertura à Formalização), com o que falta, de qual área e o prazo de cada um.' },

@@ -25,6 +25,7 @@ Situações possíveis:
 | F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Implementada em 03/12/2026 (aprovada pelo usuário) |
 | F12 | TEMPORÁRIO: modo administrador sempre ligado até liberar o sistema aos servidores | Implementada em 07/12/2026 (desligar ao liberar) |
 | F13 | Menu por perfil: o que cada um vê (Demandas, Agenda e Painéis externos no Acompanhamento; CCA só para a Coordenação; outras áreas trancadas) | Implementada em 07/12/2026 |
+| F14 | Visão de visitante (sem login): só Painéis externos e Calendário de Contratações | Implementada em 07/12/2026 (Painéis externos do visitante: a desenhar) |
 
 ---
 
@@ -512,3 +513,45 @@ _Pedida em 07/12/2026._
     (`app/src/ui/paineis/PainelAusencia.tsx`).
   - Início: não mexido (está em reconstrução).
   - Testes: `app/src/ui/rotas.test.ts` (novo) e `app/src/sync/agenda.test.ts`.
+
+## F14 — Visão de visitante (e da gestão superior)
+_Pedida em 07/12/2026._
+
+- **O que o usuário pediu:** "Vamos começar a implementar a visão de visitante. Acho que ela deve servir para a gestão
+  superior também se for bem planejada."
+- **Já previsto na ESPECIFICACAO.md:** seção 3.5 (visitante só pelo link, sem login; gestão superior com link pessoal sem
+  senha, revogável, sem observações internas), seção 8 (computador primeiro; páginas sem dados sensíveis) e decisões em
+  aberto 2 e 3 (seção 10).
+- **Conferido no código (07/12/2026):** o servidor (`backend/appsscript.json`) roda **com a conta da CCA** e aceita chamadas
+  **sem login de Google** ("Qualquer pessoa, inclusive anônima") — o login do app já funciona assim. Então uma página no
+  GitHub Pages pode pedir ao servidor dados públicos **sem o visitante autorizar nada** (o problema que arquivou o painel da
+  Secom no sistema antigo era o visitante ter de autorizar o script). Falta só um pedido público no servidor que devolva
+  **apenas os campos liberados**.
+- **Decidido pelo usuário (07/12/2026):**
+  1. **Escopo só do visitante.** A gestão superior fica para uma atualização futura ("caso a administração superior precise
+     de acesso, planejaremos isso em atualizações futuras").
+  2. O visitante vê **apenas duas telas: Painéis externos e Calendário** — e a tela Calendário passa a se chamar
+     **Calendário de Contratações** (no menu também). **Todas as outras telas ficam invisíveis** para o visitante.
+  3. Nunca aparece ao visitante: CPF, SIAPE, nomes de servidores, observações internas, links do SEI, prazos, agenda.
+  4. **Entrada:** por um **link direto** (ex.: `…/#/visitante`) e também por um botão **"Entrar como visitante"** na tela
+     de login. Sem usuário nem senha.
+  5. **Calendário de Contratações** para o visitante: só a lista (grupos, filtros e botão de ano); **tocar numa demanda não
+     abre nada** — a ficha da demanda fica só para a equipe.
+  6. **Painéis externos:** o conteúdo para o visitante será desenhado depois; por enquanto aparece como "em construção".
+- **Como fazer (técnico):** o servidor já roda com a conta da CCA e aceita chamadas sem login de Google
+  (`backend/appsscript.json`), então o visitante **não precisa autorizar nada** (o problema do sistema antigo). Um pedido
+  público novo no servidor devolve **só os campos do Calendário** (PGC, UD, objeto, categoria, status, etapa, ordem de
+  processamento), guardado pronto por alguns minutos para aguentar muitas visitas. O visitante não recebe a sincronização
+  da equipe (nada fica guardado no aparelho dele além dessa lista).
+- **O que foi feito (07/12/2026):**
+  - Servidor: `backend/publico_nucleo.js` (`CAMPOS_PUBLICOS`, `calendarioPublico`: só os campos liberados) e
+    `backend/publico.js` (`atenderPublico`: lê a planilha e guarda a resposta pronta por 5 minutos). Em `backend/api.js`,
+    `doPost` atende os pedidos `publico_…` **antes** de exigir a sessão; os demais pedidos continuam exigindo login.
+  - App: `chamarPublico` em `app/src/sync/motor.ts`; modo visitante em `app/src/ui/visitante/visitante.ts`
+    (`entrarComoVisitante`, `sairDoVisitante`, `desligarVisitante`, `telaDoVisitante`, `useVisitante`, link `#/visitante`);
+    tela do visitante em `app/src/ui/visitante/EstruturaVisitante.tsx` (`EstruturaVisitante`, `CalendarioVisitante`,
+    `PaineisVisitante`); a lista do calendário virou o componente `CalendarioContratacoes` em
+    `app/src/ui/telas/TelaCalendario.tsx` (equipe e visitante); botão "Entrar como visitante" em
+    `app/src/ui/telas/TelaLogin.tsx`; `Portaria` em `app/src/ui/App.tsx`; menu da equipe: "Calendário de Contratações"
+    (`app/src/ui/rotas.ts`); estilos em `app/src/estilos/visitante.css`.
+  - Teste: `app/src/sync/publico.test.ts` (só os campos liberados; nada de nomes, processos, valores e observações).

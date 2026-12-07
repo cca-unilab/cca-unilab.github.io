@@ -1,0 +1,7 @@
+/* Visão de visitante (F14, 07/12/2026): app/src/ui/visitante/EstruturaVisitante.tsx */
+.visitante-marca { display: flex; align-items: center; gap: 10px; padding: 6px 8px; font-weight: 700; }
+.visitante-marca span { flex: 1; min-width: 0; }
+.visitante-selo { margin: 0 10px 4px; font-size: 12px; }
+/* No visitante, a linha do calendário não abre nada */
+.cal-linha.so-leitura { cursor: default; }
+.cal-linha.so-leitura:hover { box-shadow: none; }

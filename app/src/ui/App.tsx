@@ -31,6 +31,8 @@ import { TelaPlanilha } from './telas/TelaPlanilha';
 import { TelaVirada } from './telas/TelaVirada';
 import { FaixasTopo } from './layout/FaixasTopo';
 import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
+import { EstruturaVisitante } from './visitante/EstruturaVisitante';
+import { desligarVisitante, useVisitante } from './visitante/visitante';
 import { PainelUsuario } from './paineis/PainelUsuario';
 import { useSessao, useUsuario } from './sessao';
 import { useUsuarios } from './acoes/usuarios';
@@ -170,11 +172,15 @@ function Estrutura() {
 /** Sem sessão → login; com senha provisória → criar a senha; senão, o app. */
 function Portaria() {
   const sessao = useSessao();
+  const visitante = useVisitante();
   const { fecharPainel } = useEstado();
   // Trocou a pessoa (ou saiu): nada da tela anterior pode continuar aberto
   useEffect(() => fecharPainel(), [sessao?.usuario.id]);
+  useEffect(() => {
+    if (sessao) desligarVisitante();
+  }, [sessao]);
   if (sessao === undefined) return null;
-  if (!sessao) return <TelaLogin />;
+  if (!sessao) return visitante ? <EstruturaVisitante /> : <TelaLogin />;
   if (sessao.trocar_senha) return <TelaCriarSenha />;
   return <Estrutura key={sessao.usuario.id} />;
 }

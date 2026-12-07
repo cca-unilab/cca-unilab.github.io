@@ -1,20 +1,43 @@
 // Tela Calendário de Contratações (ESPECIFICACAO.md, seção 6): Demandas em andamento, previstas e concluídas, no
 // padrão do sistema antigo. Só leitura; tocar abre o painel da demanda. Todos veem.
+// F14 (07/12/2026): a lista (CalendarioContratacoes) é a mesma da visão de visitante, que não abre nada ao tocar.
 import { useMemo, useState } from 'preact/hooks';
 import {
   distintos, FILTRO_CALENDARIO_VAZIO, GRUPOS_CALENDARIO, montarCalendario, passaNoFiltro, type GrupoCalendario,
 } from '../../dominio/calendario';
 import { anoPadrao, anosDisponiveis } from '../../dominio/contratacoes';
+import type { Contratacao, Ficha, LinhaProducao } from '../../dominio/tipos';
 import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { IconeCalendario } from '../icones';
 
 export function TelaCalendario() {
   const { abrirPainel, painel } = useEstado();
-  const contratacoes = useEntidade('contratacoes');
-  const fichas = useEntidade('fichas');
-  const linhas = useEntidade('linhas');
-  const anoUso = useAnoEmUso();
+  return (
+    <CalendarioContratacoes
+      contratacoes={useEntidade('contratacoes')}
+      fichas={useEntidade('fichas')}
+      linhas={useEntidade('linhas')}
+      anoUso={useAnoEmUso()}
+      selecionado={painel?.id}
+      aoTocar={(id) => abrirPainel({ tipo: 'demanda', id })}
+    />
+  );
+}
+
+interface PropsCalendario {
+  contratacoes: Contratacao[];
+  fichas: Ficha[];
+  linhas: LinhaProducao[];
+  anoUso: number | null;
+  /** Demanda com o painel aberto (destaca a linha). */
+  selecionado?: string;
+  /** Tocar numa demanda. Sem ele (visitante), as linhas não são botões. */
+  aoTocar?: (id: string) => void;
+}
+
+/** A lista do Calendário de Contratações (equipe e visitante). */
+export function CalendarioContratacoes({ contratacoes, fichas, linhas, anoUso, selecionado, aoTocar }: PropsCalendario) {
   const [anoEscolhido, setAno] = useState<number | null>(null);
   const [filtro, setFiltro] = useState(FILTRO_CALENDARIO_VAZIO);
   const [recolhidos, setRecolhidos] = useState<Partial<Record<GrupoCalendario, boolean>>>({});
@@ -88,15 +111,24 @@ export function TelaCalendario() {
                       <span class="cal-categoria">Categoria</span>
                       <span>{g.id === 'previstas' ? 'Ordem' : 'Etapa'}</span>
                     </div>
-                    {lista.map((i) => (
-                      <button key={i.id} class="cal-linha" aria-current={painel?.id === i.id} onClick={() => abrirPainel({ tipo: 'demanda', id: i.id })}>
-                        <span class="pgc">{i.pgc}</span>
-                        <span class="cal-ud">{i.ud || '—'}</span>
-                        <span class="cal-objeto">{i.objeto}</span>
-                        <span class="cal-categoria">{i.categoria || '—'}</span>
-                        <span class={`cal-situacao${i.situacao === 'Suspensa' ? ' suspensa' : ''}`}>{i.situacao}</span>
-                      </button>
-                    ))}
+                    {lista.map((i) => {
+                      const celulas = (
+                        <>
+                          <span class="pgc">{i.pgc}</span>
+                          <span class="cal-ud">{i.ud || '—'}</span>
+                          <span class="cal-objeto">{i.objeto}</span>
+                          <span class="cal-categoria">{i.categoria || '—'}</span>
+                          <span class={`cal-situacao${i.situacao === 'Suspensa' ? ' suspensa' : ''}`}>{i.situacao}</span>
+                        </>
+                      );
+                      return aoTocar ? (
+                        <button key={i.id} class="cal-linha" aria-current={selecionado === i.id} onClick={() => aoTocar(i.id)}>
+                          {celulas}
+                        </button>
+                      ) : (
+                        <div key={i.id} class="cal-linha so-leitura">{celulas}</div>
+                      );
+                    })}
                   </div>
                 )
               )}

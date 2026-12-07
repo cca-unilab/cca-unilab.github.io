@@ -105,8 +105,8 @@ Cada usuário tem três partes:
 ### 3.5 Pessoas de fora da CCA
 | Perfil | Como acessa | O que vê |
 |---|---|---|
-| **Visitante** | Apenas pelo link, sem login | Painéis e calendário de contratações (critério a detalhar). |
-| **Gestão superior** | **Link pessoal** para cada dirigente, sem senha, **revogável individualmente** (ex.: quando muda a gestão) | Painéis específicos e um balanço no estilo da apresentação da DAPC. **Sem observações internas.** |
+| **Visitante** | Pelo link direto (`…/#/visitante`) ou pelo botão **"Entrar como visitante"** da tela de login, sem usuário nem senha (F14, 07/12/2026) | **Só duas telas:** Calendário de Contratações (a mesma lista da equipe; tocar numa demanda não abre nada) e Painéis externos (conteúdo a desenhar). Todas as outras ficam invisíveis. Nunca vê nomes, CPF, SIAPE, processos, valores, prazos, observações nem agenda. |
+| **Gestão superior** | **Link pessoal** para cada dirigente, sem senha, **revogável individualmente** (ex.: quando muda a gestão) | Painéis específicos e um balanço no estilo da apresentação da DAPC. **Sem observações internas.** *Adiado em 07/12/2026: será planejado numa atualização futura, se a administração superior precisar.* |
 
 Todas as demais pessoas entram como **visitantes**.
 
@@ -963,9 +963,11 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 - Ordem: previstas pela ordem de processamento; em andamento e concluídas pela **UD** (como antes) e depois pelo número.
 - Filtros: busca (número ou objeto), UD e Categoria, com Limpar; contador "N demandas no calendário"; botão de ano.
   Cada grupo se recolhe tocando no título. **Tocar** numa demanda abre o painel dela (o da tela Demandas).
-- **Visitante** (decisão em aberto 2, seção 10): verá **esta mesma lista**, sem nomes, prazos nem ausências. O servidor já
-  aceita chamadas sem login (roda com a conta da CCA), então dá para publicar uma página pública no GitHub Pages que pede ao
-  servidor **só estes campos**, sem pedir autorização ao visitante (o problema do sistema antigo). **A construir.**
+- **Visitante** (F14, construído em 07/12/2026): vê **esta mesma lista** (com filtros e botão de ano), sem nomes, prazos nem
+  ausências; **tocar numa demanda não abre nada**. Os dados vêm do pedido público `publico_calendario` do servidor (sem login,
+  roda com a conta da CCA: o visitante não autoriza nada — o problema do sistema antigo), que devolve **só** PGC, ano, objeto,
+  categoria, situação no PNCP, prioridade, ordem, status, UD e a etapa (`backend/publico_nucleo.js`, `CAMPOS_PUBLICOS`);
+  guardado pronto por 5 minutos. Nada da equipe fica no aparelho do visitante.
 - Só leitura, sem backend novo. Arquivos: `app/src/dominio/calendario.ts` (`montarCalendario`, `grupoDe`, `passaNoFiltro`,
   `distintos`), `app/src/ui/telas/TelaCalendario.tsx` (`TelaCalendario`), `app/src/estilos/calendario.css`.
   Testes: `app/src/dominio/calendario.test.ts`.
@@ -1222,8 +1224,8 @@ uma camada adicional de proteção).
 ## 10. Decisões em aberto
 
 1. **Usuário com várias áreas**: telas juntas ou troca manual de visão.
-2. **Critério do que o visitante vê** (painéis — detalhar). Calendário: decidido em 07/12/2026, a mesma lista da tela Calendário (seção 6).
-3. **Conteúdo dos painéis da gestão superior.**
+2. **Critério do que o visitante vê** (painéis — detalhar). Calendário: decidido em 07/12/2026, a mesma lista da tela Calendário (seção 6). Visitante construído em 07/12/2026 (F14): só Calendário de Contratações e Painéis externos (conteúdo a desenhar).
+3. **Conteúdo dos painéis da gestão superior.** Adiado em 07/12/2026 (F14: só o visitante por enquanto).
 4. **Chat com as unidades** (possibilidade remota).
 5. **Teste de viabilidade** do backend na conta da Unilab (na primeira interface mínima).
 6. ~~**Contratações só com empenho**~~ — decidido em 28/11/2026: terminam na publicação (seção 5.2).
