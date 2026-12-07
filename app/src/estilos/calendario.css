@@ -1,0 +1,42 @@
+/* ============ Calendário de Contratações (ESPECIFICACAO.md, seção 6) ============ */
+.calendario { container-type: inline-size; }
+.cal-grupo { margin-top: 14px; border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; background: var(--superficie); }
+.cal-grupo-topo {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px; border: none; cursor: pointer;
+  background: var(--primaria); color: #fff; font: inherit; text-align: left;
+}
+.cal-grupo-topo h2 { flex: 1; margin: 0; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; color: inherit; }
+.cal-grupo-topo .seta { width: 16px; }
+.cal-grupo-topo .contagem { font-size: 13px; font-weight: 700; background: rgba(255, 255, 255, 0.2); border-radius: 999px; padding: 1px 10px; }
+.cal-vazio { margin: 12px 16px; }
+
+.cal-tabela { display: flex; flex-direction: column; }
+.cal-linha {
+  display: grid; grid-template-columns: 82px 170px minmax(0, 1fr) 120px 170px; gap: 12px; align-items: center;
+  width: 100%; min-height: 48px; padding: 8px 16px; border: none; border-top: 1px solid var(--borda);
+  background: none; color: var(--texto); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.cal-linha:nth-child(odd):not(.cabeca) { background: var(--superficie-2); }
+.cal-linha:hover:not(.cabeca) { box-shadow: inset 3px 0 0 var(--primaria); }
+.cal-linha[aria-current="true"] { box-shadow: inset 3px 0 0 var(--primaria); }
+.cal-linha:focus-visible { outline: 3px solid var(--primaria); outline-offset: -3px; }
+.cal-linha.cabeca {
+  min-height: 0; padding-top: 8px; padding-bottom: 8px; border-top: none; cursor: default;
+  color: var(--texto-2); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.cal-linha .pgc { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cal-ud, .cal-categoria { color: var(--texto-2); font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.cal-objeto { min-width: 0; }
+.cal-situacao { font-size: 14px; font-weight: 600; color: var(--primaria); }
+.cal-situacao.suspensa { color: var(--texto-2); }
+
+@container (max-width: 860px) {
+  .cal-linha { grid-template-columns: 72px 130px minmax(0, 1fr) 150px; }
+  .cal-categoria { display: none; }
+}
+@container (max-width: 560px) {
+  .cal-linha { grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; }
+  .cal-linha.cabeca { display: none; }
+  .cal-linha > * { grid-column: 2; }
+  .cal-linha > .pgc { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+}

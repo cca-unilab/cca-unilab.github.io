@@ -951,6 +951,25 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 - **Privacidade**: os registros ficam numa aba **só do servidor** (Ausencias) e não vão para os aparelhos pela sincronização;
   cada pessoa recebe só o que pode ver (precisa de internet, como a tela Usuários).
 
+#### Calendário de Contratações — decidido e construído em 07/12/2026
+**Decidido pelo usuário:** o Calendário segue o **padrão do sistema antigo** (lista, não grade de dias), em três grupos:
+**Demandas em andamento**, **Demandas previstas** e **Demandas concluídas**. Prazos, feriados e ausências **não entram**
+(ficam nas telas Prazos e Agenda; a regra de quem vê as ausências não muda).
+- **Em andamento**: Status 1, 2, 3 e 5 (as suspensas entram aqui, como antes). **Previstas**: Status 0, **na ordem de
+  processamento** da tela Demandas; enquanto não recebem ordem (não classificadas), **não aparecem**. A "Data Estimada" por
+  mês do sistema antigo saiu. **Concluídas**: Status 4. Ficam de fora as canceladas e as da virada do ano.
+- **Colunas**: PGC · UD Centralizadora · Objeto · Categoria · **Etapa** (em andamento: a etapa atual da Linha de produção,
+  ou "Suspensa"; previstas: "Prevista · nº N"; concluídas: "Concluída").
+- Ordem: previstas pela ordem de processamento; em andamento e concluídas pela **UD** (como antes) e depois pelo número.
+- Filtros: busca (número ou objeto), UD e Categoria, com Limpar; contador "N demandas no calendário"; botão de ano.
+  Cada grupo se recolhe tocando no título. **Tocar** numa demanda abre o painel dela (o da tela Demandas).
+- **Visitante** (decisão em aberto 2, seção 10): verá **esta mesma lista**, sem nomes, prazos nem ausências. O servidor já
+  aceita chamadas sem login (roda com a conta da CCA), então dá para publicar uma página pública no GitHub Pages que pede ao
+  servidor **só estes campos**, sem pedir autorização ao visitante (o problema do sistema antigo). **A construir.**
+- Só leitura, sem backend novo. Arquivos: `app/src/dominio/calendario.ts` (`montarCalendario`, `grupoDe`, `passaNoFiltro`,
+  `distintos`), `app/src/ui/telas/TelaCalendario.tsx` (`TelaCalendario`), `app/src/estilos/calendario.css`.
+  Testes: `app/src/dominio/calendario.test.ts`.
+
 #### Tela Cadastros — decidido e construído em 30/11/2026
 - **Integrantes**: em 03/12/2026 (F10) passaram para a tela **Usuários** (cadastro das pessoas, SIAPE e CPF, "pode ser
   integrante", nomes das fichas sem usuário). O botão "Trazer SIAPE e CPF do PCA" saiu (a importação já foi feita).
@@ -1203,7 +1222,7 @@ uma camada adicional de proteção).
 ## 10. Decisões em aberto
 
 1. **Usuário com várias áreas**: telas juntas ou troca manual de visão.
-2. **Critério do que o visitante vê** (painéis e calendário — detalhar).
+2. **Critério do que o visitante vê** (painéis — detalhar). Calendário: decidido em 07/12/2026, a mesma lista da tela Calendário (seção 6).
 3. **Conteúdo dos painéis da gestão superior.**
 4. **Chat com as unidades** (possibilidade remota).
 5. **Teste de viabilidade** do backend na conta da Unilab (na primeira interface mínima).

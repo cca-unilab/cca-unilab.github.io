@@ -17,6 +17,7 @@ import { TelaAcompanhamento } from './telas/TelaAcompanhamento';
 import { TelaChecklist } from './telas/TelaChecklist';
 import { TelaCadastros } from './telas/TelaCadastros';
 import { TelaAgenda } from './telas/TelaAgenda';
+import { TelaCalendario } from './telas/TelaCalendario';
 import { PainelAusencia } from './paineis/PainelAusencia';
 import { PainelCadastro } from './paineis/PainelCadastros';
 import { TelaAjustes } from './telas/TelaAjustes';
@@ -54,6 +55,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   cadastros: TelaCadastros,
   virada: TelaVirada,
   agenda: TelaAgenda,
+  calendario: TelaCalendario,
   'dapc-acompanhamento': TelaAcompanhamento,
   'dapc-checklist': TelaChecklist,
   usuarios: TelaUsuarios,

@@ -69,7 +69,7 @@ export const GRUPOS: GrupoMenu[] = [
       { tela: 'linha', rotulo: 'Linha de produção', Icone: IconeFluxo, origem: 'linha',
         descricao: 'Os processos em colunas, uma por etapa (da Abertura à Formalização), com o que falta, de qual área e o prazo de cada um.' },
       { tela: 'calendario', rotulo: 'Calendário', Icone: IconeCalendario, origem: 'atual',
-        descricao: 'Datas previstas, sessões das licitações e fins de vigência.' },
+        descricao: 'Calendário de Contratações do ano: demandas em andamento (com a etapa), previstas (na ordem de processamento) e concluídas.' },
       { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
         descricao: 'O que precisa de cuidado: prazos atrasados, servidor acima do limite de 4 processos, divergências PNCP × ficha, cadastro incompleto e planejamento parado.' },
       // F13 (07/12/2026): Demandas, Agenda e Painéis externos vieram do grupo CCA (todos veem)

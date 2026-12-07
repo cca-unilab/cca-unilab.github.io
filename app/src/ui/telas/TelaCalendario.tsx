@@ -1,0 +1,109 @@
+// Tela Calendário de Contratações (ESPECIFICACAO.md, seção 6): Demandas em andamento, previstas e concluídas, no
+// padrão do sistema antigo. Só leitura; tocar abre o painel da demanda. Todos veem.
+import { useMemo, useState } from 'preact/hooks';
+import {
+  distintos, FILTRO_CALENDARIO_VAZIO, GRUPOS_CALENDARIO, montarCalendario, passaNoFiltro, type GrupoCalendario,
+} from '../../dominio/calendario';
+import { anoPadrao, anosDisponiveis } from '../../dominio/contratacoes';
+import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
+import { useEstado } from '../estado';
+import { IconeCalendario } from '../icones';
+
+export function TelaCalendario() {
+  const { abrirPainel, painel } = useEstado();
+  const contratacoes = useEntidade('contratacoes');
+  const fichas = useEntidade('fichas');
+  const linhas = useEntidade('linhas');
+  const anoUso = useAnoEmUso();
+  const [anoEscolhido, setAno] = useState<number | null>(null);
+  const [filtro, setFiltro] = useState(FILTRO_CALENDARIO_VAZIO);
+  const [recolhidos, setRecolhidos] = useState<Partial<Record<GrupoCalendario, boolean>>>({});
+
+  const anos = anosDisponiveis(contratacoes);
+  const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
+  const cal = useMemo(() => (ano === null ? null : montarCalendario(contratacoes, fichas, linhas, ano)), [contratacoes, fichas, linhas, ano]);
+  const filtrando = filtro.busca !== '' || filtro.ud !== '' || filtro.categoria !== '';
+  const mudar = (campo: keyof typeof filtro, valor: string) => setFiltro({ ...filtro, [campo]: valor });
+
+  if (!cal) {
+    return (
+      <>
+        <header class="cabecalho"><h1>Calendário de Contratações</h1></header>
+        <div class="conteudo">
+          <div class="vazio grande"><IconeCalendario /><strong>Nenhuma demanda ainda</strong>Sincronize com o PNCP na tela Plano.</div>
+        </div>
+      </>
+    );
+  }
+
+  const visiveis = Object.fromEntries(GRUPOS_CALENDARIO.map((g) => [g.id, cal[g.id].filter((i) => passaNoFiltro(i, filtro))])) as typeof cal;
+  const total = GRUPOS_CALENDARIO.reduce((s, g) => s + visiveis[g.id].length, 0);
+
+  return (
+    <>
+      <header class="cabecalho">
+        <h1>Calendário de Contratações {ano}</h1>
+        <span class="sub">{total} {total === 1 ? 'demanda' : 'demandas'} no calendário</span>
+      </header>
+      <div class="conteudo calendario">
+        <div class="filtros">
+          {anos.length > 1 && (
+            <div class="segmentado" role="radiogroup" aria-label="Ano">
+              {anos.map((a) => (
+                <button key={a} role="radio" aria-checked={a === ano} onClick={() => setAno(a)}>{a}</button>
+              ))}
+            </div>
+          )}
+          <input class="campo busca" type="search" placeholder="Buscar por número ou objeto" value={filtro.busca} onInput={(e) => mudar('busca', e.currentTarget.value)} />
+          <select class="campo" aria-label="UD Centralizadora" value={filtro.ud} onChange={(e) => mudar('ud', e.currentTarget.value)}>
+            <option value="">Todas as UDs</option>
+            {distintos(cal, 'ud').map((v) => <option key={v}>{v}</option>)}
+          </select>
+          <select class="campo" aria-label="Categoria" value={filtro.categoria} onChange={(e) => mudar('categoria', e.currentTarget.value)}>
+            <option value="">Todas as categorias</option>
+            {distintos(cal, 'categoria').map((v) => <option key={v}>{v}</option>)}
+          </select>
+          {filtrando && <button class="botao" onClick={() => setFiltro(FILTRO_CALENDARIO_VAZIO)}>Limpar</button>}
+        </div>
+
+        {GRUPOS_CALENDARIO.map((g) => {
+          const lista = visiveis[g.id];
+          const aberto = !recolhidos[g.id];
+          return (
+            <section key={g.id} class="cal-grupo" data-aberto={aberto}>
+              <button class="cal-grupo-topo" aria-expanded={aberto} onClick={() => setRecolhidos({ ...recolhidos, [g.id]: aberto })}>
+                <span class="seta" aria-hidden="true">{aberto ? '▾' : '▸'}</span>
+                <h2>{g.titulo}</h2>
+                <span class="contagem">{lista.length}</span>
+              </button>
+              {aberto && (
+                lista.length === 0 ? (
+                  <p class="dica cal-vazio">Nenhuma demanda neste grupo{cal[g.id].length ? ' com os filtros atuais' : ''}.</p>
+                ) : (
+                  <div class="cal-tabela">
+                    <div class="cal-linha cabeca" aria-hidden="true">
+                      <span>PGC</span>
+                      <span>UD Centralizadora</span>
+                      <span>Objeto</span>
+                      <span class="cal-categoria">Categoria</span>
+                      <span>{g.id === 'previstas' ? 'Ordem' : 'Etapa'}</span>
+                    </div>
+                    {lista.map((i) => (
+                      <button key={i.id} class="cal-linha" aria-current={painel?.id === i.id} onClick={() => abrirPainel({ tipo: 'demanda', id: i.id })}>
+                        <span class="pgc">{i.pgc}</span>
+                        <span class="cal-ud">{i.ud || '—'}</span>
+                        <span class="cal-objeto">{i.objeto}</span>
+                        <span class="cal-categoria">{i.categoria || '—'}</span>
+                        <span class={`cal-situacao${i.situacao === 'Suspensa' ? ' suspensa' : ''}`}>{i.situacao}</span>
+                      </button>
+                    ))}
+                  </div>
+                )
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}
