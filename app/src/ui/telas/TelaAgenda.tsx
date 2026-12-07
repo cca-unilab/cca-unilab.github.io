@@ -225,7 +225,7 @@ function Resumo({ v, hoje }: { v: VisaoAgenda; hoje: string }) {
       </section>
       {v.coordena && semData > 0 && (
         <p class="dica agenda-sem-data">
-          {semData} {semData === 1 ? 'pessoa ainda está' : 'pessoas ainda estão'} sem data de nascimento no cadastro (Administração › Usuários).
+          {semData} {semData === 1 ? 'pessoa ainda está' : 'pessoas ainda estão'} sem aniversário no cadastro (Administração › Usuários).
         </p>
       )}
     </>

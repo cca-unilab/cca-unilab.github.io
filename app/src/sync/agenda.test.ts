@@ -37,7 +37,7 @@ describe('agenda da equipe: quem vê', () => {
     expect(v.ve_equipe).toBe(true);
     expect(v.pessoas.map((p: { id: string }) => p.id).sort()).toEqual(['ana', 'beto', 'chefe', 'coord']);
     expect(v.pessoas.find((p: { id: string }) => p.id === 'ana').aniversario).toBe('12-05');
-    expect(JSON.stringify(v)).not.toContain('1990');
+    expect(JSON.stringify(v)).not.toContain('1990-12');
   });
 
   it('o Chefe de Divisão vê só as pessoas da sua área', () => {
@@ -91,11 +91,32 @@ describe('agenda da equipe: quem registra', () => {
   });
 });
 
-describe('data de nascimento no cadastro', () => {
-  it('aceita só datas que existem, até hoje', () => {
-    expect(acesso.nascimentoValido('1990-12-05', '2026-12-03')).toBe(true);
-    expect(acesso.nascimentoValido('1990-02-30', '2026-12-03')).toBe(false);
-    expect(acesso.nascimentoValido('2030-01-01', '2026-12-03')).toBe(false);
-    expect(acesso.nascimentoValido('05/12/1990', '2026-12-03')).toBe(false);
+describe('aniversário no cadastro (só dia e mês, 07/12/2026)', () => {
+  it('aceita dia e mês que existem; a data completa antiga perde o ano', () => {
+    expect(acesso.aniversarioDe('12-05')).toBe('12-05');
+    expect(acesso.aniversarioDe('02-29')).toBe('02-29');
+    expect(acesso.aniversarioDe('1990-12-05')).toBe('12-05');
+    expect(acesso.aniversarioDe('02-30')).toBe('');
+    expect(acesso.aniversarioDe('13-01')).toBe('');
+    expect(acesso.aniversarioDe('-05')).toBe('');
+    expect(acesso.aniversarioDe('05/12')).toBe('');
+  });
+
+  it('o cadastro guarda só dia e mês; dia sem mês é recusado; o ano antigo some ao salvar', () => {
+    const tabela = (): { linhas: () => unknown[][]; atualizar: (i: number, v: unknown[]) => void; anexar: (v: unknown[]) => void } => {
+      const linhas: unknown[][] = [];
+      return { linhas: () => linhas, atualizar: (i, v) => void (linhas[i] = v), anexar: (v) => void linhas.push(v) };
+    };
+    const ctx = {
+      usuarios: tabela(), sessoes: tabela(), auditar: () => undefined, agora: '2026-12-07T12:00:00.000Z', hoje: '2026-12-07',
+      cripto: { sha256: (t: string) => t, aleatorioHex: (k: number) => Math.random().toString(16).slice(2).padEnd(k, '0').slice(0, k) },
+    };
+    const admin = { id: 'a', login: 'admin', poderes: { coordena: true, gerencia: true } };
+    const base = { nome: 'Ana', login: 'ana', nivel: 'servidor', areas: ['CCA'] };
+    expect(acesso.salvarUsuario(ctx, admin, { ...base, nascimento: '-05' }).erro).toMatch(/dia e o mês/);
+    const r = acesso.salvarUsuario(ctx, admin, { ...base, nascimento: '1990-12-05' });
+    expect(r.usuario.nascimento).toBe('12-05');
+    expect(JSON.stringify(ctx.usuarios.linhas())).not.toContain('1990-12');
+    expect(acesso.salvarUsuario(ctx, admin, { ...base, id: r.usuario.id, nascimento: '03-15' }).usuario.nascimento).toBe('03-15');
   });
 });

@@ -223,7 +223,7 @@ function pessoaDaLista(u, ctx, autor) {
   p.tem_cpf = !!u.cpf;
   if (gerencia(autor)) {
     p.cpf = u.cpf || '';
-    p.nascimento = u.nascimento || '';
+    p.nascimento = aniversarioDe(u.nascimento); // 'MM-DD': o ano nunca sai do servidor
   }
   return p;
 }
@@ -239,12 +239,18 @@ function cpfValido(cpf) {
   return digito(9) === Number(cpf.charAt(9)) && digito(10) === Number(cpf.charAt(10));
 }
 
-/** Data de nascimento (F11): 'AAAA-MM-DD' que existe, de 1900 até hoje. */
-function nascimentoValido(d, hoje) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < '1900-01-01' || (hoje && d > hoje)) return false;
-  const p = d.split('-').map(Number);
-  const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
-  return dt.getUTCMonth() === p[1] - 1 && dt.getUTCDate() === p[2];
+/**
+ * Aniversário (07/12/2026; antes, data de nascimento da F11): só dia e mês, 'MM-DD'. Fica na coluna "nascimento" da aba
+ * Usuarios. Aceita também a data completa antiga ('AAAA-MM-DD') e tira o ano. Devolve '' se não for uma data que existe
+ * (29/02 vale).
+ */
+function aniversarioDe(valor) {
+  const t = String(valor || '').trim();
+  const md = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.slice(5) : t;
+  if (!/^\d{2}-\d{2}$/.test(md)) return '';
+  const p = md.split('-').map(Number);
+  const dt = new Date(Date.UTC(2000, p[0] - 1, p[1])); // 2000 é bissexto: 29/02 existe
+  return dt.getUTCMonth() === p[0] - 1 && dt.getUTCDate() === p[1] ? md : '';
 }
 
 /* ---------------- Login e sessão ---------------- */
@@ -483,11 +489,12 @@ function cadastroDaPessoa(ctx, dados, id, atual) {
   const siape = String(valor('siape')).replace(/\D/g, '');
   const cpf = String(valor('cpf')).replace(/\D/g, '');
   const integrante = String(valor('integrante'));
-  const nascimento = String(valor('nascimento') || '').trim();
+  const aniversario = String(valor('nascimento') || '').trim();
+  const nascimento = aniversarioDe(aniversario); // ao salvar, a data antiga perde o ano
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { erro: 'E-mail inválido.' };
   if (siape && !/^\d{5,8}$/.test(siape)) return { erro: 'SIAPE inválido: use de 5 a 8 números.' };
   if (cpf && !cpfValido(cpf)) return { erro: 'CPF inválido. Confira os números.' };
-  if (nascimento && !nascimentoValido(nascimento, ctx.hoje)) return { erro: 'Data de nascimento inválida.' };
+  if (aniversario && !nascimento) return { erro: 'Aniversário inválido: escolha o dia e o mês.' };
   if (['', 'SIM', 'NAO'].indexOf(integrante) === -1) return { erro: 'Escolha se a pessoa pode ser integrante administrativo.' };
   const outro = acharUsuario(ctx, function (u) { return u.id !== id && ((cpf && u.cpf === cpf) || (siape && u.siape === siape)); });
   if (outro) return { erro: (cpf && outro.u.cpf === cpf ? 'Este CPF' : 'Este SIAPE') + ' já está em ' + outro.u.nome + '.' };
@@ -516,8 +523,8 @@ function salvarUsuario(ctx, autor, dados) {
   if (cadastro.erro) return negar(cadastro.erro);
   if (semAcesso && !areas.length && !cadastro.unidade) return negar('Escolha a área da CCA ou a unidade da pessoa.');
   const mudouCadastro = function (u) {
-    return ['nome_completo', 'email', 'unidade', 'siape', 'cpf', 'integrante', 'nascimento'].filter(function (c) { return (u[c] || '') !== cadastro[c]; })
-      .map(function (c) { return { nome_completo: 'nome completo', email: 'e-mail', unidade: 'unidade', siape: 'SIAPE', cpf: 'CPF', integrante: 'integrante', nascimento: 'data de nascimento' }[c]; });
+    return ['nome_completo', 'email', 'unidade', 'siape', 'cpf', 'integrante', 'nascimento'].filter(function (c) { return (c === 'nascimento' ? aniversarioDe(u[c]) : u[c] || '') !== cadastro[c]; })
+      .map(function (c) { return { nome_completo: 'nome completo', email: 'e-mail', unidade: 'unidade', siape: 'SIAPE', cpf: 'CPF', integrante: 'integrante', nascimento: 'aniversário' }[c]; });
   };
   if (nivel === 'administrador' && !(alvo && alvo.u.nivel === 'administrador')) {
     return negar('Só existe um administrador. Para ausências, use a delegação (em breve).');
@@ -882,6 +889,6 @@ if (typeof module !== 'undefined') {
     usuarioPublico: usuarioPublico, poderes: poderes, SEM_PRAZO: SEM_PRAZO,
     definirSenhaAdmin: definirSenhaAdmin, entrarModoAdmin: entrarModoAdmin, sairModoAdmin: sairModoAdmin,
     definirSubstituto: definirSubstituto, delegarAdministrador: delegarAdministrador,
-    nascimentoValido: nascimentoValido, opcoesIntegrantes: opcoesIntegrantes, opcoesPessoas: opcoesPessoas, pessoaDaLista: pessoaDaLista, cpfValido: cpfValido, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
+    aniversarioDe: aniversarioDe, opcoesIntegrantes: opcoesIntegrantes, opcoesPessoas: opcoesPessoas, pessoaDaLista: pessoaDaLista, cpfValido: cpfValido, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
   };
 }

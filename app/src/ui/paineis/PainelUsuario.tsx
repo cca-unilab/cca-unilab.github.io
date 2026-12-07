@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AREAS, gerenciaUsuarios, NIVEIS, rotuloNivel, type Area, type Nivel, type Usuario } from '../../dominio/acesso';
 import { formatarCpf } from '../../dominio/cadastros';
-import { hojeISO } from '../../dominio/datas';
 import { copiarTexto } from '../copiar';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
@@ -23,13 +22,27 @@ const INTEGRANTE: { valor: DadosUsuario['integrante']; rotulo: string }[] = [
   { valor: 'NAO', rotulo: 'Não' },
 ];
 
+const DIAS = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/** Aniversário 'MM-DD' a partir do dia e do mês escolhidos. Enquanto falta um dos dois, guarda o que tem ('-DD' ou 'MM-'). */
+function juntarAniversario(dia: string, mes: string): string {
+  return dia || mes ? `${mes}-${dia}` : '';
+}
+
+/** 'MM-DD' (ou incompleto, 'MM-' ou '-DD') → mês e dia. */
+function partesAniversario(md = ''): { mes: string; dia: string } {
+  const [mes = '', dia = ''] = md.split('-');
+  return { mes, dia };
+}
+
 function doUsuario(u: Usuario): DadosUsuario {
   return {
     id: u.id, nome: u.nome, login: u.login, nivel: u.nivel, areas: u.areas, ativo: u.ativo, sem_acesso: !!u.sem_acesso,
     nome_completo: u.nome_completo ?? '', email: u.email ?? '', unidade: u.unidade ?? '', siape: u.siape ?? '', integrante: u.integrante ?? '',
     // Sem o CPF na resposta, o campo não vai no pedido e o servidor mantém o número
     cpf: u.cpf === undefined ? undefined : formatarCpf(u.cpf),
-    // F11: idem para a data de nascimento (só o Administrador vê)
+    // Idem para o aniversário, 'MM-DD' (só o Administrador vê)
     nascimento: u.nascimento,
   };
 }
@@ -204,11 +217,28 @@ export function PainelUsuario({ id }: { id: string }) {
         </button>
       )}
       {form.nascimento !== undefined && (
-        <label class="rotulo">
-          Data de nascimento <small>(opcional)</small>
-          <input class="campo" type="date" min="1900-01-01" max={hojeISO()} value={form.nascimento} onInput={(e) => mudar({ nascimento: e.currentTarget.value })} />
-          <small>Para os aniversários da Agenda da equipe, que mostra só o dia e o mês. Só o Administrador vê.</small>
-        </label>
+        <div class="rotulo">
+          Aniversário <small>(opcional)</small>
+          <div class="linha">
+            <select class="campo" aria-label="Dia do aniversário" value={partesAniversario(form.nascimento).dia} onChange={(e) => mudar({ nascimento: juntarAniversario(e.currentTarget.value, partesAniversario(form.nascimento).mes) })}>
+              <option value="">Dia</option>
+              {DIAS.map((d) => (
+                <option key={d} value={d}>
+                  {Number(d)}
+                </option>
+              ))}
+            </select>
+            <select class="campo" aria-label="Mês do aniversário" value={partesAniversario(form.nascimento).mes} onChange={(e) => mudar({ nascimento: juntarAniversario(partesAniversario(form.nascimento).dia, e.currentTarget.value) })}>
+              <option value="">Mês</option>
+              {MESES.map((m, i) => (
+                <option key={m} value={String(i + 1).padStart(2, '0')}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+          <small>Só dia e mês, para os aniversários da Agenda da equipe. Só o Administrador vê.</small>
+        </div>
       )}
       <div class="rotulo">
         Pode ser integrante administrativo (titular ou suplente)

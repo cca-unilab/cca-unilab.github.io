@@ -29,6 +29,13 @@ function linhaDaAusencia(a) {
   return CAMPOS_AUSENCIA.map(function (c) { return a[c] === null || a[c] === undefined ? '' : String(a[c]); });
 }
 
+/** Aniversário 'MM-DD' do cadastro (07/12/2026: só dia e mês; a data completa antiga também vale, sem o ano). '' = sem. */
+function aniversarioDaPessoa(valor) {
+  const t = String(valor || '');
+  const md = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.slice(5) : t;
+  return /^\d{2}-\d{2}$/.test(md) && dataExiste('2000-' + md) ? md : ''; // 2000: 29/02 existe
+}
+
 /** Data 'AAAA-MM-DD' que existe no calendário (ex.: 2026-02-30 não existe). */
 function dataExiste(d) {
   if (!DATA_ISO.test(String(d))) return false;
@@ -79,7 +86,7 @@ function visaoDaAgenda(c, autor) {
     coordena: coordenaAgenda(autor),
     pessoas: visiveis
       .map(function (p) {
-        return { id: p.id, nome: p.nome, areas: p.areas || [], aniversario: dataExiste(p.nascimento) ? p.nascimento.slice(5) : '' };
+        return { id: p.id, nome: p.nome, areas: p.areas || [], aniversario: aniversarioDaPessoa(p.nascimento) };
       })
       .sort(function (a, b) { return a.nome.localeCompare(b.nome); }),
     ausencias: ausencias,

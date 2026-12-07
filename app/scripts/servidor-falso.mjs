@@ -132,7 +132,7 @@ for (const [nome, login, areas] of [['Servidor A', 'servidora', ['DAPC']], ['Ser
     const r = acesso.salvarUsuario(c, gestor, { nome, login, nivel, areas });
     console.log(`${nome} (${areas}): ${login} · senha provisória: ${r.senha_provisoria}`);
   }
-  const nascer = { 'Servidor A': `1990-${c.hoje.slice(5)}`, 'Servidor C': `1985-${somar(4).slice(5)}`, 'Servidor D': '1992-02-29' };
+  const nascer = { 'Servidor A': c.hoje.slice(5), 'Servidor C': somar(4).slice(5), 'Servidor D': '02-29' }; // aniversário: 'MM-DD'
   const lista = acesso.listarUsuarios(c, gestor).usuarios;
   for (const u of lista) {
     if (!nascer[u.nome]) continue;

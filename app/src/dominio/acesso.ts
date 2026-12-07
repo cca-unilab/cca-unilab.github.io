@@ -46,7 +46,7 @@ export interface Usuario {
   tem_cpf?: boolean;
   /** Só vem para o Administrador. */
   cpf?: string;
-  /** F11: data de nascimento 'AAAA-MM-DD'. Só vem para o Administrador. */
+  /** Aniversário 'MM-DD' (só dia e mês; 07/12/2026). Só vem para o Administrador. */
   nascimento?: string;
 }
 

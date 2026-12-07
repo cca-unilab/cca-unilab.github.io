@@ -418,5 +418,11 @@ _Pedida em 03/12/2026. Começa depois que o usuário concluir a tela CheckList._
   - App: regras em `app/src/dominio/agenda.ts`; ações em `app/src/ui/acoes/agenda.ts`; tela `app/src/ui/telas/TelaAgenda.tsx`;
     painel `app/src/ui/paineis/PainelAusencia.tsx`; faixa e cartão do Início em `app/src/ui/componentes/AgendaInicio.tsx`;
     data de nascimento em `PainelUsuario.tsx`; visual em `app/src/estilos/agenda.css`.
+- **Ajuste pedido em 07/12/2026:** na tela Usuários, **Data de nascimento** virou **Aniversário**, só com **dia e mês**
+  (duas listas: dia e mês). Continua na coluna `nascimento` da aba Usuarios, agora como 'MM-DD'.
+  - `aniversarioDe` (no lugar de `nascimentoValido`) em `backend/acesso_nucleo.js`: confere dia e mês (29/02 vale) e tira o
+    ano das datas antigas; o ano nunca vai para o app, e some da planilha quando a pessoa é salva de novo.
+  - `aniversarioDaPessoa` em `backend/agenda_nucleo.js` (a Agenda aceita os dois formatos).
+  - `partesAniversario` e `juntarAniversario` em `app/src/ui/paineis/PainelUsuario.tsx`. Testes em `app/src/sync/agenda.test.ts`.
   - Testes: `app/src/dominio/agenda.test.ts` e `app/src/sync/agenda.test.ts`.
 

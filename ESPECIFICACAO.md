@@ -882,7 +882,9 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
 - **Topo da tela**: "Parabéns! Hoje tem aniversariante no setor!" (com os próximos aniversários da semana); resumo
   "N membros da equipe cadastrados, M em atividade"; lista de **ausentes hoje** com a data de volta. Depois, o **calendário**
   (Mês e Semana, ‹ Hoje ›), inspirado no app Agenda.
-- **Data de nascimento** no cadastro da pessoa (tela Usuários; só o Administrador vê e altera). A Agenda mostra só dia e mês.
+- **Aniversário** no cadastro da pessoa (tela Usuários; só o Administrador vê e altera): **só dia e mês**, sem o ano (mudado
+  em 07/12/2026; antes era a data de nascimento completa). Datas antigas perdem o ano quando a pessoa é salva de novo; até lá,
+  o ano não sai do servidor.
 - **Início de quem coordena**: faixa no topo quando há aniversariante ou ausente hoje, com "Abrir a agenda".
 - **Privacidade**: os registros ficam numa aba **só do servidor** (Ausencias) e não vão para os aparelhos pela sincronização;
   cada pessoa recebe só o que pode ver (precisa de internet, como a tela Usuários).
