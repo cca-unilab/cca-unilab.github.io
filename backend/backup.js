@@ -84,6 +84,7 @@ function gatilhoBackupAutomatico() {
   const diaSemana = Number(agoraFormatado('u')); // 1 = segunda … 7 = domingo
   if (diaSemana > 5) return;
   executarBackupAutomatico();
+  garantirGatilhoPncp(); // busca diária do PNCP (pncp.js): recria o gatilho das 6h se ele tiver sumido
 }
 
 function gatilhoBackupInstalado() {

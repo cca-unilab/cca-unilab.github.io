@@ -1125,6 +1125,15 @@ uma camada adicional de proteção).
   conta Unilab; a planilha do PCA não está compartilhada por link.
 - **Saída do modo de teste**: depois da tela Cadastros. Ficam bloqueados "Apagar dados importados" e "Recomeçar dados de
   trabalho", e a busca diária no PNCP é religada. Antes: cópia de segurança da planilha e nova revisão de segurança.
+  **Feita em 07/12/2026** (o usuário pulou o roteiro de teste com colegas): `MODO_TESTE_PNCP = false` e `BUSCA_DIARIA_ATIVA = true`
+  em `backend/pncp.js`. Os dois cartões somem de Ajustes e o servidor recusa as duas ações. A busca no PNCP roda todo dia às 6h;
+  o gatilho do meio-dia (`gatilhoBackupAutomatico`, `backend/backup.js`) recria o das 6h se ele tiver sumido.
+  - **Recomeço final** (depois dos dias de teste, decidido em 07/12/2026): no dia combinado, o usuário chama o Claude, que
+    religa o modo de teste; o usuário faz "Fazer cópia agora" e "Recomeçar dados de trabalho"; o Claude desliga o modo de teste
+    de novo. Nos dias de uso o botão nunca aparece. **Segue a regra atual**: apaga fichas (refeitas do PCA), Linha de produção,
+    histórico, observações, prazos, ações, DAPC, CheckLists e equipes; mantém usuários, cadastros, feriados, links e leituras do
+    SEI, plano do PNCP, agenda e auditoria.
+  - Pendente: decidir sobre o e-mail semanal das segundas-feiras do sistema antigo (`email_resumo_integrantes.js`).
 
 ---
 

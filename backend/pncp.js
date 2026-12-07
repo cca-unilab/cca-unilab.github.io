@@ -13,11 +13,14 @@ const PCA_PLANILHA_ID_PADRAO = '1pll5w020_zJjdC8Mha9h0WcHzJ8ZKj0JmKRBYvTmWcI';
 const PROP_PCA_PLANILHA = 'PCA_PLANILHA_ID';
 const ABAS_PCA = ['Acompanhamento_PCA', 'Concluido_cancelado'];
 
-/** Busca automática diária. PAUSADA durante os testes da Etapa 1 (pedido em 26/11/2026): mude para true para religar. */
-const BUSCA_DIARIA_ATIVA = false;
+/** Busca automática diária às 6h. Pausada nos testes (26/11/2026); religada na saída do modo de teste (07/12/2026). */
+const BUSCA_DIARIA_ATIVA = true;
 
-/** Modo de teste: permite apagar os dados importados pelo app (Ajustes). Desligar ao terminar os testes. */
-const MODO_TESTE_PNCP = true;
+/**
+ * Modo de teste: libera "Apagar dados importados" e "Recomeçar dados de trabalho" (Ajustes). DESLIGADO em 07/12/2026.
+ * Recomeço final combinado com o usuário: religar (true) só no dia, ele recomeça, e desligar de novo (ESPECIFICACAO seção 9).
+ */
+const MODO_TESTE_PNCP = false;
 
 const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'];
 const PROP_GERACAO_PNCP = 'PNCP_GERACAO';
