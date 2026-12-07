@@ -518,3 +518,18 @@ describe('permissões de gravação', () => {
     }
   });
 });
+
+describe('modo administrador sempre ligado (temporário, 07/12/2026)', () => {
+  it('com a chave ligada, o Administrador gerencia sem a senha separada; os outros não mudam', () => {
+    const { senha } = acesso.prepararAdministrador(ctx, 'chefe@unilab.edu.br', 'Chefe');
+    const token = acesso.entrar(ctx, 'chefe', senha).token;
+    expect(acesso.validarSessao(ctx, token, true).usuario.poderes.gerencia).toBe(false); // regra de sempre
+    ctx.adminSempreLigado = true;
+    const s = acesso.validarSessao(ctx, token, true);
+    expect(s.usuario.poderes).toMatchObject({ gerencia: true, modo_admin_sempre: true, modo_admin_ate: '' });
+    const r = acesso.salvarUsuario(ctx, s.usuario, { nome: 'Maria', login: 'maria', nivel: 'servidor', areas: ['CCA'] });
+    expect(r.ok).toBe(true);
+    const maria = acesso.validarSessao(ctx, acesso.entrar(ctx, 'maria', r.senha_provisoria).token, true).usuario;
+    expect(maria.poderes).toMatchObject({ gerencia: false, modo_admin_sempre: false });
+  });
+});

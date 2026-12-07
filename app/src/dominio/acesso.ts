@@ -59,6 +59,8 @@ export interface Poderes {
   delegado?: boolean;
   /** Até quando o modo administrador fica ligado nesta sessão ('' = desligado). */
   modo_admin_ate?: string;
+  /** Temporário (07/12/2026): modo administrador sempre ligado até o sistema ser liberado aos servidores. */
+  modo_admin_sempre?: boolean;
 }
 
 export const SEM_PRAZO = 'SEM_PRAZO';

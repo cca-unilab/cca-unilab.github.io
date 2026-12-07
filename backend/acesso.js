@@ -7,6 +7,13 @@ const ABA_AUDITORIA = 'Auditoria';
 const MAX_LINHAS_AUDITORIA = 5000;
 
 /**
+ * TEMPORÁRIO (pedido do usuário em 07/12/2026): até o sistema ser liberado aos servidores, o Administrador fica com o
+ * modo administrador SEMPRE LIGADO (sem a senha separada e sem desligar sozinho). Ao liberar o sistema, mude para false
+ * e publique: volta a regra de antes (ESPECIFICACAO.md 3.4).
+ */
+const ADMIN_SEMPRE_LIGADO = true;
+
+/**
  * ► EXECUTE NO EDITOR na primeira vez: cria a conta do administrador (usuário = início do seu e-mail)
  *   e mostra a senha provisória no registro de execução. Vale 48 horas, para um único login.
  *   Também serve de RECUPERAÇÃO de último recurso: se o administrador esquecer a senha, executar de
@@ -72,6 +79,7 @@ function contextoAcesso(planilha) {
     cripto: criptoDoGoogle(),
     agora: agora.toISOString(),
     hoje: Utilities.formatDate(agora, Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+    adminSempreLigado: ADMIN_SEMPRE_LIGADO,
   };
 }
 

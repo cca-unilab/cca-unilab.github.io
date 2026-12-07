@@ -13,14 +13,29 @@ export function TelaModoAdmin() {
   const eu = useUsuarioReal();
   if (!eu || eu.nivel !== 'administrador') return <></>;
   const ligado = !!eu.poderes?.modo_admin_ate;
+  const sempre = !!eu.poderes?.modo_admin_sempre;
   return (
     <>
       <header class="cabecalho">
         <h1>Modo administrador</h1>
-        <span class="sub">{ligado ? `Ligado até ${hora(eu.poderes!.modo_admin_ate!)}` : 'Desligado'}</span>
+        <span class="sub">{sempre ? 'Sempre ligado (temporário)' : ligado ? `Ligado até ${hora(eu.poderes!.modo_admin_ate!)}` : 'Desligado'}</span>
       </header>
       <div class="conteudo ajustes">
-        {!eu.admin_senha_definida ? <CartaoCriarSenha /> : ligado ? <CartaoLigado /> : <CartaoLigar />}
+        {sempre ? (
+          <section class="cartao">
+            <h2>Sempre ligado, por enquanto</h2>
+            <p>
+              Até o sistema ser liberado aos servidores, o modo administrador fica ligado o tempo todo: não é preciso a senha de
+              administrador e ele não desliga sozinho. Quando o sistema for liberado, volta a regra abaixo.
+            </p>
+          </section>
+        ) : !eu.admin_senha_definida ? (
+          <CartaoCriarSenha />
+        ) : ligado ? (
+          <CartaoLigado />
+        ) : (
+          <CartaoLigar />
+        )}
         <section class="cartao">
           <h2>Como funciona</h2>
           <ul class="lista-explicacao">

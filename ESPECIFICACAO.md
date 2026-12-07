@@ -179,6 +179,9 @@ Todas as demais pessoas entram como **visitantes**.
 
 ### Construído na Etapa 2B (27/11/2026)
 - **Modo administrador** (tela Administração → Modo administrador; sem sair e entrar de novo):
+  - **TEMPORÁRIO (07/12/2026, F12):** até o sistema ser liberado aos servidores, o modo fica **sempre ligado** para o
+    Administrador (sem a senha separada, sem desligar sozinho e sem a faixa amarela). Chave `ADMIN_SEMPRE_LIGADO` em
+    `backend/acesso.js`: ao liberar o sistema, muda para `false` e volta a regra abaixo.
   - a **senha de administrador** é criada na primeira vez informando também a senha do dia a dia, e precisa ser
     **diferente** dela; para trocá-la, pede a senha de administrador atual;
   - liga por **15 minutos**, **só na sessão** (aparelho) em que foi ligado; faixa amarela no topo com os minutos e

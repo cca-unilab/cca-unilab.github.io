@@ -181,9 +181,12 @@ function poderes(u, ctx, sessao) {
   const substituto = funcaoAtiva(u.substituto_ate, ctx.hoje);
   const delegado = !admin && funcaoAtiva(u.delegado_ate, ctx.hoje) && u.delegado_ate !== SEM_PRAZO;
   const modoAdminAte = admin && sessao && sessao.admin_ate && sessao.admin_ate > ctx.agora ? sessao.admin_ate : '';
+  // Temporário (07/12/2026): até liberar o sistema, o modo administrador fica sempre ligado (ctx.adminSempreLigado)
+  const sempre = admin && !!ctx.adminSempreLigado;
   return {
     coordena: admin || u.nivel === 'coordenacao' || substituto,
-    gerencia: !!modoAdminAte || delegado,
+    gerencia: sempre || !!modoAdminAte || delegado,
+    modo_admin_sempre: sempre,
     substituto: substituto,
     delegado: delegado,
     modo_admin_ate: modoAdminAte,

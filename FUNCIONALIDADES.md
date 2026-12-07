@@ -21,8 +21,9 @@ Situações possíveis:
 | F07 | Linha de produção: marcar item sem esperar o servidor | Implementada em 02/12/2026 (aguarda publicação) |
 | F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
 | F09 | Botões sem espera em todo o sistema (observações, Concluir etapa, Prazos, Cadastros…) | Implementada em 03/12/2026 |
-| F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | A definir |
+| F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | Implementada em 03/12/2026 |
 | F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Implementada em 03/12/2026 (aprovada pelo usuário) |
+| F12 | TEMPORÁRIO: modo administrador sempre ligado até liberar o sistema aos servidores | Implementada em 07/12/2026 (desligar ao liberar) |
 
 ---
 
@@ -426,3 +427,18 @@ _Pedida em 03/12/2026. Começa depois que o usuário concluir a tela CheckList._
   - `partesAniversario` e `juntarAniversario` em `app/src/ui/paineis/PainelUsuario.tsx`. Testes em `app/src/sync/agenda.test.ts`.
   - Testes: `app/src/dominio/agenda.test.ts` e `app/src/sync/agenda.test.ts`.
 
+## F12 — TEMPORÁRIO: modo administrador sempre ligado
+_Pedida e implementada em 07/12/2026._
+
+- **O que o usuário pediu:** "Até colocarmos o sistema em execução plena disponível para os servidores, quero que me dê
+  poderes de administrador. Quando disponibilizarmos o sistema, voltamos a regra anterior."
+- **Decidido pelo usuário:** o modo administrador fica **sempre ligado** na conta do Administrador: sem a senha de
+  administrador separada e sem desligar sozinho depois de 15 minutos.
+- **O que foi feito:**
+  - Chave `ADMIN_SEMPRE_LIGADO = true` em `backend/acesso.js` (vai para o contexto como `adminSempreLigado`).
+  - `poderes` em `backend/acesso_nucleo.js`: com a chave ligada, o Administrador tem `gerencia` sempre, e a resposta traz
+    `modo_admin_sempre`. Os outros níveis não mudam. A auditoria continua registrando o que ele faz.
+  - Tela `app/src/ui/telas/TelaModoAdmin.tsx`: mostra "Sempre ligado (temporário)" e explica. Sem faixa amarela no topo.
+  - Teste: `app/src/sync/acesso.test.ts` ("modo administrador sempre ligado").
+- **Para voltar à regra anterior (ao liberar o sistema):** em `backend/acesso.js`, trocar `ADMIN_SEMPRE_LIGADO = true` por
+  `false` e publicar o servidor. Nada mais precisa mudar.
