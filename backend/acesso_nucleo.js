@@ -819,6 +819,7 @@ function registrarVerComo(ctx, autor, id) {
   if (!gerencia(autor)) return negar('Ligue o modo administrador para usar o "Ver como…".');
   const alvo = acharUsuario(ctx, (u) => u.id === id);
   if (!alvo) return negar('Usuário não encontrado.');
+  if (alvo.u.acesso === 'NAO' || !alvo.u.login) return negar('Esta pessoa não tem acesso ao sistema.');
   auditar(ctx, autor.login, 'ver_como', alvo.u.login);
   return { ok: true, usuario: usuarioPublico(alvo.u, ctx.agora, ctx) };
 }

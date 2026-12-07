@@ -49,7 +49,7 @@ export function TelaVerComo() {
             {usuarios && (
               <div class="lista-usuarios">
                 {usuarios
-                  .filter((u) => u.id !== eu?.id && u.ativo)
+                  .filter((u) => u.id !== eu?.id && u.ativo && !u.sem_acesso) // quem não tem acesso não entra no sistema: não há o que ver
                   .map((u) => (
                     <button key={u.id} class="linha-usuario" onClick={() => aoEscolher(u.id)}>
                       <span class="nome">

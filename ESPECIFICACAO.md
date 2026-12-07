@@ -166,7 +166,8 @@ Todas as demais pessoas entram como **visitantes**.
   - **Desde 03/12/2026 (F10), é o cadastro de todas as pessoas**, de qualquer unidade: Vocativo (o nome usado nas telas e
     nas fichas), Nome completo, E-mail, Unidade (lista de Cadastros → Unidades), SIAPE, CPF, "pode ser integrante
     administrativo" (pela área, sim ou não), e, para quem entra no sistema, Usuário (separado do e-mail), nível e áreas.
-  - **Pessoa sem acesso** (ex.: integrante de outra unidade): só cadastro, sem usuário nem senha; não entra. Pode ganhar
+  - **Pessoa sem acesso** (ex.: integrante de outra unidade): só cadastro, sem usuário nem senha; não entra (nem aparece
+    no "Ver como…", 07/12/2026). Pode ganhar
     acesso depois (aí recebe a senha provisória); tirar o acesso apaga a senha e derruba as sessões.
   - **Só o Administrador** (modo administrador ou delegado) cadastra e altera pessoas. **CPF: só o Administrador vê**
     (a Coordenação não precisa; a DAPC não tem acesso). **SIAPE**: visível a quem vê a tela. CPF e SIAPE ficam só na aba

@@ -211,6 +211,7 @@ describe('pessoas (F10): CPF e SIAPE na tela Usuários', () => {
     expect(r.usuario).toMatchObject({ sem_acesso: true, unidade: 'PROAD', nome_completo: 'Roberto Lima' });
     expect(acesso.entrar(x, 'beto', 'x').ok).toBe(false);
     expect(acesso.resetarSenha(x, admin, r.usuario.id).ok).toBe(false);
+    expect(acesso.registrarVerComo(x, admin, r.usuario.id).erro).toMatch(/não tem acesso/); // 07/12/2026: fora do "Ver como…"
     expect(acesso.opcoesPessoas(x).valores).toEqual(['Ana', 'Beto', 'Davi']);
     expect(acesso.opcoesIntegrantes(x).valores).toEqual(['Ana']); // administrativo: CCA e DAPC
     // Dar acesso depois: precisa de usuário e gera a provisória

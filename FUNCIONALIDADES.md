@@ -374,6 +374,9 @@ _Pedida em 03/12/2026._
   sistema**, cada uma com a contagem no título; os **desativados** vão para uma terceira seção, recolhida (decisões do usuário).
   Função nova `separarPorAcesso` em `app/src/dominio/acesso.ts` (teste em `app/src/dominio/acesso.test.ts`); tela em
   `app/src/ui/telas/TelaUsuarios.tsx`; estilo das seções em `app/src/estilos/acesso.css`.
+- **Ajuste de 07/12/2026:** quem não tem acesso ao sistema saiu da lista do **"Ver como…"**
+  (`app/src/ui/telas/TelaVerComo.tsx`), e o servidor recusa ("Esta pessoa não tem acesso ao sistema", `registrarVerComo` em
+  `backend/acesso_nucleo.js`). Teste em `app/src/dominio/cadastros.test.ts`.
 
 ---
 
