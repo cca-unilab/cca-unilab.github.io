@@ -1,6 +1,6 @@
 // Testes do Calendário de Contratações (dominio/calendario.ts).
 import { describe, expect, it } from 'vitest';
-import { distintos, grupoDe, montarCalendario, passaNoFiltro } from './calendario';
+import { distintos, grupoDe, montarCalendario, ordenarCalendario, passaNoFiltro, proximaOrdem } from './calendario';
 import { fichaPadrao } from './fichas';
 import type { Contratacao, Ficha, LinhaProducao, NumeroEtapa } from './tipos';
 
@@ -65,5 +65,30 @@ describe('filtros', () => {
     expect(passaNoFiltro(ia, { busca: '', ud: 'DSAU', categoria: '' })).toBe(false);
     expect(passaNoFiltro(ia, { busca: '', ud: '', categoria: 'Aquisição' })).toBe(true);
     expect(distintos(cal, 'ud')).toEqual(['DSAU', 'SETI']);
+  });
+});
+
+describe('ordenar pelo título da coluna', () => {
+  it('1º clique crescente, 2º decrescente, 3º volta à ordem de sempre', () => {
+    const a = proximaOrdem(null, 'ud');
+    expect(a).toEqual({ coluna: 'ud', crescente: true });
+    const b = proximaOrdem(a, 'ud');
+    expect(b).toEqual({ coluna: 'ud', crescente: false });
+    expect(proximaOrdem(b, 'ud')).toBeNull();
+    expect(proximaOrdem(b, 'objeto')).toEqual({ coluna: 'objeto', crescente: true });
+  });
+  it('PGC pelo número, texto em ordem alfabética, Etapa pela sequência da linha', () => {
+    const x = criar({ ud: 'SETI' }, { pgc: '12/2026', objeto: 'café' });
+    const y = criar({ ud: 'DSAU' }, { pgc: '2/2026', objeto: 'Água' });
+    const z = criar({ ud: '' , status: '5 - Suspenso' }, { pgc: '7/2026', objeto: 'Bola' });
+    const cal = montar([x, y, z], [naLinha(x.contratacao, 6), naLinha(y.contratacao, 2)]);
+    const pgcs = (o: Parameters<typeof ordenarCalendario>[1]) => ordenarCalendario(cal.andamento, o).map((i) => i.pgc);
+    expect(pgcs({ coluna: 'pgc', crescente: true })).toEqual(['2/2026', '7/2026', '12/2026']);
+    expect(pgcs({ coluna: 'pgc', crescente: false })).toEqual(['12/2026', '7/2026', '2/2026']);
+    expect(pgcs({ coluna: 'objeto', crescente: true })).toEqual(['2/2026', '7/2026', '12/2026']);
+    expect(pgcs({ coluna: 'ud', crescente: true })).toEqual(['2/2026', '12/2026', '7/2026']); // sem UD por último
+    expect(pgcs({ coluna: 'ud', crescente: false })).toEqual(['12/2026', '2/2026', '7/2026']); // sem UD por último também
+    expect(pgcs({ coluna: 'situacao', crescente: true })).toEqual(['2/2026', '12/2026', '7/2026']); // Planejamento, Seleção, Suspensa
+    expect(ordenarCalendario(cal.andamento, null)).toBe(cal.andamento);
   });
 });

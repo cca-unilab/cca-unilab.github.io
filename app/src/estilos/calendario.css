@@ -40,3 +40,15 @@
   .cal-linha > * { grid-column: 2; }
   .cal-linha > .pgc { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
 }
+
+/* Títulos que ordenam a tabela (07/12/2026): tocar ordena ▲, de novo ▼, na terceira volta à ordem de sempre */
+.cal-titulo {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; border: none; background: none; cursor: pointer;
+  color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left;
+}
+.cal-titulo:hover, .cal-titulo.ativa { color: var(--primaria); }
+.cal-titulo:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; border-radius: 4px; }
+.cal-seta { font-size: 10px; }
+@container (max-width: 860px) {
+  .cal-titulo.cal-categoria { display: none; }
+}

@@ -3,7 +3,8 @@
 // F14 (07/12/2026): a lista (CalendarioContratacoes) é a mesma da visão de visitante, que não abre nada ao tocar.
 import { useMemo, useState } from 'preact/hooks';
 import {
-  distintos, FILTRO_CALENDARIO_VAZIO, GRUPOS_CALENDARIO, montarCalendario, passaNoFiltro, type GrupoCalendario,
+  distintos, FILTRO_CALENDARIO_VAZIO, GRUPOS_CALENDARIO, montarCalendario, ordenarCalendario, passaNoFiltro, proximaOrdem,
+  type ColunaCalendario, type GrupoCalendario, type OrdemCalendario,
 } from '../../dominio/calendario';
 import { anoPadrao, anosDisponiveis } from '../../dominio/contratacoes';
 import type { Contratacao, Ficha, LinhaProducao } from '../../dominio/tipos';
@@ -41,6 +42,8 @@ export function CalendarioContratacoes({ contratacoes, fichas, linhas, anoUso, s
   const [anoEscolhido, setAno] = useState<number | null>(null);
   const [filtro, setFiltro] = useState(FILTRO_CALENDARIO_VAZIO);
   const [recolhidos, setRecolhidos] = useState<Partial<Record<GrupoCalendario, boolean>>>({});
+  // Ordenar pelo título da coluna (07/12/2026): vale para os três grupos
+  const [ordem, setOrdem] = useState<OrdemCalendario | null>(null);
 
   const anos = anosDisponiveis(contratacoes);
   const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
@@ -59,7 +62,25 @@ export function CalendarioContratacoes({ contratacoes, fichas, linhas, anoUso, s
     );
   }
 
-  const visiveis = Object.fromEntries(GRUPOS_CALENDARIO.map((g) => [g.id, cal[g.id].filter((i) => passaNoFiltro(i, filtro))])) as typeof cal;
+  const visiveis = Object.fromEntries(
+    GRUPOS_CALENDARIO.map((g) => [g.id, ordenarCalendario(cal[g.id].filter((i) => passaNoFiltro(i, filtro)), ordem)]),
+  ) as typeof cal;
+  // Título da coluna: tocar ordena (▲), de novo inverte (▼), na terceira volta à ordem de sempre
+  const Titulo = ({ coluna, rotulo, classe }: { coluna: ColunaCalendario; rotulo: string; classe?: string }) => {
+    const ativa = ordem?.coluna === coluna;
+    return (
+      <button
+        type="button"
+        class={`cal-titulo${classe ? ` ${classe}` : ''}${ativa ? ' ativa' : ''}`}
+        aria-sort={ativa ? (ordem!.crescente ? 'ascending' : 'descending') : undefined}
+        title={ativa && !ordem!.crescente ? 'Voltar à ordem de sempre' : `Ordenar por ${rotulo}`}
+        onClick={() => setOrdem(proximaOrdem(ordem, coluna))}
+      >
+        {rotulo}
+        {ativa && <span class="cal-seta" aria-hidden="true">{ordem!.crescente ? '▲' : '▼'}</span>}
+      </button>
+    );
+  };
   const total = GRUPOS_CALENDARIO.reduce((s, g) => s + visiveis[g.id].length, 0);
 
   return (
@@ -104,12 +125,12 @@ export function CalendarioContratacoes({ contratacoes, fichas, linhas, anoUso, s
                   <p class="dica cal-vazio">Nenhuma demanda neste grupo{cal[g.id].length ? ' com os filtros atuais' : ''}.</p>
                 ) : (
                   <div class="cal-tabela">
-                    <div class="cal-linha cabeca" aria-hidden="true">
-                      <span>PGC</span>
-                      <span>UD Centralizadora</span>
-                      <span>Objeto</span>
-                      <span class="cal-categoria">Categoria</span>
-                      <span>{g.id === 'previstas' ? 'Ordem' : 'Etapa'}</span>
+                    <div class="cal-linha cabeca">
+                      <Titulo coluna="pgc" rotulo="PGC" />
+                      <Titulo coluna="ud" rotulo="UD Centralizadora" />
+                      <Titulo coluna="objeto" rotulo="Objeto" />
+                      <Titulo coluna="categoria" rotulo="Categoria" classe="cal-categoria" />
+                      <Titulo coluna="situacao" rotulo={g.id === 'previstas' ? 'Ordem' : 'Etapa'} />
                     </div>
                     {lista.map((i) => {
                       const celulas = (

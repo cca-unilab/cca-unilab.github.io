@@ -961,6 +961,11 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 - **Colunas**: PGC · UD Centralizadora · Objeto · Categoria · **Etapa** (em andamento: a etapa atual da Linha de produção,
   ou "Suspensa"; previstas: "Prevista · nº N"; concluídas: "Concluída").
 - Ordem: previstas pela ordem de processamento; em andamento e concluídas pela **UD** (como antes) e depois pelo número.
+- **Ordenar pelo título da coluna** (pedido de 07/12/2026; equipe e visitante): tocar em PGC, UD Centralizadora, Objeto,
+  Categoria ou Etapa ordena de A a Z (▲); de novo, de Z a A (▼); na terceira vez, volta à ordem de sempre. Vale para os três
+  grupos juntos. PGC pelo número; Etapa pela sequência da linha de produção (Suspensa depois; nas previstas, a ordem de
+  processamento); sem valor (ex.: sem UD) fica sempre por último. Os filtros continuam valendo. Regras: `proximaOrdem` e
+  `ordenarCalendario` em `app/src/dominio/calendario.ts`.
 - Filtros: busca (número ou objeto), UD e Categoria, com Limpar; contador "N demandas no calendário"; botão de ano.
   Cada grupo se recolhe tocando no título. **Tocar** numa demanda abre o painel dela (o da tela Demandas).
 - **Visitante** (F14, construído em 07/12/2026): vê **esta mesma lista** (com filtros e botão de ano), sem nomes, prazos nem

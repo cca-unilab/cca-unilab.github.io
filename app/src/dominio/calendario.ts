@@ -23,6 +23,8 @@ export interface ItemCalendario {
   categoria: string;
   /** Última coluna: etapa atual, "Suspensa", "Prevista · nº 3" ou "Concluída". */
   situacao: string;
+  /** Para ordenar pela última coluna: a sequência da linha de produção (previstas: a ordem de processamento). */
+  peso_situacao: number;
 }
 
 export type Calendario = Record<GrupoCalendario, ItemCalendario[]>;
@@ -39,11 +41,11 @@ export function grupoDe(f: Ficha): GrupoCalendario | null {
   return null; // canceladas, não continuadas, levadas para o ano seguinte e não classificadas
 }
 
-function situacaoDe(grupo: GrupoCalendario, f: Ficha, linha: LinhaProducao | undefined): string {
-  if (grupo === 'previstas') return `Prevista · nº ${f.ordem}`;
-  if (grupo === 'concluidas') return 'Concluída';
-  if (numeroStatus(f.status) === 5) return 'Suspensa';
-  return linha ? ETAPAS[linha.etapa].rotulo : 'Em andamento';
+function situacaoDe(grupo: GrupoCalendario, f: Ficha, linha: LinhaProducao | undefined): [string, number] {
+  if (grupo === 'previstas') return [`Prevista · nº ${f.ordem}`, f.ordem];
+  if (grupo === 'concluidas') return ['Concluída', 100];
+  if (numeroStatus(f.status) === 5) return ['Suspensa', 99]; // depois das etapas
+  return linha ? [ETAPAS[linha.etapa].rotulo, linha.etapa] : ['Em andamento', 0];
 }
 
 /** Monta os três grupos do ano. Previstas: pela ordem de processamento. Andamento e concluídas: pela UD (como antes). */
@@ -55,7 +57,8 @@ export function montarCalendario(contratacoes: Contratacao[], fichas: Ficha[], l
     const g = grupoDe(f);
     if (!g) continue;
     ordem.set(c.id, f.ordem);
-    cal[g].push({ id: c.id, pgc: c.pgc, ud: f.ud, objeto: c.objeto, categoria: c.categoria, situacao: situacaoDe(g, f, linhaUm.get(c.id)) });
+    const [situacao, peso] = situacaoDe(g, f, linhaUm.get(c.id));
+    cal[g].push({ id: c.id, pgc: c.pgc, ud: f.ud, objeto: c.objeto, categoria: c.categoria, situacao, peso_situacao: peso });
   }
   const porPgc = (a: ItemCalendario, b: ItemCalendario) => numeroPgc(a.pgc) - numeroPgc(b.pgc);
   const porUd = (a: ItemCalendario, b: ItemCalendario) => (a.ud || '~').localeCompare(b.ud || '~', 'pt-BR') || porPgc(a, b);
@@ -63,6 +66,38 @@ export function montarCalendario(contratacoes: Contratacao[], fichas: Ficha[], l
   cal.concluidas.sort(porUd);
   cal.previstas.sort((a, b) => (ordem.get(a.id) ?? 0) - (ordem.get(b.id) ?? 0) || porPgc(a, b));
   return cal;
+}
+
+/* ---- Ordenar pelo título da coluna (pedido de 07/12/2026): 1º clique A→Z, 2º Z→A, 3º volta à ordem de sempre ---- */
+
+export type ColunaCalendario = 'pgc' | 'ud' | 'objeto' | 'categoria' | 'situacao';
+export interface OrdemCalendario {
+  coluna: ColunaCalendario;
+  crescente: boolean;
+}
+
+/** O próximo estado ao clicar no título da coluna (null = ordem de sempre). */
+export function proximaOrdem(atual: OrdemCalendario | null, coluna: ColunaCalendario): OrdemCalendario | null {
+  if (!atual || atual.coluna !== coluna) return { coluna, crescente: true };
+  return atual.crescente ? { coluna, crescente: false } : null;
+}
+
+/**
+ * Lista ordenada pela coluna escolhida (null = como veio de montarCalendario). PGC pelo número; Etapa pela sequência da
+ * linha de produção; os textos em ordem alfabética (vazios por último). Empate: pelo número.
+ */
+export function ordenarCalendario(lista: ItemCalendario[], ordem: OrdemCalendario | null): ItemCalendario[] {
+  if (!ordem) return lista;
+  const porPgc = (a: ItemCalendario, b: ItemCalendario) => numeroPgc(a.pgc) - numeroPgc(b.pgc);
+  const comparar = (a: ItemCalendario, b: ItemCalendario): number => {
+    if (ordem.coluna === 'pgc') return porPgc(a, b);
+    if (ordem.coluna === 'situacao') return a.peso_situacao - b.peso_situacao;
+    return a[ordem.coluna].trim().localeCompare(b[ordem.coluna].trim(), 'pt-BR', { sensitivity: 'base' });
+  };
+  const sinal = ordem.crescente ? 1 : -1;
+  // Sem valor (ex.: sem UD) fica sempre por último, nos dois sentidos
+  const vazio = (i: ItemCalendario) => (ordem.coluna === 'pgc' || ordem.coluna === 'situacao' || i[ordem.coluna].trim() ? 0 : 1);
+  return [...lista].sort((a, b) => vazio(a) - vazio(b) || sinal * comparar(a, b) || porPgc(a, b));
 }
 
 export interface FiltroCalendario {
