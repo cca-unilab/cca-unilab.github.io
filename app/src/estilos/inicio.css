@@ -1,0 +1,38 @@
+/* Tela Início (rascunho do usuário, 07/12/2026) */
+.inicio-topo { padding: 24px 24px 0; text-align: center; color: var(--primaria); max-width: 1100px; margin: 0 auto; width: 100%; }
+.inicio-topo h1 { margin: 0; font-size: clamp(20px, 3.2vw, 34px); font-weight: 600; letter-spacing: 0.01em; line-height: 1.15; }
+.inicio-coordenacao { margin: 4px 0 0; font-size: clamp(15px, 2vw, 21px); }
+.inicio-data { margin: 4px 0 0; text-align: right; color: var(--texto-2); font-size: 15px; }
+.inicio-data::first-letter { text-transform: uppercase; }
+
+.conteudo.inicio { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; width: 100%; }
+.conteudo.inicio .cartao { border-color: color-mix(in srgb, var(--primaria) 45%, var(--borda)); }
+.conteudo.inicio .cartao h2 { color: var(--primaria); }
+
+.info-sistema { margin: 0; padding: 10px 20px 14px; border: 1px solid color-mix(in srgb, var(--primaria) 45%, var(--borda)); border-radius: var(--raio); display: flex; flex-direction: column; gap: 6px; }
+.info-sistema legend { padding: 0 8px; color: var(--primaria); font-size: 17px; font-weight: 650; text-transform: none; letter-spacing: normal; }
+.info-linha { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 16px; }
+.info-rotulo { color: var(--texto); }
+.estado-ok { color: #188038; font-weight: 650; }
+.estado-falha { color: var(--perigo); font-weight: 650; }
+.info-linha .botao.pequeno { min-height: 32px; padding: 0 12px; font-size: 14px; align-self: center; }
+.info-linha.festa { color: var(--primaria); }
+
+/* Os dois quadros do meio: mesmo tamanho; a lista rola dentro do quadro */
+.inicio-dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.inicio-dupla:empty { display: none; }
+.quadro-inicio { display: flex; flex-direction: column; height: 340px; }
+.quadro-inicio h3 { font-size: 14px; margin: 10px 0 4px; color: var(--texto-2); display: flex; align-items: center; gap: 8px; }
+.rolagem-inicio { flex: 1; min-height: 0; overflow-y: auto; }
+.lista-curta { list-style: none; margin: 0; padding: 0; }
+.lista-curta button { display: flex; gap: 10px; width: 100%; min-height: 40px; align-items: center; padding: 6px 4px; border: none; border-bottom: 1px solid var(--borda); background: none; text-align: left; cursor: pointer; font-size: 16px; }
+.lista-curta button:hover { background: var(--primaria-suave); }
+.lista-curta strong { flex: none; }
+.lista-curta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.situacao-pca { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px; }
+
+@media (max-width: 760px) {
+  .inicio-dupla { grid-template-columns: 1fr; }
+  .quadro-inicio { height: auto; max-height: 340px; }
+}

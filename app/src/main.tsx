@@ -11,6 +11,7 @@ import './estilos/ajustes.css';
 import './estilos/plano.css';
 import './estilos/prazos.css';
 import './estilos/linha.css';
+import './estilos/inicio.css';
 import './estilos/atencao.css';
 import './estilos/checklist.css';
 import './estilos/agenda.css';

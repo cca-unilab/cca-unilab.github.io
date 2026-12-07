@@ -60,3 +60,14 @@ Itens 5 a 10 publicados juntos em 02/12/2026 (só app, sem mudança no backend).
     (chegou, prazo, Aguardando limite, Status diferente) ficam. Onde: `app/src/ui/telas/TelaLinha.tsx`.
 12. ✅ **"Conectado ao SEI em DD/MM/AAAA."** no bloco do SEI da Linha (só o dia da última conferência, sem hora nem
     pessoa). Onde: `app/src/ui/paineis/BlocoConferirSei.tsx`.
+
+## Início (07/12/2026)
+
+13. ✅ **Tela Início pelo rascunho do usuário**: título "SISTEMA DE ACOMPANHAMENTO DO PCA - {ano}"
+    centralizado em vinho; "Coordenação de Contratações e Aquisições - CCA" menor; data em cinza à direita. Quadro
+    "Informações do Sistema" (SEI, PNCP — Ativo/Sem conexão; Reconectar só para o administrador; equipe em atividade
+    hoje para quem abre a Agenda). "Com a sua área" e "A caminho" lado a lado, mesmo tamanho, lista curta com rolagem.
+    "Situação no PCA atual" em linha. Saíram do Início: resumo do Plano e o cartão do PNCP (seguem na tela Plano).
+    "Minhas férias e ausências" continua para quem não abre a Agenda. Onde: `TelaInicio.tsx`,
+    `componentes/AvisoConexoes.tsx` (InfoSistema), `componentes/CartaoMinhaMesa.tsx` (CartaoComSuaArea, CartaoACaminho),
+    `estilos/inicio.css` (novo).

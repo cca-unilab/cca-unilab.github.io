@@ -1,94 +1,52 @@
-// Tela inicial: resumo do Plano de Contratações e da última sincronização com o PNCP.
-import { anoPadrao, moeda, resumirPlano, STATUS_PCA, ultimaSincronizacao } from '../../dominio/contratacoes';
+// Tela inicial (rascunho do usuário, 07/12/2026): nome oficial do sistema, informações do sistema, "Com a sua área" e
+// "A caminho" lado a lado, e a situação no PCA atual. O resumo do plano e a sincronização com o PNCP ficam na tela Plano.
+import { anoPadrao, STATUS_PCA } from '../../dominio/contratacoes';
 import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
-import { irPara } from '../rotas';
-import { IconeLista, IconeRepetir, IconeTarefas } from '../icones';
-import { BotaoSincronizarPncp, InfoUltimaSincronizacao } from '../componentes/SincronizacaoPncp';
-import { CartaoMinhaMesa } from '../componentes/CartaoMinhaMesa';
-import { SeloStatusPca } from '../componentes/SeloStatusPca';
-import { AvisoConexoes } from '../componentes/AvisoConexoes';
-import { CartaoMinhasAusencias, FaixaAgenda } from '../componentes/AgendaInicio';
+import { CartaoACaminho, CartaoComSuaArea } from '../componentes/CartaoMinhaMesa';
+import { InfoSistema } from '../componentes/AvisoConexoes';
+import { CartaoMinhasAusencias } from '../componentes/AgendaInicio';
 
-const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+/** "segunda, 7 de dezembro de 2026" */
+const dataDeHoje = () => fmtDataLonga.format(new Date()).replace('-feira', '');
+/** "1 - Em planejamento" → "Em planejamento" */
+const semNumero = (status: string) => (status ? status.replace(/^\d+\s*-\s*/, '') : 'Sem status');
 
 export function TelaInicio() {
   const todas = useEntidade('contratacoes');
   const anoUso = useAnoEmUso();
-  const ultima = ultimaSincronizacao(useEntidade('sincronizacoes'));
   const ano = anoPadrao(todas, anoUso);
   const doAno = todas.filter((c) => c.ano === ano && c.situacao_pncp === 'no_plano');
-  const resumo = resumirPlano(doAno);
   const porStatus = [...STATUS_PCA, ''].map((s) => ({ status: s, quantidade: doAno.filter((c) => c.pca_status === s).length })).filter((p) => p.quantidade);
 
   return (
     <>
-      <header class="cabecalho">
-        <h1>Sistema CCA</h1>
-        <span class="sub">{fmtDataLonga.format(new Date())}</span>
+      <header class="inicio-topo">
+        <h1>SISTEMA DE ACOMPANHAMENTO DO PCA{ano ? ` - ${ano}` : ''}</h1>
+        <p class="inicio-coordenacao">Coordenação de Contratações e Aquisições - CCA</p>
+        <p class="inicio-data">{dataDeHoje()}</p>
       </header>
-      <div class="conteudo">
-        <AvisoConexoes />
-        <FaixaAgenda />
-        <div class="colunas">
-          <CartaoMinhaMesa />
-          <CartaoMinhasAusencias />
-          <section class="cartao">
-            <h2>
-              <IconeLista /> Plano de Contratações {ano ?? ''}
-            </h2>
-            {todas.length === 0 ? (
-              <p class="dica">Ainda sem dados. Sincronize com o PNCP para começar.</p>
-            ) : (
-              <>
-                <p class="dica">
-                  <strong>{resumo.total}</strong> contratações no plano · <strong>{moeda(resumo.valor)}</strong>
-                </p>
-                <ul class="lista-status" style={{ marginTop: '12px' }}>
-                  {resumo.porCategoria
-                    .filter((p) => p.quantidade)
-                    .map((p) => (
-                      <li key={p.categoria}>
-                        <span>{p.categoria}</span>
-                        <strong>{p.quantidade}</strong>
-                      </li>
-                    ))}
-                </ul>
-              </>
-            )}
-            <button class="link" onClick={() => irPara('plano')}>
-              Abrir o plano →
-            </button>
-          </section>
-          <section class="cartao">
-            <h2>
-              <IconeTarefas /> Situação no PCA atual
-            </h2>
-            {porStatus.length === 0 ? (
-              <p class="dica">Sem dados.</p>
-            ) : (
-              <ul class="lista-status">
-                {porStatus.map((p) => (
-                  <li key={p.status}>
-                    <SeloStatusPca status={p.status} />
-                    <strong>{p.quantidade}</strong>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section class="cartao">
-            <h2>
-              <IconeRepetir /> PNCP
-            </h2>
-            <p class="dica" style={{ marginBottom: '14px' }}>
-              <InfoUltimaSincronizacao ultima={ultima} />
-            </p>
-            <p class="dica" style={{ marginBottom: '14px' }}>
-              O plano é buscado sozinho todo dia de manhã.
-            </p>
-            <BotaoSincronizarPncp />
-          </section>
+      <div class="conteudo inicio">
+        <InfoSistema />
+        <div class="inicio-dupla">
+          <CartaoComSuaArea />
+          <CartaoACaminho />
         </div>
+        <section class="cartao">
+          <h2>Situação no PCA atual</h2>
+          {porStatus.length === 0 ? (
+            <p class="dica">Sem dados.</p>
+          ) : (
+            <ul class="situacao-pca">
+              {porStatus.map((p) => (
+                <li key={p.status}>
+                  {semNumero(p.status)}: <strong>{p.quantidade}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <CartaoMinhasAusencias />
       </div>
     </>
   );

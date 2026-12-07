@@ -1,12 +1,25 @@
-// Aviso da tela inicial: PNCP e SEI público estão no ar? (F02/F03, 02/12/2026)
-// Todos veem a frase; o administrador vê também os detalhes e o botão "Verificar conexões agora".
+// Quadro "Informações do Sistema" da tela Início (rascunho do usuário, 07/12/2026): conexão com o SEI e com o PNCP
+// (F02/F03) e, para quem abre a Agenda, a equipe em atividade hoje (F11).
+// "Reconectar" só aparece para o administrador: só ele pode pedir uma nova verificação ao servidor.
 import { useEffect, useState } from 'preact/hooks';
-import { ultimaVerificacao, verificarConexoes, type ResultadoConexoes } from '../acoes/conexoes';
+import { aniversariantesDoDia, resumoDaEquipe } from '../../dominio/agenda';
+import { hojeISO } from '../../dominio/datas';
+import { useAgora } from '../../dados/ganchos';
+import { ultimaVerificacao, verificarConexoes, type ResultadoConexoes, type ServicoConexao } from '../acoes/conexoes';
+import { useAgenda } from '../acoes/agenda';
+import { irPara } from '../rotas';
 import { useUsuarioReal } from '../sessao';
+import { veAgenda } from './AgendaInicio';
 
-const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const fmtDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const fmtHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+/** "06/12/2026 às 18h30" */
+const quando = (iso: string) => {
+  const d = new Date(iso);
+  return `${fmtDia.format(d)} às ${fmtHora.format(d).replace(':', 'h')}`;
+};
 
-export function AvisoConexoes() {
+export function InfoSistema() {
   const eu = useUsuarioReal();
   const admin = eu?.nivel === 'administrador';
   const [r, setR] = useState<ResultadoConexoes | null>(ultimaVerificacao);
@@ -23,38 +36,64 @@ export function AvisoConexoes() {
     if (!ultimaVerificacao()) void verificar(false); // só na primeira vez que a tela abre
   }, []);
 
-  if (!r && !verificando) return null;
-  return (
-    <div style={{ display: 'grid', gap: '8px', marginBottom: '16px' }}>
+  const servico = (nome: string) => r?.servicos.find((s) => s.nome.startsWith(nome));
+  const linhaConexao = (rotulo: string, s: ServicoConexao | undefined) => (
+    <p class="info-linha">
+      <span class="info-rotulo">{rotulo}</span>
       {!r ? (
-        <p class="dica">Verificando as conexões com o PNCP e o SEI…</p>
+        <span class="dica">verificando…</span>
+      ) : s?.ok ? (
+        <>
+          <span class="estado-ok">Ativo</span>
+          <small class="dica">verificado em {quando(r.verificado_em)}</small>
+        </>
       ) : (
-        <p class={r.tudo_ok ? 'teste-sei ok' : 'alerta'} role="status">
-          {r.resumo}
-          {r.tudo_ok && ` · verificado às ${hora.format(new Date(r.verificado_em))}`}
-        </p>
+        <>
+          <span class="estado-falha">Sem conexão</span>
+          {s?.erro && <small class="dica">{s.erro}</small>}
+          {admin && (
+            <button type="button" class="botao pequeno" disabled={verificando} onClick={() => void verificar(true)}>
+              {verificando ? 'Verificando…' : 'Reconectar'}
+            </button>
+          )}
+        </>
       )}
-      {admin && r && (
-        <details>
-          <summary class="dica">Detalhes da verificação</summary>
-          <ul class="dica">
-            {r.servicos.map((s) => (
-              <li key={s.nome}>
-                {s.nome}: {s.ok ? 'no ar' : s.erro}
-              </li>
-            ))}
-            <li>
-              Verificado às {hora.format(new Date(r.verificado_em))}
-              {r.duracao_ms ? `, em ${(r.duracao_ms / 1000).toFixed(1).replace('.', ',')} s` : ''}
-            </li>
-          </ul>
-        </details>
+    </p>
+  );
+
+  return (
+    <fieldset class="info-sistema">
+      <legend>Informações do Sistema</legend>
+      {r?.sem_servidor ? (
+        <p class="alerta">{r.resumo}</p>
+      ) : (
+        <>
+          {linhaConexao('Conexão com o SEI:', servico('SEI'))}
+          {linhaConexao('Conexão com o PNCP:', servico('PNCP'))}
+        </>
       )}
-      {admin && (
-        <button type="button" class="botao" disabled={verificando} onClick={() => void verificar(true)} style={{ justifySelf: 'start' }}>
-          {verificando ? 'Verificando…' : 'Verificar conexões agora'}
+      {veAgenda(eu) && <LinhaEquipe />}
+    </fieldset>
+  );
+}
+
+/** "Equipe em atividade hoje: Toda a equipe" ou "4 de 11"; aniversariante do dia em destaque. */
+function LinhaEquipe() {
+  const { visao } = useAgenda();
+  const hoje = hojeISO(useAgora());
+  if (!visao) return null;
+  const { membros, emAtividade } = resumoDaEquipe(visao, hoje);
+  const aniversariantes = aniversariantesDoDia(visao.pessoas, hoje);
+  return (
+    <>
+      <p class="info-linha">
+        <span class="info-rotulo">Equipe em atividade hoje:</span>
+        <span>{emAtividade === membros ? 'Toda a equipe' : `${emAtividade} de ${membros}`}</span>
+        <button type="button" class="link-inline" onClick={() => irPara('agenda')}>
+          Abrir a agenda
         </button>
-      )}
-    </div>
+      </p>
+      {aniversariantes.length > 0 && <p class="info-linha festa">Aniversário hoje: {aniversariantes.map((p) => p.nome).join(', ')}.</p>}
+    </>
   );
 }
