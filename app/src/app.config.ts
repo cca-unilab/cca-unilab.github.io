@@ -10,7 +10,7 @@ export const APP = {
   nome: 'Sistema CCA',
   /** Nome curto (aparece embaixo do ícone na tela inicial). */
   nomeCurto: 'CCA',
-  descricao: 'Sistema da Coordenação de Compras e Aquisições (Unilab)',
+  descricao: 'Sistema da Coordenação de Contratações e Aquisições (Unilab)',
   /** Cor principal (botões, destaques, barra do sistema). */
   corPrimaria: '#3b0304',
   /**

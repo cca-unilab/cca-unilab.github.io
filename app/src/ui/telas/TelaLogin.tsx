@@ -35,7 +35,7 @@ export function TelaLogin() {
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={44} height={44} />
           <div>
             <h1>{APP.nome}</h1>
-            <p class="dica">Coordenação de Compras e Aquisições</p>
+            <p class="dica">Coordenação de Contratações e Aquisições</p>
           </div>
         </div>
         {motivo && !erro && <p class="alerta">{motivo}</p>}
