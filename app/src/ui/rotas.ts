@@ -64,21 +64,22 @@ export const GRUPOS: GrupoMenu[] = [
   {
     id: 'acompanhamento', rotulo: 'Acompanhamento', Icone: IconeGrafico,
     itens: [
-      { tela: 'painel', rotulo: 'Painel', Icone: IconeGrafico, origem: 'atual',
-        descricao: 'Números e gráficos do ano: quantidades por status e categoria, valores estimado, pesquisado e homologado.' },
-      { tela: 'linha', rotulo: 'Linha de produção', Icone: IconeFluxo, origem: 'linha',
-        descricao: 'Os processos em colunas, uma por etapa (da Abertura à Formalização), com o que falta, de qual área e o prazo de cada um.' },
-      { tela: 'calendario', rotulo: 'Calendário', Icone: IconeCalendario, origem: 'atual',
-        descricao: 'Calendário de Contratações do ano: demandas em andamento (com a etapa), previstas (na ordem de processamento) e concluídas.' },
-      { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
-        descricao: 'O que precisa de cuidado: prazos atrasados, servidor acima do limite de 4 processos, divergências PNCP × ficha, cadastro incompleto e planejamento parado.' },
+      // Ordem pedida pelo usuário (07/12/2026): Demandas, Calendário, Linha, Agenda, painéis e Pontos de atenção por último.
       // F13 (07/12/2026): Demandas, Agenda e Painéis externos vieram do grupo CCA (todos veem)
       { tela: 'demandas', rotulo: 'Demandas', Icone: IconeTarefas,
         descricao: 'Prioridade, ordem de processamento, status, integrantes, modalidade e processos de cada demanda do ano.' },
+      { tela: 'calendario', rotulo: 'Calendário', Icone: IconeCalendario, origem: 'atual',
+        descricao: 'Calendário de Contratações do ano: demandas em andamento (com a etapa), previstas (na ordem de processamento) e concluídas.' },
+      { tela: 'linha', rotulo: 'Linha de produção', Icone: IconeFluxo, origem: 'linha',
+        descricao: 'Os processos em colunas, uma por etapa (da Abertura à Formalização), com o que falta, de qual área e o prazo de cada um.' },
       { tela: 'agenda', rotulo: 'Agenda', Icone: IconeCalendario,
         descricao: 'Férias, recessos, ausências e aniversários. Cada pessoa registra os seus; o Chefe de Divisão, os da sua área; a Coordenação, todos.' },
+      { tela: 'painel', rotulo: 'Painel', Icone: IconeGrafico, origem: 'atual',
+        descricao: 'Números e gráficos do ano: quantidades por status e categoria, valores estimado, pesquisado e homologado.' },
       { tela: 'externos', rotulo: 'Painéis externos', Icone: IconeLink, origem: '2C',
         descricao: 'Prévia do que os visitantes veem e os links pessoais da gestão superior.' },
+      { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
+        descricao: 'O que precisa de cuidado: prazos atrasados, servidor acima do limite de 4 processos, divergências PNCP × ficha, cadastro incompleto e planejamento parado.' },
     ],
   },
   {
