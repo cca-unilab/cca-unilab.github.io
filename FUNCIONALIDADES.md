@@ -27,6 +27,7 @@ Situações possíveis:
 | F13 | Menu por perfil: o que cada um vê (Demandas, Agenda e Painéis externos no Acompanhamento; CCA só para a Coordenação; outras áreas trancadas) | Implementada em 07/12/2026 |
 | F14 | Visão de visitante (sem login): só Painéis externos e Calendário de Contratações | Implementada em 07/12/2026 (Painéis externos do visitante: a desenhar) |
 | F15 | Rodapé "Uso do sistema" na tela Início (acessos de hoje, 7 dias, média por dia útil, total e visitantes) | Implementada em 09/12/2026 |
+| F16 | Botão "Iniciar Abertura" na ficha da demanda (Status 0 com Processo de contratação) | Implementada em 09/12/2026 |
 
 ---
 
@@ -583,3 +584,18 @@ _Pedida em 09/12/2026._
     vez por hora; sem internet mostra o último guardado), colocado em `app/src/ui/telas/TelaInicio.tsx`; estilo
     `.rodape-uso` em `app/src/estilos/inicio.css`.
   - Teste: `app/src/sync/uso.test.ts`.
+
+## F16 — Botão "Iniciar Abertura" na ficha da demanda
+_Pedida em 09/12/2026 (texto trazido do chat Dúvidas e informações)._
+
+- **O que o usuário pediu:** em Demandas, na ficha da demanda, um botão **Iniciar Abertura** logo abaixo do campo
+  Processo de contratação, para não precisar ir à Linha de produção.
+- **Decidido pelo usuário (09/12/2026):** quem vê: Coordenação, substituto em exercício e Administrador. Aparece com
+  Status 0 e o número digitado (mesmo sem salvar). Um clique: confirmação, salva a ficha e inicia a Abertura com a data
+  de hoje. **O número precisa estar no formato do SEI** (impede, não só avisa). O botão da Linha de produção e o servidor
+  não mudam. Regra registrada no `ESPECIFICACAO.md` (Linha de produção).
+- **O que foi feito (09/12/2026):**
+  - `app/src/dominio/fichas.ts`: `PROCESSO_SEI`, `processoSeiValido` e `mostraIniciarAbertura`.
+  - `app/src/ui/paineis/PainelDemanda.tsx`: o botão e a função `iniciarAbertura`; as conferências do Salvar viraram
+    `fichasParaSalvar` (usada pelo Salvar e pelo botão). A Abertura usa `registrarNaLinha` (`app/src/ui/acoes/linha.ts`).
+  - Estilo `.iniciar-abertura` em `app/src/estilos/formularios.css`. Testes em `app/src/dominio/fichas.test.ts`.

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import type { Contratacao, Ficha, Prioridade } from './tipos';
-import { classificar, demandasDoAno, fichaPadrao, moverPara, reposicionar, secaoDe, separarEmSecoes, usaClassificacao, type Demanda } from './fichas';
+import { classificar, demandasDoAno, fichaPadrao, mostraIniciarAbertura, moverPara, processoSeiValido, reposicionar, secaoDe, separarEmSecoes, usaClassificacao, type Demanda } from './fichas';
 
 const require = createRequire(import.meta.url);
 const copia = require('../../../backend/fichas_nucleo.js');
@@ -246,5 +246,26 @@ describe('cópia do PCA (backend/fichas_nucleo.js)', () => {
       ['modalidades', []],
       ['unidades', ['PROAD', 'SGP']],
     ]);
+  });
+});
+
+describe('botão Iniciar Abertura da ficha', () => {
+  const base = { ...fichaPadrao(contratacao(1)), status: '0 - Sem processo' } as Ficha;
+  const comNumero = { ...base, processo_contratacao: '23282.000001/2026-11' };
+
+  it('aparece para a Coordenação com Status 0 e o número digitado (mesmo sem salvar)', () => {
+    expect(mostraIniciarAbertura(base, comNumero, true)).toBe(true);
+    expect(mostraIniciarAbertura(base, comNumero, false)).toBe(false);
+    expect(mostraIniciarAbertura(base, { ...base, processo_contratacao: '  ' }, true)).toBe(false);
+    const andando = { ...comNumero, status: '1 - Abertura' };
+    expect(mostraIniciarAbertura(andando, andando, true)).toBe(false);
+  });
+
+  it('o número precisa estar no formato do SEI', () => {
+    expect(processoSeiValido('23282.000001/2026-11')).toBe(true);
+    expect(processoSeiValido(' 23282.123456/2026-07 ')).toBe(true);
+    expect(processoSeiValido('23282.1/2026-1')).toBe(false);
+    expect(processoSeiValido('23282000001202611')).toBe(false);
+    expect(processoSeiValido('12345.000001/2026-11')).toBe(false);
   });
 });

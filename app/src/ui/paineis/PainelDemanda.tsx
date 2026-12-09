@@ -1,7 +1,7 @@
 // Painel lateral da tela da Coordenação: edição da ficha + dados do PNCP (só leitura) logo abaixo.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { STATUS_PCA } from '../../dominio/contratacoes';
-import { demandasDoAno, fichaPadrao, PRIORIDADES, reposicionar, rotuloPrioridade, SECOES, secaoDe, usaClassificacao } from '../../dominio/fichas';
+import { demandasDoAno, fichaPadrao, mostraIniciarAbertura, processoSeiValido, PRIORIDADES, reposicionar, rotuloPrioridade, SECOES, secaoDe, usaClassificacao } from '../../dominio/fichas';
 import { ETAPAS, statusEscolhiveis } from '../../dominio/linha';
 import type { Ficha, Prioridade } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
@@ -13,6 +13,9 @@ import { BlocoEquipe } from './BlocoEquipe';
 import { editaTudo, podeEditar } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
 import { congelada, rotuloVirada } from '../../dominio/virada';
+import { hojeISO } from '../../dominio/datas';
+import { registrarNaLinha } from '../acoes/linha';
+import { usePedido } from './usePedido';
 
 const numeroStatusTexto = (s: string) => Number(s.match(/^(\d)/)?.[1] ?? 0);
 
@@ -43,7 +46,8 @@ function descreverOrdem(original: Ficha, form: Ficha): string {
 }
 
 export function PainelDemanda({ id }: { id: string }) {
-  const { avisar, fecharPainel } = useEstado();
+  const { avisar, fecharPainel, perguntar } = useEstado();
+  const abertura = usePedido();
   const usuario = useUsuario();
   const coord = editaTudo(usuario);
   const editaPesquisa = podeEditar(usuario, 'fichas', 'valor_pesquisa');
@@ -85,24 +89,50 @@ export function PainelDemanda({ id }: { id: string }) {
   const fechada = congelada(original);
   const salvaAlgo = editaAlgo && !fechada;
 
-  async function salvar(e: Event) {
-    e.preventDefault();
+  /** As fichas a gravar (esta e as renumeradas), ou o texto do erro. */
+  function fichasParaSalvar(): { alteradas: Ficha[]; originais: Ficha[] } | string {
     const pesquisa = textoParaValor(valores.pesquisa);
     const homologado = textoParaValor(valores.homologado);
-    if (pesquisa === null || homologado === null) return setErro('Valor inválido. Use o formato 1.234,56.');
+    if (pesquisa === null || homologado === null) return 'Valor inválido. Use o formato 1.234,56.';
     const dfd = (form!.numero_dfd ?? '').trim();
-    if (dfd && !DFD_VALIDO.test(dfd)) return setErro('Nº do DFD inválido. Use o formato 37/2026.');
+    if (dfd && !DFD_VALIDO.test(dfd)) return 'Nº do DFD inválido. Use o formato 37/2026.';
     if (form!.integrante_suplente && form!.integrante_suplente === form!.integrante_titular) {
-      return setErro('O suplente precisa ser diferente do titular.');
+      return 'O suplente precisa ser diferente do titular.';
     }
     const demandas = demandasDoAno(contratacoes, fichas, contratacao!.ano);
     // Mudou prioridade ou status (seção): vai para o fim do nível na seção e renumera as outras
     const { ordem: _ordem, ...campos } = form!;
-    const alteradas = reposicionar(demandas, id, { ...campos, numero_dfd: dfd, valor_pesquisa: pesquisa, valor_homologado: homologado });
-    if (!alteradas.length) return fecharPainel();
-    const desfazer = await salvarFichas(alteradas, demandas.map((d) => d.ficha));
+    const alteradas = reposicionar(demandas, id, { ...campos, processo_contratacao: form!.processo_contratacao.trim(), numero_dfd: dfd, valor_pesquisa: pesquisa, valor_homologado: homologado });
+    return { alteradas, originais: demandas.map((d) => d.ficha) };
+  }
+
+  async function salvar(e: Event) {
+    e.preventDefault();
+    const r = fichasParaSalvar();
+    if (typeof r === 'string') return setErro(r);
+    if (!r.alteradas.length) return fecharPainel();
+    const desfazer = await salvarFichas(r.alteradas, r.originais);
     avisar({ texto: `Demanda ${contratacao!.pgc} salva`, desfazer });
     fecharPainel();
+  }
+
+  /**
+   * Botão "Iniciar Abertura" (09/12/2026): salva a ficha com o número digitado e inicia a Abertura com a mesma ação da
+   * Linha de produção (registrar, etapa 1, caminho a definir), com a data de hoje. A ficha vai junto na mesma ida ao
+   * servidor (a fila é enviada antes do pedido). O número precisa estar no formato do SEI — regra só deste botão.
+   */
+  async function iniciarAbertura() {
+    abertura.setErro('');
+    if (!processoSeiValido(form!.processo_contratacao)) {
+      return abertura.setErro('Confira o número do processo: o formato é 23282.XXXXXX/AAAA-XX.');
+    }
+    const r = fichasParaSalvar();
+    if (typeof r === 'string') return abertura.setErro(r);
+    const ok = await perguntar('Iniciar Abertura?', [{ valor: 'sim', rotulo: 'Iniciar Abertura', estilo: 'primario' }], 'A demanda vai para Em andamento, na Abertura. Continuar?');
+    if (!ok) return;
+    if (r.alteradas.length) await salvarFichas(r.alteradas, r.originais);
+    const feito = await abertura.executar(() => registrarNaLinha(id, 'a_definir', 1, hojeISO(new Date())), `Demanda ${contratacao!.pgc}: Abertura iniciada`);
+    if (feito) fecharPainel();
   }
 
   return (
@@ -194,6 +224,19 @@ export function PainelDemanda({ id }: { id: string }) {
               Processo de contratação
               <input class="campo" value={form.processo_contratacao} placeholder="23282.XXXXXX/AAAA-XX" onInput={(e) => mudar({ processo_contratacao: e.currentTarget.value })} />
             </label>
+            {!fechada && mostraIniciarAbertura(original, form, coord) && (
+              <div class="rotulo inteira iniciar-abertura">
+                <button type="button" class="botao primario" disabled={abertura.ocupado} onClick={() => void iniciarAbertura()}>
+                  {abertura.ocupado ? 'Iniciando…' : 'Iniciar Abertura'}
+                </button>
+                <small>Salva a ficha e coloca a demanda na Abertura, com a data de hoje.</small>
+                {abertura.erro && (
+                  <p class="erros" role="alert">
+                    {abertura.erro}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </fieldset>
 

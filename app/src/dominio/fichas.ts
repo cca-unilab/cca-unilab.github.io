@@ -226,3 +226,14 @@ export function separarEmSecoes(demandas: Demanda[]): Record<Secao, Demanda[]> {
   }
   return grupos;
 }
+
+/** Número de processo do SEI da Unilab: 23282.XXXXXX/AAAA-XX (ex.: 23282.000001/2026-11). */
+export const PROCESSO_SEI = /^23282\.\d{6}\/\d{4}-\d{2}$/;
+export const processoSeiValido = (t: string) => PROCESSO_SEI.test(t.trim());
+
+/**
+ * Botão "Iniciar Abertura" da ficha (09/12/2026): demanda em Não iniciadas (Status 0) e com o Processo de contratação
+ * digitado (mesmo antes de salvar). Quem pode: Coordenação, substituto em exercício e Administrador (editaTudo).
+ */
+export const mostraIniciarAbertura = (original: Ficha, form: Ficha, coordena: boolean) =>
+  coordena && original.status.startsWith('0') && form.status.startsWith('0') && !!form.processo_contratacao.trim();

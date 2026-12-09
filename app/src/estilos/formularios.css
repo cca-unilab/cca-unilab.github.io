@@ -263,3 +263,7 @@ p.erros { padding-left: 16px; }
 .dialogo-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 @keyframes dialogo-aparecer { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dialogo-veu { animation: none; } }
+
+/* Botão "Iniciar Abertura" na ficha da demanda (PainelDemanda.tsx, 09/12/2026) */
+.iniciar-abertura .botao { align-self: flex-start; }
+.iniciar-abertura .erros { margin: 0; }

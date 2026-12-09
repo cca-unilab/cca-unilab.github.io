@@ -310,6 +310,13 @@ O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **eta
 - **Pular etapa** e **trocar o caminho**: só a Coordenação, com motivo.
 - **Processos em andamento** (Status 1 a 3) começam em **Sem etapa**; a Coordenação escolhe caminho, etapa e data de
   entrada, e o sistema avisa se o Status for mudar. No Status 0, a Coordenação usa **Iniciar Abertura** (→ Status 1).
+- **Iniciar Abertura na ficha da demanda** (09/12/2026): em Demandas, logo abaixo do campo **Processo de contratação**,
+  um botão **Iniciar Abertura** para Coordenação, substituto em exercício e Administrador. Aparece com a demanda em
+  **Não iniciadas** (Status 0) e o Processo de contratação **preenchido, mesmo sem salvar**. Num clique só: pede
+  confirmação ("A demanda vai para Em andamento, na Abertura. Continuar?"), salva a ficha com o número digitado e inicia
+  a Abertura como a Linha de produção (etapa 1, caminho a definir), com a **data de hoje**. **Só neste botão** o número
+  precisa estar no formato do SEI (**23282.XXXXXX/AAAA-XX**); se não estiver, nada é salvo e a tela pede para conferir.
+  O Iniciar Abertura da Linha de produção continua como está (escolhe etapa e data; não exige o número).
 - **Status**: segue a etapa. Com etapa, os Status 1 a 4 só mudam pela Linha de produção; em Demandas a Coordenação
   suspende, cancela, retoma (volta ao Status da etapa, que fica guardada) ou volta ao 0 (sai das colunas; para voltar,
   Iniciar Abertura). Se a cópia do PCA trouxer Status diferente, a tela **avisa** e a etapa não muda.
