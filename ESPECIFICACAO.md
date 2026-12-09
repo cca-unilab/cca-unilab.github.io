@@ -903,9 +903,11 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
      que tinha no dia da virada. Ganha o Status **"8 - Levada para o ano seguinte"** (aparece "Levada para 57/2027") ou
      **"7 - Não continuada"** (situação própria, decidida pelo usuário: **não** vira Cancelada);
   4. registra a virada (aba **Viradas**) e a auditoria; as telas passam a abrir no ano novo.
-- **"Termina em AAAA" — demandas em fase avançada (decidido pelo usuário em 09/12/2026).** Terceira opção ao anotar, ao lado
+- **"Manter ativo em AAAA" — demandas em fase avançada (decidido pelo usuário em 09/12/2026).** Terceira opção ao anotar, ao lado
   de "Continua em…" e "Não continua": a demanda **termina com o número do ano dela** (não recebe PGC novo), mesmo que só seja
   concluída no ano seguinte.
+  - Na tela, o botão "Manter ativo em AAAA" fica **sempre à direita**, cinza com o texto em vinho (ajuste do usuário em
+    09/12/2026); cada linha mostra o selo do Status e o **número do processo** (contratação; senão, o de origem), sem a etapa.
   - O sistema **sugere** essa opção para as de **Status 2 e 3** (Preparação/Análise jurídica/Ajustes e Seleção de
     fornecedor/Empenho/Formalização); a Coordenação sempre pode trocar.
   - Na virada, **nada muda nela**: segue ativa, com o mesmo Status, editável, sem cópia e sem trabalho no ano novo.
@@ -913,7 +915,7 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
     "Do PCA anterior · terminam com o número antigo", fora da ordem de processamento do ano novo; Linha de produção, Prazos,
     Acompanhamento e CheckList, junto com as do ano). Ninguém precisa trocar o ano para trabalhar nela.
   - **Depois de concluída (ou cancelada), fica só no ano dela** (decidido pelo usuário).
-  - Na simulação e no resultado da virada aparece a lista "Terminam em AAAA".
+  - Na simulação e no resultado da virada aparece a lista "Mantidas ativas em AAAA".
   - Arquivos: `backend/virada_nucleo.js` (decisão `terminar`, `sugere_terminar` em `situacaoVirada`, `resumo.terminam` em
     `planoDaVirada`), `app/src/dominio/fichas.ts` (`demandasQueTerminamNoAnoDeOrigem`, `demandasDaTela`).
 - **Concluídas e canceladas** ficam no ano delas, **sem apagar nada** (o sistema antigo apagava; os registros da DAPC das

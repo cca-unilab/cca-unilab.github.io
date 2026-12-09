@@ -39,3 +39,6 @@
 @container (max-width: 640px) {
   .linha-virada { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* "Manter ativo em AAAA" (09/12/2026): botão cinza, texto em vinho, sempre à direita */
+.botao.manter-virada { color: var(--primaria); font-weight: 600; }
