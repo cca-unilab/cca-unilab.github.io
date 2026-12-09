@@ -1184,7 +1184,7 @@ uma camada adicional de proteção).
   (números principais em cartões, calendário em lista).
 - Painéis públicos como **páginas estáticas** geradas automaticamente, sem dados sensíveis.
 
-### Tela Painéis CCA — decidida e construída em 09/12/2026
+### Tela Painéis CCA — decidida, construída e aprovada pelo usuário em 09/12/2026
 **Decidido pelo usuário (09/12/2026):**
 - A tela **Painel** sai; fica só **Painéis CCA** (antes "Painéis externos"), no grupo Acompanhamento, para a equipe e para o
   visitante. É **derivada diretamente do Dashboard do sistema antigo** (`pagina_dashboard.html` do Sistema PCA).
