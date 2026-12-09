@@ -6,7 +6,7 @@ const CACHE_PUBLICO_SEGUNDOS = 300; // 5 minutos: aguenta muitas visitas sem ler
 /** Pedidos públicos aceitos: o que cada um lê da planilha e como monta a resposta (só campos liberados). */
 const PEDIDOS_PUBLICOS = {
   publico_calendario: {
-    entidades: ['contratacoes', 'fichas', 'linhas'],
+    entidades: ['contratacoes', 'fichas', 'linhas', 'viradas'],
     montar: function (r, ano) { return calendarioPublico(r, ano); },
   },
   // Painéis CCA (09/12/2026): números e gráficos do ano, sem o valor pesquisado

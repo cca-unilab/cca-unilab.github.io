@@ -31,6 +31,10 @@ function calendarioPublico(registros, anoEmUso) {
     // Só a linha 1 de cada contratação (é a que o Calendário mostra)
     linhas: (r.linhas || []).filter(function (l) { return Number(l.linha) === 1; })
       .map(function (l) { return soCampos(l, CAMPOS_PUBLICOS.linhas); }),
+    // Prévia da virada (09/12/2026): o calendário do ano seguinte já mostra as demandas anotadas "Continua em…".
+    // Só as anotações ainda não viradas e só os campos da ligação (nada de quem anotou).
+    viradas: (r.viradas || []).filter(function (v) { return v.tipo === 'ano' || (v.tipo === 'demanda' && v.decisao === 'levar' && !v.feita_em); })
+      .map(function (v) { return soCampos(v, ['id', 'tipo', 'ano', 'destino', 'decisao', 'feita_em']); }),
   };
 }
 

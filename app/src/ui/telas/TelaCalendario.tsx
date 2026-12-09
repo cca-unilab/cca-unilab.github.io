@@ -3,11 +3,11 @@
 // F14 (07/12/2026): a lista (CalendarioContratacoes) é a mesma da visão de visitante, que não abre nada ao tocar.
 import { useMemo, useState } from 'preact/hooks';
 import {
-  distintos, FILTRO_CALENDARIO_VAZIO, GRUPOS_CALENDARIO, montarCalendario, ordenarCalendario, passaNoFiltro, proximaOrdem,
+  comPreviaDaVirada, distintos, FILTRO_CALENDARIO_VAZIO, GRUPOS_CALENDARIO, montarCalendario, ordenarCalendario, passaNoFiltro, proximaOrdem,
   type ColunaCalendario, type GrupoCalendario, type OrdemCalendario,
 } from '../../dominio/calendario';
 import { anoPadrao, anosDisponiveis } from '../../dominio/contratacoes';
-import type { Contratacao, Ficha, LinhaProducao } from '../../dominio/tipos';
+import type { Contratacao, Ficha, LinhaProducao, Virada } from '../../dominio/tipos';
 import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { IconeCalendario } from '../icones';
@@ -19,6 +19,7 @@ export function TelaCalendario() {
       contratacoes={useEntidade('contratacoes')}
       fichas={useEntidade('fichas')}
       linhas={useEntidade('linhas')}
+      viradas={useEntidade('viradas')}
       anoUso={useAnoEmUso()}
       selecionado={painel?.id}
       aoTocar={(id) => abrirPainel({ tipo: 'demanda', id })}
@@ -30,6 +31,8 @@ interface PropsCalendario {
   contratacoes: Contratacao[];
   fichas: Ficha[];
   linhas: LinhaProducao[];
+  /** Anotações da virada do ano: o calendário do ano seguinte mostra a prévia (09/12/2026). */
+  viradas?: Virada[];
   anoUso: number | null;
   /** Demanda com o painel aberto (destaca a linha). */
   selecionado?: string;
@@ -38,7 +41,7 @@ interface PropsCalendario {
 }
 
 /** A lista do Calendário de Contratações (equipe e visitante). */
-export function CalendarioContratacoes({ contratacoes, fichas, linhas, anoUso, selecionado, aoTocar }: PropsCalendario) {
+export function CalendarioContratacoes({ contratacoes, fichas, linhas, viradas = [], anoUso, selecionado, aoTocar }: PropsCalendario) {
   const [anoEscolhido, setAno] = useState<number | null>(null);
   const [filtro, setFiltro] = useState(FILTRO_CALENDARIO_VAZIO);
   const [recolhidos, setRecolhidos] = useState<Partial<Record<GrupoCalendario, boolean>>>({});
@@ -47,7 +50,11 @@ export function CalendarioContratacoes({ contratacoes, fichas, linhas, anoUso, s
 
   const anos = anosDisponiveis(contratacoes);
   const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
-  const cal = useMemo(() => (ano === null ? null : montarCalendario(contratacoes, fichas, linhas, ano)), [contratacoes, fichas, linhas, ano]);
+  const cal = useMemo(() => {
+    if (ano === null) return null;
+    const p = comPreviaDaVirada(contratacoes, fichas, linhas, viradas, ano);
+    return montarCalendario(contratacoes, p.fichas, p.linhas, ano);
+  }, [contratacoes, fichas, linhas, viradas, ano]);
   const filtrando = filtro.busca !== '' || filtro.ud !== '' || filtro.categoria !== '';
   const mudar = (campo: keyof typeof filtro, valor: string) => setFiltro({ ...filtro, [campo]: valor });
 

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { irPara, itemDaTela, useTela, type Tela } from '../rotas';
 import { chamarPublico } from '../../sync/motor';
-import type { Contratacao, Ficha, LinhaProducao } from '../../dominio/tipos';
+import type { Contratacao, Ficha, LinhaProducao, Virada } from '../../dominio/tipos';
 import { CalendarioContratacoes } from '../telas/TelaCalendario';
 import { PaineisCca } from '../telas/TelaPaineis';
 import { IconeCalendario, IconeFechar, IconeGrafico, IconeMenu, IconeSair } from '../icones';
@@ -24,6 +24,8 @@ interface DadosPublicos {
   contratacoes: Contratacao[];
   fichas: Ficha[];
   linhas: LinhaProducao[];
+  /** Só as anotações "Continua em…" ainda não viradas (prévia do calendário do ano seguinte, 09/12/2026). */
+  viradas?: Virada[];
 }
 
 export function EstruturaVisitante() {
@@ -124,7 +126,7 @@ function Carregando({ titulo, oque, erro, tentar, Icone }: { titulo: string; oqu
 function CalendarioVisitante() {
   const { dados, erro, tentar } = usePublico<DadosPublicos>('publico_calendario');
   if (!dados) return <Carregando titulo="Calendário de Contratações" oque="o calendário" erro={erro} tentar={tentar} Icone={IconeCalendario} />;
-  return <CalendarioContratacoes contratacoes={dados.contratacoes} fichas={dados.fichas} linhas={dados.linhas} anoUso={dados.ano_em_uso} />;
+  return <CalendarioContratacoes contratacoes={dados.contratacoes} fichas={dados.fichas} linhas={dados.linhas} viradas={dados.viradas ?? []} anoUso={dados.ano_em_uso} />;
 }
 
 /** Painéis CCA do visitante (09/12/2026): a mesma tela da equipe, sem o valor pesquisado. */

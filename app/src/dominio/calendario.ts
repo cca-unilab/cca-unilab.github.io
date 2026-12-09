@@ -2,9 +2,10 @@
 // antigo — Demandas em andamento, Demandas previstas e Demandas concluídas. Regras puras (com testes).
 // É também a lista que o visitante verá no futuro (decisão em aberto 2, seção 10): nada de nomes nem prazos aqui.
 import { normalizar, numeroPgc } from './contratacoes';
-import { demandasDoAno } from './fichas';
+import { demandasDoAno, fichaPadrao, secaoDe } from './fichas';
 import { ETAPAS } from './linha';
-import type { Contratacao, Ficha, LinhaProducao } from './tipos';
+import type { Contratacao, Ficha, LinhaProducao, Virada } from './tipos';
+import { anoEmUso } from './virada';
 
 export type GrupoCalendario = 'andamento' | 'previstas' | 'concluidas';
 
@@ -30,6 +31,66 @@ export interface ItemCalendario {
 export type Calendario = Record<GrupoCalendario, ItemCalendario[]>;
 
 const numeroStatus = (status: string) => Number(status.match(/^(\d)/)?.[1] ?? -1);
+
+/**
+ * Prévia da virada (decidida pelo usuário em 09/12/2026): o calendário do ano seguinte é apresentado ANTES da virada.
+ * Enquanto a virada para `ano` não foi feita, cada demanda do ano anterior anotada "Continua em…" aparece no número novo
+ * exatamente como ficará depois da virada: Status, UD, prioridade e etapa da antiga; no fim do seu nível de prioridade
+ * (mesma regra de numerarAnoNovo, backend/virada_nucleo.js). Nada é gravado. As "Mantidas ativas" e as "Não continua"
+ * não entram (ficam no ano delas). Vale para a equipe e para o visitante.
+ */
+export function comPreviaDaVirada(
+  contratacoes: Contratacao[], fichas: Ficha[], linhas: LinhaProducao[], viradas: Virada[], ano: number,
+): { fichas: Ficha[]; linhas: LinhaProducao[] } {
+  const notas = viradas.filter((v) => v.tipo === 'demanda' && v.decisao === 'levar' && !v.feita_em && v.destino && v.ano + 1 === ano);
+  if (!notas.length || ano <= anoEmUso(viradas)) return { fichas, linhas };
+  const contratacao = new Map(contratacoes.map((c) => [c.id, c]));
+  const ficha = new Map(fichas.map((f) => [f.id, f]));
+  const linhaUm = new Map(linhas.filter((l) => l.linha === 1).map((l) => [l.contratacao, l]));
+  const chegando: (Ficha & { _ordem_antiga: number })[] = [];
+  const novasLinhas: LinhaProducao[] = [];
+  for (const v of notas) {
+    const destino = contratacao.get(v.destino);
+    const antigaC = contratacao.get(v.id);
+    if (!destino || !antigaC) continue;
+    const antiga = ficha.get(v.id) ?? fichaPadrao(antigaC);
+    const base = ficha.get(v.destino) ?? fichaPadrao(destino);
+    chegando.push({ ...base, prioridade: antiga.prioridade, status: antiga.status, ud: antiga.ud || base.ud, _ordem_antiga: antiga.ordem || 0 });
+    const l = linhaUm.get(v.id);
+    if (l) novasLinhas.push({ ...l, id: `${v.destino}#1`, contratacao: v.destino, ano });
+  }
+  // Ordem: as que chegam entram no fim do seu nível, em cada seção; as que já estavam mantêm a sequência
+  const ids = new Set(chegando.map((f) => f.id));
+  const nivel = (p: number) => p || 6;
+  const novaOrdem = new Map<string, number>();
+  const existentes = demandasDoAno(contratacoes, fichas, ano).map((d) => d.ficha).filter((f) => !ids.has(f.id));
+  for (const secao of new Set(chegando.map((f) => secaoDe(f)))) {
+    if (secao === 'nao_classificadas') continue;
+    const seq: (Ficha & { _ordem_antiga?: number })[] = existentes
+      .filter((f) => secaoDe(f) === secao)
+      .sort((a, b) => (a.ordem || 1e9) - (b.ordem || 1e9) || nivel(a.prioridade) - nivel(b.prioridade));
+    chegando
+      .filter((f) => secaoDe(f) === secao)
+      .sort((a, b) => nivel(a.prioridade) - nivel(b.prioridade) || (a._ordem_antiga || 1e9) - (b._ordem_antiga || 1e9))
+      .forEach((f) => {
+        let pos = 0;
+        seq.forEach((x, i) => {
+          if (nivel(x.prioridade) <= nivel(f.prioridade)) pos = i + 1;
+        });
+        seq.splice(pos, 0, f);
+      });
+    seq.forEach((f, i) => novaOrdem.set(f.id, i + 1));
+  }
+  const prontas = chegando.map(({ _ordem_antiga: _, ...f }) => ({ ...f, ordem: secaoDe(f) === 'nao_classificadas' ? 0 : novaOrdem.get(f.id) ?? 0 }));
+  const porId = new Map(prontas.map((f) => [f.id, f]));
+  return {
+    fichas: [
+      ...fichas.filter((f) => !porId.has(f.id)).map((f) => (novaOrdem.has(f.id) ? { ...f, ordem: novaOrdem.get(f.id)! } : f)),
+      ...prontas,
+    ],
+    linhas: [...linhas.filter((l) => !(l.linha === 1 && ids.has(l.contratacao))), ...novasLinhas],
+  };
+}
 
 /** Em qual grupo a demanda entra (null = fora do calendário). */
 export function grupoDe(f: Ficha): GrupoCalendario | null {
