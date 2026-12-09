@@ -26,6 +26,7 @@ Situações possíveis:
 | F12 | TEMPORÁRIO: modo administrador sempre ligado até liberar o sistema aos servidores | Implementada em 07/12/2026 (desligar ao liberar) |
 | F13 | Menu por perfil: o que cada um vê (Demandas, Agenda e Painéis externos no Acompanhamento; CCA só para a Coordenação; outras áreas trancadas) | Implementada em 07/12/2026 |
 | F14 | Visão de visitante (sem login): só Painéis externos e Calendário de Contratações | Implementada em 07/12/2026 (Painéis externos do visitante: a desenhar) |
+| F15 | Rodapé "Uso do sistema" na tela Início (acessos de hoje, 7 dias, média por dia útil, total e visitantes) | Implementada em 09/12/2026 |
 
 ---
 
@@ -555,3 +556,30 @@ _Pedida em 07/12/2026._
     `app/src/ui/telas/TelaLogin.tsx`; `Portaria` em `app/src/ui/App.tsx`; menu da equipe: "Calendário de Contratações"
     (`app/src/ui/rotas.ts`); estilos em `app/src/estilos/visitante.css`.
   - Teste: `app/src/sync/publico.test.ts` (só os campos liberados; nada de nomes, processos, valores e observações).
+
+## F15 — Rodapé "Uso do sistema" na tela Início
+_Pedida em 09/12/2026._
+
+- **O que o usuário pediu:** "é possível medir o número de acessos ao sistema? Pensei em colocar esse dado na tela inicial,
+  no rodapé como um dado estatístico do tipo Número de acessos médios, acessos na última hora, acessos total, etc."
+- **Decidido pelo usuário (09/12/2026), sobre a proposta:**
+  1. Rodapé discreto no fim da tela Início, visto por **todos os usuários** com login; o **visitante não vê**.
+  2. Números: **Hoje**, **Últimos 7 dias**, **Média por dia útil** (últimos 30 dias, segunda a sexta, sem contar hoje),
+     **Total** e **Visitantes (30 dias)**. "Última hora" ficou de fora (com equipe pequena quase sempre daria 0 ou 1).
+  3. **Acesso de usuário** = cada entrada com usuário e senha (a sessão termina após 2 horas sem uso). **Visita** = cada
+     vez que alguém abre o Calendário como visitante; só um contador por dia, **sem identificar ninguém** (LGPD).
+  4. Os números são **recalculados a cada 6 horas** ("não precisa ser preciso o tempo todo"); o rodapé mostra a hora do
+     último cálculo.
+  5. A contagem **começa na publicação** (os logins de teste ficam de fora) e os **logins do administrador não entram**.
+  6. Todos veem os mesmos números, **sem detalhe por pessoa**. Acessos por pessoa ou por área: só se pedido depois, à
+     parte (é dado pessoal).
+- **O que foi feito (09/12/2026):**
+  - Servidor: `backend/uso_nucleo.js` (`estatisticasDeUso`, `somarVisitaDoDia`, `somarDiasUso`, `diaDaSemanaUso`) e
+    `backend/uso.js` (`estatisticasUso`: lê os logins da aba Auditoria e guarda o resultado 6 horas no cache;
+    `contarVisitaPublica`: soma a visita do dia na propriedade `USO_VISITAS_DIA`, guardando só 40 dias). O início da
+    contagem fica na propriedade `USO_DESDE`, gravada no primeiro cálculo. Ação `uso_sistema` em `backend/acesso.js`;
+    a contagem da visita é chamada em `doPost` (`backend/api.js`) quando chega `publico_calendario`.
+  - App: componente `RodapeUso` em `app/src/ui/componentes/RodapeUso.tsx` (cada aparelho pede ao servidor no máximo uma
+    vez por hora; sem internet mostra o último guardado), colocado em `app/src/ui/telas/TelaInicio.tsx`; estilo
+    `.rodape-uso` em `app/src/estilos/inicio.css`.
+  - Teste: `app/src/sync/uso.test.ts`.

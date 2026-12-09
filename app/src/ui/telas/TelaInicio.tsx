@@ -5,6 +5,7 @@ import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { CartaoACaminho, CartaoComSuaArea } from '../componentes/CartaoMinhaMesa';
 import { InfoSistema } from '../componentes/AvisoConexoes';
 import { CartaoMinhasAusencias } from '../componentes/AgendaInicio';
+import { RodapeUso } from '../componentes/RodapeUso';
 
 const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 /** "segunda, 7 de dezembro de 2026" */
@@ -47,6 +48,7 @@ export function TelaInicio() {
           )}
         </section>
         <CartaoMinhasAusencias />
+        <RodapeUso />
       </div>
     </>
   );

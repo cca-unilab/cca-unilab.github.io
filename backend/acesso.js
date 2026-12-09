@@ -174,6 +174,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (sessao.trocar_senha) return { ok: false, erro: 'Crie a sua senha antes de continuar.', codigo: 403, trocar_senha: true };
 
   // Etapa 2B
+  if (req.acao === 'uso_sistema') return estatisticasUso(planilha, ctx); // rodapé da tela Início (uso.js)
   if (req.acao === 'eu') return { ok: true, usuario: usuarioPublico(u, ctx.agora, ctx, sessao.sessao) };
   if (req.acao === 'senha_admin') return definirSenhaAdmin(ctx, sessao, req.senha_comum, req.admin_atual, req.nova);
   if (req.acao === 'modo_admin') return entrarModoAdmin(ctx, sessao, req.senha);

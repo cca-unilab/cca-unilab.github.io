@@ -20,6 +20,7 @@ function doPost(e) {
     // F14 (07/12/2026): visão de visitante — pedidos públicos, sem sessão (só os campos liberados em publico_nucleo.js)
     if (typeof req.acao === 'string' && req.acao.indexOf('publico_') === 0) {
       resposta = atenderPublico(req);
+      if (req.acao === 'publico_calendario') contarVisitaPublica(); // rodapé "Uso do sistema" (uso.js)
       marcarTempo('publico');
     } else {
       resposta = comTrava(function () {
