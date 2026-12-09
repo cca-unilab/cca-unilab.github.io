@@ -923,6 +923,32 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
 - Tocar na linha abre o **painel lateral** com todos os campos editáveis.
 - Na própria linha mudam direto só a **prioridade** e a **ordem**.
 
+### Várias demandas no mesmo PGC — decidido e construído em 09/12/2026
+**O problema:** no PNCP há **uma** contratação por PGC, mas a CCA pode tocar **várias demandas** dentro dela, cada uma com o
+seu processo. Ex.: a **52/2026** (R$ 5,44 mi no PNCP) tem, no sistema antigo, três linhas: Equipar Laboratório de Anatomia
+(Seleção de fornecedor), **Cadáver sintético** (processo 23282.005918/2026-79) e Mesa de Anatomia 3D. O sistema novo tinha
+uma ficha por PGC e ficava só com a 1ª linha do sistema antigo: o Cadáver e a Mesa 3D não apareciam.
+**Decidido pelo usuário:**
+- Cada demanda a mais é uma **parte**: tem **objeto, categoria e valor estimado próprios** e **tudo o mais próprio** (ficha,
+  Status, Linha de produção, prazos, equipe, CheckList, DAPC, SEI e a sua decisão na virada do ano).
+- Aparece nas listas com o **mesmo PGC** (52/2026 em todas, como no sistema antigo); o objeto diferencia.
+- **O valor das partes sai do valor da original**: a original mostra o que sobra (5,44 − 0,75 − 2,15 = R$ 2,54 mi) e a soma
+  de todas é o valor do PNCP (os painéis não contam duas vezes). A cada sincronização a original é recalculada (PNCP − partes).
+- **Vindas do sistema antigo, sozinhas:** a sincronização com o PNCP cria as partes de todo PGC que tem mais de uma linha no
+  sistema antigo (Acompanhamento_PCA e Concluido_cancelado), com objeto, categoria e valor estimado da linha. A ligação com o
+  sistema antigo passa a ser **pela ID de cada linha** (a original fica com a 1ª linha do PGC): a ponte (Status, UD,
+  integrante, processo, modalidade), o "Atualizar pelo PCA" e a cópia dos dados da DAPC trazem a linha certa para cada parte.
+- **À mão:** no painel da demanda, bloco **"Demandas deste PGC"** (todos veem a lista com os valores; só a **Coordenação**
+  usa): **"Dividir em mais uma demanda"** (objeto, categoria, valor — não pode passar do que sobra na original) e, numa parte,
+  **"Alterar esta demanda"** (a diferença do valor volta para a original, ou sai dela). Ainda **não há excluir parte**.
+- Código interno da parte: o da original + "~N" (ex.: `158565-52/2026~2`); o painel mostra "mais uma demanda dentro dela:
+  não aparece à parte no PNCP". A parte segue a situação da original no PNCP (retirada junto).
+- Arquivos: `backend/partes_nucleo.js` (regras: `linhaDoPca`, `indexarLinhaPca`, `partesDoPca`, `somaDasPartes`,
+  `dividirDemanda`, `editarParte`), `backend/partes.js` (`atenderPartes`, ação "partes"), `backend/pncp_nucleo.js`
+  (`indexarPca` por ID, `valorDoPca`, `mesclarPncp` cria as partes e desconta o valor), `backend/fichas_nucleo.js`,
+  `backend/pca_nucleo.js` e `backend/dapc_nucleo.js` (leem pela ID), `backend/nucleo.js` (campo novo **parte_de** em
+  Contratacoes), `app/src/ui/acoes/partes.ts`, `app/src/ui/paineis/BlocoPartes.tsx`. Testes: `app/src/sync/partes.test.ts`.
+
 ### Anos
 - **Cada ano é visto separadamente**; um botão permite ver anos anteriores.
 - **Virada de ano**: as demandas não finalizadas do ano anterior precisam ser
