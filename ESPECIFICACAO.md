@@ -903,7 +903,7 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
      que tinha no dia da virada. Ganha o Status **"8 - Levada para o ano seguinte"** (aparece "Levada para 57/2027") ou
      **"7 - Não continuada"** (situação própria, decidida pelo usuário: **não** vira Cancelada);
   4. registra a virada (aba **Viradas**) e a auditoria; as telas passam a abrir no ano novo.
-- **"Manter ativo em AAAA" — demandas em fase avançada (decidido pelo usuário em 09/12/2026).** Terceira opção ao anotar, ao lado
+- **"Manter ativo em AAAA" — demandas em fase avançada (decidido, construído e aprovado pelo usuário em 09/12/2026).** Terceira opção ao anotar, ao lado
   de "Continua em…" e "Não continua": a demanda **termina com o número do ano dela** (não recebe PGC novo), mesmo que só seja
   concluída no ano seguinte.
   - Na tela, o botão "Manter ativo em AAAA" fica **sempre à direita**, cinza com o texto em vinho (ajuste do usuário em
