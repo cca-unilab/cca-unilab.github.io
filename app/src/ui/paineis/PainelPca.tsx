@@ -8,6 +8,7 @@ import { aceitarDoPca, atualizarPeloPca, manterDaqui, type Diferenca, type Resul
 import { useUsuario } from '../sessao';
 import { useEstado } from '../estado';
 import { usePedido } from './usePedido';
+import { copiarTexto } from '../copiar';
 
 const ROTULO: Record<Diferenca['campo'], string> = {
   status: 'Status', modalidade: 'Modalidade', integrante_titular: 'Titular', integrante_suplente: 'Suplente', ud: 'UD Centralizadora',
@@ -19,8 +20,9 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 export function PainelPca() {
   const coord = editaTudo(useUsuario());
-  const { abrirPainel } = useEstado();
+  const { abrirPainel, avisar } = useEstado();
   const contratacoes = useEntidade('contratacoes');
+  const fichas = useEntidade('fichas');
   const { erro, ocupado, executar } = usePedido();
   const [resultado, setResultado] = useState<ResultadoPca | null>(null);
   if (!coord) return <p class="dica">Só a Coordenação atualiza pelo PCA.</p>;
@@ -28,6 +30,12 @@ export function PainelPca() {
   const tirar = (d: Diferenca) => setResultado((r) => r && { ...r, diferencas: r.diferencas.filter((x) => x.contratacao !== d.contratacao || x.campo !== d.campo) });
   const buscar = () => executar(async () => setResultado(await atualizarPeloPca()));
   const porId = new Map(contratacoes.map((c) => [c.id, c]));
+  // Número do processo de cada demanda (09/12/2026): para conferir direto no SEI sem abrir a ficha (que fecharia este painel)
+  const fichaDe = new Map(fichas.map((f) => [f.id, f]));
+  const copiar = async (numero: string) => {
+    const copiou = await copiarTexto(numero);
+    avisar({ texto: copiou ? `Processo ${numero} copiado` : 'Não consegui copiar. Selecione o número e copie.' });
+  };
   const grupos = new Map<string, Diferenca[]>();
   for (const d of resultado?.diferencas ?? []) grupos.set(d.contratacao, [...(grupos.get(d.contratacao) ?? []), d]);
   const ordenados = [...grupos].sort(([a], [b]) => (porId.get(a)?.ano ?? 0) - (porId.get(b)?.ano ?? 0) || numeroPgc(porId.get(a)?.pgc ?? '') - numeroPgc(porId.get(b)?.pgc ?? ''));
@@ -67,6 +75,25 @@ export function PainelPca() {
                     Abrir a ficha
                   </button>
                 </div>
+                {(() => {
+                  const f = fichaDe.get(id);
+                  const numero = f?.processo_contratacao || f?.processo_origem || '';
+                  return (
+                    <p class="pca-processo">
+                      {numero ? (
+                        <>
+                          {f?.processo_contratacao ? 'Processo ' : 'Processo de origem '}
+                          <span class="numero-processo">{numero}</span>{' '}
+                          <button type="button" class="link-inline" aria-label={`Copiar o número do processo ${numero}`} onClick={() => void copiar(numero)}>
+                            Copiar
+                          </button>
+                        </>
+                      ) : (
+                        'Sem número de processo'
+                      )}
+                    </p>
+                  );
+                })()}
                 {lista.map((d) => (
                   <div key={d.campo} class="diferenca-pca">
                     <strong>{ROTULO[d.campo]}</strong>
