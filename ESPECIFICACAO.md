@@ -1209,6 +1209,12 @@ pesquisado → homologado; visitante: só estimado → homologado) · **Previsã
 **Valor estimado por situação** · **Demandas por modalidade** (sem canceladas; conta as sem modalidade) · tabela **Variação
 por demanda** (pelo menos dois valores; ordena pelo título da coluna). Cada gráfico tem **Ver tabela**. Só leitura.
 
+- **Movimento e tabela** (pedido de 09/12/2026, depois da 1ª versão): como no antigo, cada cartão aparece subindo ao entrar
+  na tela, as barras crescem do zero, a rosca se desenha e os números contam até o valor (trocar o ano refaz; quem pediu ao
+  sistema "menos movimento" vê tudo parado). Passar o mouse sobre barras, colunas e fatias mostra uma **dica** com os números.
+  Na **Variação por demanda**, a linha sob o mouse fica **sombreada** e há uma linha de **Totais** no fim: soma do estimado,
+  do pesquisado (só equipe) e do homologado, e os percentuais de cada comparação — calculados só nas demandas que têm os dois
+  valores (a dica mostra quantas e os valores).
 - Cores: rampa de vinho (Sem processo → Seleção, do mais claro ao mais forte), âmbar (Suspensas), verde (Concluídas) e cinza
   (Canceladas), conferidas no claro e no escuro com o validador de paletas (vizinhas distinguíveis por daltônicos).
 - Os valores homologados podem passar do estimado do PNCP (ex.: contratos de vários anos); o painel mostra o que está nas fichas.

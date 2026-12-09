@@ -135,6 +135,8 @@
 .pn-tabela .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pn-tabela th button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .pn-tabela th button.ativa { color: var(--texto); }
+.pn-tabela tbody tr:hover td { background: var(--primaria-suave); }
+.pn-tabela tfoot td { border-top: 2px solid var(--texto-2); border-bottom: 0; font-weight: 700; background: var(--superficie-2); }
 .pn-tabela td .economia { color: var(--sucesso); }
 .pn-tabela td .aumento { color: var(--perigo); }
 
@@ -151,3 +153,30 @@
 /* Calendário avulso (link da página da Unilab): sem menu lateral, sem login */
 .calendario-avulso { grid-template-columns: minmax(0, 1fr); background: var(--fundo); }
 .calendario-avulso .principal { width: 100%; max-width: 1400px; margin: 0 auto; }
+
+/* Movimento (como no Dashboard antigo): o bloco sobe ao entrar na tela; barras crescem, rosca se desenha */
+.pn-rev { opacity: 0; transform: translateY(14px); transition: opacity 0.6s ease, transform 0.6s ease; transition-delay: var(--d, 0ms); }
+.pn-rev.entrou { opacity: 1; transform: none; }
+.pn-rev .preench, .pn-rev .pn-preench { transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s; }
+.pn-rev:not(.entrou) .preench, .pn-rev:not(.entrou) .pn-preench { width: 0 !important; min-width: 0; }
+.pn-rev .pn-coluna .seg { transition: height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s; }
+.pn-rev:not(.entrou) .pn-coluna .seg { height: 0 !important; }
+.pn-rev .pn-coluna .total { transition: opacity 0.4s ease 0.9s; }
+.pn-rev:not(.entrou) .pn-coluna .total { opacity: 0; }
+.pn-rev .pn-rosca circle { transition: stroke-dasharray 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s, opacity 0.15s; }
+.pn-rev:not(.entrou) .pn-rosca circle { stroke-dasharray: 0 100 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pn-rev, .pn-rev * { transition: none !important; }
+  .pn-rev { opacity: 1; transform: none; }
+}
+
+/* Dica ao passar o mouse (data-dica) */
+.pn-camada { display: contents; }
+.pn-dica {
+  position: fixed; z-index: 50; pointer-events: none; max-width: 260px; padding: 8px 10px; border-radius: 8px;
+  background: var(--superficie); border: 1px solid var(--borda); box-shadow: var(--sombra); font-size: 13px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.pn-dica strong { font-size: 13.5px; }
+.pn-dica span { color: var(--texto-2); font-variant-numeric: tabular-nums; }
+[data-dica] { cursor: default; }
