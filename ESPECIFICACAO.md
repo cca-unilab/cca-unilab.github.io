@@ -934,6 +934,9 @@ uma ficha por PGC e ficava só com a 1ª linha do sistema antigo: o Cadáver e a
 - Aparece nas listas com o **mesmo PGC** (52/2026 em todas, como no sistema antigo); o objeto diferencia.
 - **O valor das partes sai do valor da original**: a original mostra o que sobra (5,44 − 0,75 − 2,15 = R$ 2,54 mi) e a soma
   de todas é o valor do PNCP (os painéis não contam duas vezes). A cada sincronização a original é recalculada (PNCP − partes).
+  **Nunca negativa** (decidido 09/12/2026): no sistema antigo, as partes concluídas/canceladas podem somar mais que o PNCP
+  (ex.: 12/2026, 28/2026, 37/2026); a original fica em R$ 0 e o bloco avisa "passam do valor do PNCP em R$ X". Ficam todas,
+  para consulta (na 1ª sincronização vieram 7 partes: 52/2026 (2), 12/2026 (2), 28/2026, 37/2026 e 56/2026).
 - **Vindas do sistema antigo, sozinhas:** a sincronização com o PNCP cria as partes de todo PGC que tem mais de uma linha no
   sistema antigo (Acompanhamento_PCA e Concluido_cancelado), com objeto, categoria e valor estimado da linha. A ligação com o
   sistema antigo passa a ser **pela ID de cada linha** (a original fica com a 1ª linha do PGC): a ponte (Status, UD,

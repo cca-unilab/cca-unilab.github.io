@@ -15,6 +15,7 @@ const fmtValor = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maxi
 export function BlocoPartes({ c, coord }: { c: Contratacao; coord: boolean }) {
   const { abrirPainel } = useEstado();
   const todas = useEntidade('contratacoes');
+  const itens = useEntidade('pncp_itens');
   const { erro, setErro, ocupado, executar } = usePedido();
   const originalId = c.parte_de || c.id;
   const original = todas.find((x) => x.id === originalId);
@@ -28,6 +29,9 @@ export function BlocoPartes({ c, coord }: { c: Contratacao; coord: boolean }) {
   if (!original) return null;
   const grupo = [original, ...partes];
   const total = grupo.reduce((s, x) => s + (x.valor_estimado || 0), 0);
+  // Valor do PNCP = soma dos itens no plano (as partes do PCA antigo podem passar dele; a original nunca fica negativa)
+  const noPncp = itens.filter((i) => i.contratacao === originalId && i.situacao === 'no_plano').reduce((s, i) => s + (i.valor_total || 0), 0);
+  const passa = noPncp > 0 ? Math.round((total - noPncp) * 100) / 100 : 0;
   if (!partes.length && !coord) return null;
 
   function abrir(m: 'nova' | 'editar') {
@@ -59,9 +63,14 @@ export function BlocoPartes({ c, coord }: { c: Contratacao; coord: boolean }) {
         Demandas deste PGC ({original.pgc}){partes.length ? ` · ${grupo.length}` : ''}
       </summary>
       <p class="dica">
-        No PNCP a {original.pgc} é uma contratação só ({moeda(total)}). Quando ela vira mais de um processo, cada um é uma demanda própria aqui, com o mesmo
+        No PNCP a {original.pgc} é uma contratação só ({moeda(noPncp || total)}). Quando ela vira mais de um processo, cada um é uma demanda própria aqui, com o mesmo
         número: a sua ficha, etapa, prazos, equipe, CheckList, DAPC e SEI. O valor de cada uma sai do valor do PNCP.
       </p>
+      {passa > 0.005 && (
+        <p class="alerta">
+          As demandas deste PGC somam {moeda(total)}: passam do valor do PNCP em {moeda(passa)} (valores vindos do sistema antigo).
+        </p>
+      )}
       {partes.length > 0 && (
         <ul class="lista-partes">
           {grupo.map((x) => (

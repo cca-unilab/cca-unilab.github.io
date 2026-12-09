@@ -167,7 +167,8 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   Object.keys(novo.contratacoes || {}).forEach(function (codigo) {
     vistos[codigo] = true;
     const n = JSON.parse(JSON.stringify(novo.contratacoes[codigo]));
-    if (partes[codigo]) n.valor_estimado = Math.round((Number(n.valor_estimado || 0) - partes[codigo]) * 100) / 100;
+    // Nunca negativo (decidido 09/12/2026): no sistema antigo as partes podem passar do valor do PNCP
+    if (partes[codigo]) n.valor_estimado = Math.max(0, Math.round((Number(n.valor_estimado || 0) - partes[codigo]) * 100) / 100);
     const antigo = porId[codigo];
     let reg;
     if (!antigo) {

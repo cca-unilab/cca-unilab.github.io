@@ -71,6 +71,19 @@ describe('várias demandas no mesmo PGC', () => {
     expect(daParte.processo_contratacao).toBe('23282.005669/2026-11');
   });
 
+  it('quando as partes do PCA antigo passam do valor do PNCP, a original fica em R$ 0 (nunca negativa) e não muda mais', () => {
+    const r = partes.partesDoPca(
+      [{ id: 'o', pgc: '12/2026', ano: 2026, valor_estimado: 50000, pca_id: 'a', situacao_pncp: 'no_plano' }],
+      { 'linhas:12/2026': [{ pca_id: 'a' }, { pca_id: 'b', objeto: 'Baterias', valor_estimado: 60000 }] },
+      'T',
+    );
+    expect(r.originais[0].valor_estimado).toBe(0);
+    const g = pncp.agruparItensPncp([item(1, 50000)], '158565');
+    const atual = { contratacoes: [{ ...g.contratacoes['158565-52/2026'], id: '158565-52/2026', situacao_pncp: 'no_plano', valor_estimado: 0, pca_id: '' }, { id: '158565-52/2026~2', pgc: '52/2026', ano: 2026, parte_de: '158565-52/2026', valor_estimado: 60000, situacao_pncp: 'no_plano', pca_id: '' }], itens: [] };
+    const m = pncp.mesclarPncp(atual, { anos: [2026], contratacoes: g.contratacoes, itens: [], pca: null }, 'T', gerarId);
+    expect(m.historico.filter((h: { campo: string }) => h.campo === 'Valor estimado')).toHaveLength(0);
+  });
+
   it('dividir e alterar (só a Coordenação): o valor sai da original e a diferença volta', () => {
     const { contratacoes } = sincronizar({ contratacoes: [], itens: [] });
     const ctx = { coordena: true, usuario: 'Coord', agora: 'T9' };

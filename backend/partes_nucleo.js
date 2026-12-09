@@ -71,9 +71,9 @@ function partesDoPca(contratacoes, mapa, agora) {
       r.partes.push(parte);
       valor -= parte.valor_estimado;
     });
-    if (arredondarParte(valor) !== arredondarParte(original.valor_estimado)) {
+    if (Math.max(0, arredondarParte(valor)) !== arredondarParte(original.valor_estimado)) {
       const copia = JSON.parse(JSON.stringify(original));
-      copia.valor_estimado = arredondarParte(valor);
+      copia.valor_estimado = Math.max(0, arredondarParte(valor)); // nunca negativo (as partes do PCA antigo podem passar do PNCP)
       copia.atualizado_em = agora;
       r.originais.push(copia);
     }
