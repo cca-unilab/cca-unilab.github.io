@@ -72,6 +72,11 @@ as 24 abas de dados** (cerca de 0,23 s por aba, mesmo vazia; eram só ~1.100 lin
 - **App**: ao voltar à aba, só sincroniza se a última sincronização foi há **2 minutos ou mais** (ou se há algo esperando envio).
 - **Medição permanente** (`desempenho.js`): cada pedido registra nas Execuções o tempo de cada etapa; o resumo só com números
   (por tipo de pedido, últimas 6 h) sai em `…/exec?tempos=1`.
+- **Depois** (pedidos reais, versões @47 e @49): sincronização sem novidades em **1,7 a 2,2 s** (antes 7,8 s; cerca de 4x mais
+  rápida). Ler as abas caiu de 5,5 s para ~0,02 s e a lista de integrantes de 0,6 s para ~0,03 s. O que sobra é abrir a planilha
+  (0,3 a 1,2 s, varia do lado do Google) e conferir a sessão (0,5 a 1 s, abas Usuarios e Sessoes). A primeira sincronização
+  depois de publicar leva o tempo antigo (anota a data de cada aba uma vez). Com a trava presa ~2 s por pedido, a fila não chega
+  aos 30 s nem com várias abas ou aparelhos abertos.
 
 ### Regras para facilitar uma futura passagem
 - Nenhum e-mail ou endereço escrito no código: tudo em configuração.
