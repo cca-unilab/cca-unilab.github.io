@@ -1115,6 +1115,17 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
   `distintos`), `app/src/ui/telas/TelaCalendario.tsx` (`TelaCalendario`), `app/src/estilos/calendario.css`.
   Testes: `app/src/dominio/calendario.test.ts`.
 
+- **Prévia da virada (decidida e construída em 09/12/2026).** Pela legislação, o calendário de um ano é elaborado e
+  publicado no ano anterior, mas as demandas só passam para o ano seguinte na virada. Por isso, **enquanto a virada não for
+  feita**, o calendário do ano seguinte já mostra cada demanda anotada **"Continua em…"** na tela Virada do ano, **no número
+  novo e exatamente como ficará depois da virada** (decidido: sem marca de "prévia"): Status, UD, prioridade e etapa da
+  demanda antiga; nas previstas, no fim do seu nível de prioridade (mesma regra da virada). O calendário do ano em uso não
+  muda (as antigas seguem ativas nele). **Não entram** as "Manter ativo" (ficam só no ano delas) nem as "Não continua".
+  **Vale também para o visitante** e o calendário avulso (decidido): o pedido público passa a levar só as anotações
+  "Continua em…" ainda não viradas (código, destino, ano), sem quem anotou. Nada é gravado; depois da virada valem os dados
+  reais, que são os mesmos. Regras: `comPreviaDaVirada` em `app/src/dominio/calendario.ts` (testes em `calendario.test.ts`);
+  `backend/publico_nucleo.js` (`calendarioPublico`) e `backend/publico.js`.
+
 #### Tela Cadastros — decidido e construído em 30/11/2026
 - **Integrantes**: em 03/12/2026 (F10) passaram para a tela **Usuários** (cadastro das pessoas, SIAPE e CPF, "pode ser
   integrante", nomes das fichas sem usuário). O botão "Trazer SIAPE e CPF do PCA" saiu (a importação já foi feita).
