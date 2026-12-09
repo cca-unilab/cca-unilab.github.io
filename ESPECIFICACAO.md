@@ -862,6 +862,12 @@ dados de trabalho** refaz as fichas a partir do PCA e apaga os números de DFD d
 | Canceladas | 6 - Cancelado | fechada |
 - Dentro de cada seção: pela ordem de processamento.
 - **Toda seção aparece sempre**; se estiver **vazia, aparece fechada** (qualquer seção, até Em andamento).
+- **Prioridade e ordem só para quem ainda vai ser processada** (decidido em 09/12/2026): aparecem nas seções **Não classificadas**
+  (para poder classificar), **Não iniciadas** e **Em andamento**, na lista e na ficha à direita. Nas demais (Suspensas,
+  Concluídas, Canceladas e as da virada do ano), a linha mostra "—" e a ficha não traz os dois campos. O valor fica guardado
+  e volta a aparecer se a demanda voltar a andar. Regra em `usaClassificacao` (`app/src/dominio/fichas.ts`).
+- **Nº do DFD** sem texto cinza dentro do campo (parecia já preenchido); o formato vai numa dica abaixo ("Formato: número/ano,
+  ex.: 37/2026"), só para quem pode editar (09/12/2026).
 
 ### Edição
 - Tocar na linha abre o **painel lateral** com todos os campos editáveis.

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import type { Contratacao, Ficha, Prioridade } from './tipos';
-import { classificar, demandasDoAno, fichaPadrao, moverPara, reposicionar, secaoDe, separarEmSecoes, type Demanda } from './fichas';
+import { classificar, demandasDoAno, fichaPadrao, moverPara, reposicionar, secaoDe, separarEmSecoes, usaClassificacao, type Demanda } from './fichas';
 
 const require = createRequire(import.meta.url);
 const copia = require('../../../backend/fichas_nucleo.js');
@@ -55,6 +55,16 @@ describe('seções', () => {
     expect(secaoDe(f(0, '5 - Suspenso'))).toBe('suspensas');
     expect(secaoDe(f(1, '4 - Concluído'))).toBe('concluidas');
     expect(secaoDe(f(1, '6 - Cancelado'))).toBe('canceladas');
+  });
+
+  it('prioridade e ordem só nas não classificadas, não iniciadas e em andamento (09/12/2026)', () => {
+    const f = (prioridade: Prioridade, status: string) => ({ ...fichaPadrao(contratacao(1)), prioridade, status });
+    expect(usaClassificacao(f(0, '0 - Sem processo'))).toBe(true);
+    expect(usaClassificacao(f(2, '0 - Sem processo'))).toBe(true);
+    expect(usaClassificacao(f(2, '3 - Seleção de fornecedor'))).toBe(true);
+    expect(usaClassificacao(f(2, '5 - Suspenso'))).toBe(false);
+    expect(usaClassificacao(f(1, '4 - Concluído'))).toBe(false);
+    expect(usaClassificacao(f(1, '6 - Cancelado'))).toBe(false);
   });
 
   it('separa e ordena pela ordem de processamento; toda seção existe, mesmo vazia', () => {

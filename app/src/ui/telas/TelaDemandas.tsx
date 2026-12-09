@@ -2,7 +2,7 @@
 // Na linha mudam direto a prioridade e a ordem; o resto, no painel lateral.
 import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contratacoes';
-import { classificar, demandasDoAno, demandasQueTerminamNoAnoDeOrigem, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, secaoDe, separarEmSecoes, type Demanda, type Secao } from '../../dominio/fichas';
+import { classificar, demandasDoAno, demandasQueTerminamNoAnoDeOrigem, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, secaoDe, separarEmSecoes, usaClassificacao, type Demanda, type Secao } from '../../dominio/fichas';
 import type { Prioridade } from '../../dominio/tipos';
 import { congelada, rotuloVirada } from '../../dominio/virada';
 import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
@@ -215,10 +215,14 @@ interface PropsLinha {
 function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem, editavel, virada }: PropsLinha) {
   const { contratacao: c, ficha: f } = d;
   const parar = (e: Event) => e.stopPropagation();
+  // Concluídas, canceladas, suspensas e as da virada: sem prioridade nem ordem na tela (o valor fica guardado)
+  const classifica = usaClassificacao(f);
   return (
     <div class={`linha-demanda${c.situacao_pncp === 'retirada' ? ' retirada' : ''}`} aria-current={atual} onClick={aoAbrir}>
-      <span onClick={parar}>
-        {f.prioridade && !editavel ? (
+      <span onClick={classifica ? parar : undefined}>
+        {!classifica ? (
+          <span class="sem-ordem">—</span>
+        ) : f.prioridade && !editavel ? (
           <span class="ordem-fixa">{f.ordem || '—'}</span>
         ) : f.prioridade ? (
           <input
@@ -246,8 +250,10 @@ function LinhaDemanda({ d, atual, aoAbrir, aoClassificar, aoMudarOrdem, editavel
           {virada ? <span class="selo s-virada">{virada}</span> : !f.status.startsWith('0') && <SeloStatusPca status={f.status} />}
         </small>
       </span>
-      <span onClick={editavel ? parar : undefined}>
-        {!editavel ? (
+      <span onClick={editavel && classifica ? parar : undefined}>
+        {!classifica ? (
+          <span class="sem-ordem">—</span>
+        ) : !editavel ? (
           <span class={`prioridade-fixa p${f.prioridade}`}>{f.prioridade ? rotuloPrioridade(f.prioridade) : 'Não classificada'}</span>
         ) : (
         <select

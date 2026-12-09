@@ -1,7 +1,7 @@
 // Painel lateral da tela da Coordenação: edição da ficha + dados do PNCP (só leitura) logo abaixo.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { STATUS_PCA } from '../../dominio/contratacoes';
-import { demandasDoAno, fichaPadrao, PRIORIDADES, reposicionar, rotuloPrioridade, SECOES, secaoDe } from '../../dominio/fichas';
+import { demandasDoAno, fichaPadrao, PRIORIDADES, reposicionar, rotuloPrioridade, SECOES, secaoDe, usaClassificacao } from '../../dominio/fichas';
 import { ETAPAS, statusEscolhiveis } from '../../dominio/linha';
 import type { Ficha, Prioridade } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
@@ -116,23 +116,27 @@ export function PainelDemanda({ id }: { id: string }) {
         <fieldset disabled={!coord || fechada}>
           <legend>Coordenação{!coord && <small> (somente leitura)</small>}</legend>
           <div class="grade-campos">
-            <label class="rotulo">
-              Prioridade
-              <select class="campo" value={String(form.prioridade)} onChange={(e) => mudar({ prioridade: Number(e.currentTarget.value) as Prioridade })}>
-                <option value="0">Não classificada</option>
-                {PRIORIDADES.map((p) => (
-                  <option key={p.valor} value={String(p.valor)}>
-                    {p.rotulo}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div class="rotulo">
-              Ordem de processamento
-              <span class="valor-fixo">
-                {descreverOrdem(original, form)}
-              </span>
-            </div>
+            {usaClassificacao(form) && (
+              <>
+                <label class="rotulo">
+                  Prioridade
+                  <select class="campo" value={String(form.prioridade)} onChange={(e) => mudar({ prioridade: Number(e.currentTarget.value) as Prioridade })}>
+                    <option value="0">Não classificada</option>
+                    {PRIORIDADES.map((p) => (
+                      <option key={p.valor} value={String(p.valor)}>
+                        {p.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div class="rotulo">
+                  Ordem de processamento
+                  <span class="valor-fixo">
+                    {descreverOrdem(original, form)}
+                  </span>
+                </div>
+              </>
+            )}
             <label class="rotulo inteira">
               Status
               <select class="campo" value={form.status} onChange={(e) => mudar({ status: e.currentTarget.value })}>
@@ -198,7 +202,9 @@ export function PainelDemanda({ id }: { id: string }) {
           <div class="grade-campos">
             <label class="rotulo">
               Nº do DFD <small>(CCA/DAPC)</small>
-              <input class="campo" placeholder="37/2026" disabled={!editaDfd} value={form.numero_dfd ?? ''} onInput={(e) => mudar({ numero_dfd: e.currentTarget.value })} />
+              {/* Sem texto cinza dentro do campo: parecia já preenchido (09/12/2026). O formato vai na dica abaixo. */}
+              <input class="campo" disabled={!editaDfd} value={form.numero_dfd ?? ''} onInput={(e) => mudar({ numero_dfd: e.currentTarget.value })} />
+              {editaDfd && <small>Formato: número/ano, ex.: 37/2026</small>}
             </label>
             <span />
             <label class="rotulo">

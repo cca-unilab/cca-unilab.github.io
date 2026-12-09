@@ -42,6 +42,15 @@ export function secaoDe(f: Ficha): Secao {
   return n === 0 ? 'nao_iniciadas' : 'em_andamento';
 }
 
+/**
+ * Prioridade e ordem só aparecem para quem ainda vai ser processada (09/12/2026): não classificadas, não iniciadas e
+ * em andamento. Nas demais seções o valor fica guardado (volta se a demanda voltar a andar), mas não aparece.
+ */
+export function usaClassificacao(f: Ficha): boolean {
+  const s = secaoDe(f);
+  return s === 'nao_classificadas' || s === 'nao_iniciadas' || s === 'em_andamento';
+}
+
 /** Ficha de uma contratação que ainda não tem nenhuma (não classificada, "0 - Sem processo"). */
 export function fichaPadrao(c: Contratacao): Ficha {
   return {
