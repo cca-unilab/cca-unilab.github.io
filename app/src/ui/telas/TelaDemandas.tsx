@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contratacoes';
 import { classificar, demandasDoAno, demandasQueTerminamNoAnoDeOrigem, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, secaoDe, separarEmSecoes, usaClassificacao, type Demanda, type Secao } from '../../dominio/fichas';
-import type { Prioridade } from '../../dominio/tipos';
-import { congelada, rotuloVirada } from '../../dominio/virada';
+import type { Ficha, Prioridade } from '../../dominio/tipos';
+import { congelada, pgcDoCodigo, rotuloVirada } from '../../dominio/virada';
+import { comPreviaDaVirada, origensDaPrevia } from '../../dominio/calendario';
 import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { salvarFichas } from '../acoes/fichas';
@@ -29,7 +30,15 @@ export function TelaDemandas() {
 
   const anos = anosDisponiveis(contratacoes);
   const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
-  const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
+  // Prévia da virada (09/12/2026): antes da virada, as anotadas "Continua em…" já aparecem no ano seguinte com a
+  // classificação (e o resto) da demanda do ano anterior — a mesma do Calendário. Só leitura: muda-se na de origem.
+  const origens = useMemo(() => (ano === null ? new Map<string, string>() : origensDaPrevia(viradas, ano)), [viradas, ano]);
+  const demandas = useMemo(
+    () => (ano === null ? [] : demandasDoAno(contratacoes, comPreviaDaVirada(contratacoes, fichas, [], viradas, ano).fichas, ano)),
+    [contratacoes, fichas, viradas, ano],
+  );
+  /** O que se grava nunca leva os dados da prévia (esses ficam só na demanda de origem). */
+  const reais = (lista: Ficha[]) => lista.filter((f) => !origens.has(f.id));
   const integrantes = [...new Set(demandas.flatMap((d) => [d.ficha.integrante_titular, d.ficha.integrante_suplente]).filter(Boolean))].sort();
 
   const termo = normalizar(busca);
@@ -48,7 +57,7 @@ export function TelaDemandas() {
 
   async function aoClassificar(d: Demanda, p: Prioridade) {
     const alteradas = classificar(demandas, d.ficha.id, p);
-    const desfazer = await salvarFichas(alteradas, demandas.map((x) => x.ficha));
+    const desfazer = await salvarFichas(reais(alteradas), fichas);
     const nova = alteradas.find((f) => f.id === d.ficha.id);
     avisar({ texto: p ? `${d.contratacao.pgc}: ${rotuloPrioridade(p)}, ordem ${nova?.ordem ?? '—'}` : `${d.contratacao.pgc}: sem classificação`, desfazer });
   }
@@ -74,7 +83,7 @@ export function TelaDemandas() {
         return;
       }
     }
-    const desfazer = await salvarFichas(m.alteradas, demandas.map((x) => x.ficha));
+    const desfazer = await salvarFichas(reais(m.alteradas), fichas);
     avisar({ texto: `${d.contratacao.pgc} agora é a nº ${m.alteradas.find((f) => f.id === d.ficha.id)?.ordem}`, desfazer });
   }
 
@@ -178,18 +187,22 @@ export function TelaDemandas() {
                       <span class="contagem">{lista.length}</span>
                     </button>
                     {aberta &&
-                      lista.map((d) => (
-                        <LinhaDemanda
-                          key={d.ficha.id}
-                          d={d}
-                          atual={painel?.id === d.ficha.id}
-                          aoAbrir={() => abrirPainel({ tipo: 'demanda', id: d.ficha.id })}
-                          aoClassificar={(p) => aoClassificar(d, p)}
-                          aoMudarOrdem={(v, campo) => aoMudarOrdem(d, v, campo)}
-                          editavel={editavel && !congelada(d.ficha)}
-                          virada={rotuloVirada(d.ficha, viradas)}
-                        />
-                      ))}
+                      lista.map((d) => {
+                        // Prévia: tocar abre a demanda de origem (é nela que se muda até a virada)
+                        const origem = origens.get(d.ficha.id);
+                        return (
+                          <LinhaDemanda
+                            key={d.ficha.id}
+                            d={d}
+                            atual={painel?.id === d.ficha.id || (!!origem && painel?.id === origem)}
+                            aoAbrir={() => abrirPainel({ tipo: 'demanda', id: origem ?? d.ficha.id })}
+                            aoClassificar={(p) => aoClassificar(d, p)}
+                            aoMudarOrdem={(v, campo) => aoMudarOrdem(d, v, campo)}
+                            editavel={editavel && !congelada(d.ficha) && !origem}
+                            virada={origem ? `Vem da ${pgcDoCodigo(origem)}` : rotuloVirada(d.ficha, viradas)}
+                          />
+                        );
+                      })}
                   </section>
                 );
               })}

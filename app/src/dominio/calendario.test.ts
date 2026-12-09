@@ -1,6 +1,6 @@
 // Testes do Calendário de Contratações (dominio/calendario.ts).
 import { describe, expect, it } from 'vitest';
-import { comPreviaDaVirada, distintos, grupoDe, montarCalendario, ordenarCalendario, passaNoFiltro, proximaOrdem } from './calendario';
+import { comPreviaDaVirada, distintos, origensDaPrevia, grupoDe, montarCalendario, ordenarCalendario, passaNoFiltro, proximaOrdem } from './calendario';
 import { fichaPadrao } from './fichas';
 import type { Contratacao, Ficha, LinhaProducao, NumeroEtapa, Virada } from './tipos';
 
@@ -114,6 +114,10 @@ describe('prévia da virada (09/12/2026)', () => {
     expect(cal.previstas.map((i) => [i.id, i.situacao])).toEqual([[novaPrev.contratacao.id, 'Prevista · nº 1'], [ja2027.contratacao.id, 'Prevista · nº 2']]);
     // 2026 continua igual (as antigas seguem ativas até a virada)
     expect(montarCalendario(c, p.fichas, p.linhas, 2026).andamento.map((i) => i.id)).toContain(velha.contratacao.id);
+  });
+  it('origensDaPrevia: destino → origem, só antes da virada (usada também na tela Demandas)', () => {
+    expect([...origensDaPrevia([nota('a', 'b'), nota('c', 'd', { decisao: 'terminar' })], 2027)]).toEqual([['b', 'a']]);
+    expect(origensDaPrevia([nota('a', 'b'), { ...nota('ano|2027', ''), tipo: 'ano', ano: 2027, feita_em: 'T' }], 2027).size).toBe(0);
   });
   it('depois da virada (ou sem anotação), nada muda', () => {
     const velha = criar({});

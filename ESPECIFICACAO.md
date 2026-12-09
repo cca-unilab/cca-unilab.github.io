@@ -1126,6 +1126,11 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
   "Continua em…" ainda não viradas (código, destino, ano), sem quem anotou. Nada é gravado; depois da virada valem os dados
   reais, que são os mesmos. Regras: `comPreviaDaVirada` em `app/src/dominio/calendario.ts` (testes em `calendario.test.ts`);
   `backend/publico_nucleo.js` (`calendarioPublico`) e `backend/publico.js`.
+  **Também na tela Demandas (09/12/2026, pedido do usuário):** no ano seguinte, antes da virada, as vindas do ano
+  anterior já aparecem com a classificação dela (prioridade, ordem no fim do nível, Status), com o selo **"Vem da
+  75/2026"**, e não contam como "sem classificação" — assim as que ficam sem classificação são só as novas do PCA. Elas
+  são só leitura: tocar abre a demanda de origem, onde se muda até a virada. Reordenar as novas nunca grava dados da
+  prévia (`origensDaPrevia` em `calendario.ts`; `TelaDemandas.tsx`).
 
 #### Tela Cadastros — decidido e construído em 30/11/2026
 - **Integrantes**: em 03/12/2026 (F10) passaram para a tela **Usuários** (cadastro das pessoas, SIAPE e CPF, "pode ser

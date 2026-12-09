@@ -39,11 +39,24 @@ const numeroStatus = (status: string) => Number(status.match(/^(\d)/)?.[1] ?? -1
  * (mesma regra de numerarAnoNovo, backend/virada_nucleo.js). Nada é gravado. As "Mantidas ativas" e as "Não continua"
  * não entram (ficam no ano delas). Vale para a equipe e para o visitante.
  */
+/**
+ * Demandas do ano `ano` que, na prévia da virada, mostram os dados de uma do ano anterior: destino → origem.
+ * Vazio depois da virada (ou sem anotações "Continua em…" para esse ano).
+ */
+export function origensDaPrevia(viradas: Virada[], ano: number): Map<string, string> {
+  if (ano <= anoEmUso(viradas)) return new Map();
+  return new Map(
+    viradas
+      .filter((v) => v.tipo === 'demanda' && v.decisao === 'levar' && !v.feita_em && v.destino && v.ano + 1 === ano)
+      .map((v) => [v.destino, v.id]),
+  );
+}
+
 export function comPreviaDaVirada(
   contratacoes: Contratacao[], fichas: Ficha[], linhas: LinhaProducao[], viradas: Virada[], ano: number,
 ): { fichas: Ficha[]; linhas: LinhaProducao[] } {
-  const notas = viradas.filter((v) => v.tipo === 'demanda' && v.decisao === 'levar' && !v.feita_em && v.destino && v.ano + 1 === ano);
-  if (!notas.length || ano <= anoEmUso(viradas)) return { fichas, linhas };
+  const notas = [...origensDaPrevia(viradas, ano)].map(([destino, id]) => ({ destino, id }));
+  if (!notas.length) return { fichas, linhas };
   const contratacao = new Map(contratacoes.map((c) => [c.id, c]));
   const ficha = new Map(fichas.map((f) => [f.id, f]));
   const linhaUm = new Map(linhas.filter((l) => l.linha === 1).map((l) => [l.contratacao, l]));
