@@ -39,12 +39,12 @@ describe('montarCalendario', () => {
     expect(cal.previstas.map((i) => i.id)).toEqual([b.contratacao.id, a.contratacao.id]);
     expect(cal.previstas[0].situacao).toBe('Prevista · nº 1');
   });
-  it('andamento pela UD, com a etapa da linha 1 (ou Suspensa)', () => {
-    const a = criar({ ud: 'SETI' });
+  it('andamento pela etapa (depois a UD), com a etapa da linha 1 (ou Suspensa, por último)', () => {
+    const a = criar({ ud: 'AAA' });
     const b = criar({ ud: 'DSAU' });
-    const s = criar({ ud: 'ZZZ', status: '5 - Suspenso' });
+    const s = criar({ ud: 'ABC', status: '5 - Suspenso' });
     const cal = montar([a, b, s], [naLinha(a.contratacao, 6), naLinha(a.contratacao, 2, 2)]);
-    expect(cal.andamento.map((i) => i.ud)).toEqual(['DSAU', 'SETI', 'ZZZ']);
+    expect(cal.andamento.map((i) => i.ud)).toEqual(['DSAU', 'AAA', 'ABC']);
     expect(cal.andamento[0].situacao).toBe('Em andamento');
     expect(cal.andamento[1].situacao).toBe('Seleção do fornecedor');
     expect(cal.andamento[2].situacao).toBe('Suspensa');

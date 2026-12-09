@@ -1098,7 +1098,8 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
   mês do sistema antigo saiu. **Concluídas**: Status 4. Ficam de fora as canceladas e as da virada do ano.
 - **Colunas**: PGC · UD Centralizadora · Objeto · Categoria · **Etapa** (em andamento: a etapa atual da Linha de produção,
   ou "Suspensa"; previstas: "Prevista · nº N"; concluídas: "Concluída").
-- Ordem: previstas pela ordem de processamento; em andamento e concluídas pela **UD** (como antes) e depois pelo número.
+- Ordem: previstas pela ordem de processamento; **em andamento pela etapa** (a sequência da linha de produção, Suspensa por
+  último; depois a UD — pedido do usuário em 09/12/2026); concluídas pela **UD** (como antes) e depois pelo número.
 - **Ordenar pelo título da coluna** (pedido de 07/12/2026; equipe e visitante): tocar em PGC, UD Centralizadora, Objeto,
   Categoria ou Etapa ordena de A a Z (▲); de novo, de Z a A (▼); na terceira vez, volta à ordem de sempre. Vale para os três
   grupos juntos. PGC pelo número; Etapa pela sequência da linha de produção (Suspensa depois; nas previstas, a ordem de

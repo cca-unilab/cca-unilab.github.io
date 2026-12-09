@@ -123,7 +123,8 @@ export function montarCalendario(contratacoes: Contratacao[], fichas: Ficha[], l
   }
   const porPgc = (a: ItemCalendario, b: ItemCalendario) => numeroPgc(a.pgc) - numeroPgc(b.pgc);
   const porUd = (a: ItemCalendario, b: ItemCalendario) => (a.ud || '~').localeCompare(b.ud || '~', 'pt-BR') || porPgc(a, b);
-  cal.andamento.sort(porUd);
+  // Em andamento abre pela etapa (pedido de 09/12/2026): a sequência da linha de produção, Suspensa por último; depois a UD
+  cal.andamento.sort((a, b) => a.peso_situacao - b.peso_situacao || porUd(a, b));
   cal.concluidas.sort(porUd);
   cal.previstas.sort((a, b) => (ordem.get(a.id) ?? 0) - (ordem.get(b.id) ?? 0) || porPgc(a, b));
   return cal;
