@@ -6,11 +6,7 @@ const ABA_LOG = 'LOG_SYNC';
 const MAX_LINHAS_LOG = 3000;
 const CABECALHO_LOG = ['data_hora', 'entidade', 'registro_id', 'operacao', 'resultado', 'mensagem', 'usuario'];
 
-function doGet(e) {
-  // Resumo do tempo dos pedidos (desempenho.js): só números por tipo de pedido, sem nomes nem dados
-  if (e && e.parameter && e.parameter.tempos) {
-    return ContentService.createTextOutput(JSON.stringify(resumoMedicoes())).setMimeType(ContentService.MimeType.JSON);
-  }
+function doGet() {
   return ContentService.createTextOutput('API ativa (versão ' + VERSAO_API + ').');
 }
 

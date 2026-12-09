@@ -70,8 +70,8 @@ as 24 abas de dados** (cerca de 0,23 s por aba, mesmo vazia; eram só ~1.100 lin
   gravação tirada dentro dela. Se o link do SEI foi trocado enquanto o SEI era consultado, nada é gravado ("Tente de novo").
 - **Ao soltar a trava**, o servidor grava de verdade na planilha antes (`SpreadsheetApp.flush`).
 - **App**: ao voltar à aba, só sincroniza se a última sincronização foi há **2 minutos ou mais** (ou se há algo esperando envio).
-- **Medição permanente** (`desempenho.js`): cada pedido registra nas Execuções o tempo de cada etapa; o resumo só com números
-  (por tipo de pedido, últimas 6 h) sai em `…/exec?tempos=1`.
+- **Medição permanente** (`desempenho.js`): cada pedido registra nas Execuções do Apps Script o tempo de cada etapa. (O endereço
+  público `…/exec?tempos=1`, usado para medir em 09/12/2026, foi retirado no mesmo dia a pedido do usuário.)
 - **Depois** (pedidos reais, versões @47 e @49): sincronização sem novidades em **1,7 a 2,2 s** (antes 7,8 s; cerca de 4x mais
   rápida). Ler as abas caiu de 5,5 s para ~0,02 s e a lista de integrantes de 0,6 s para ~0,03 s. O que sobra é abrir a planilha
   (0,3 a 1,2 s, varia do lado do Google) e conferir a sessão (0,5 a 1 s, abas Usuarios e Sessoes). A primeira sincronização

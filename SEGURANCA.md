@@ -98,6 +98,5 @@ Mudanças para o servidor responder mais rápido (ESPECIFICACAO.md, seção 2, "
 - **Abas que mudaram** (`ABAS_ALTERADAS`): anotadas só dentro da trava; aba sem anotação é sempre lida. O resultado é o mesmo do
   filtro por `_recebido_em` de antes (nenhum dado deixa de ir ao aparelho que tem direito a ele; as permissões não mudaram).
 - **Último uso da sessão** gravado a cada 5 min no máximo: a sessão pode terminar **até 5 min antes** das 2 h sem uso, nunca depois.
-- **Novo endereço público `…/exec?tempos=1`** (sem login): mostra só números — por tipo de pedido, quantos, tempo médio e de
-  cada etapa, nas últimas 6 h. Nenhum nome, login ou dado de demanda. Risco baixo (revela só o volume de uso); para tirar, apague
-  o trecho `e.parameter.tempos` do `doGet` (`api.js`) e publique.
+- **Medição do tempo**: só nas Execuções do Apps Script (vistas só pela conta dona do script), sem senha nem corpo do pedido. O
+  endereço público `…/exec?tempos=1`, usado para medir, foi **retirado em 09/12/2026** a pedido do usuário.
