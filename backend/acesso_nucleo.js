@@ -851,14 +851,40 @@ function camposPermitidos(u, entidade) {
 
 const CAMPOS_DE_CONTROLE = ['id', 'criado_em', 'atualizado_em'];
 
+/** Valores em dinheiro aceitos: número de 0 a 1 trilhão. */
+const VALOR_MAXIMO = 1e12;
+/** Nº do DFD: "37/2026" (o mesmo formato que o painel da demanda pede). */
+const DFD_VALIDO = /^\d{1,6}\/\d{4}$/;
+
+/**
+ * Confere os campos que quem edita só parte da ficha pode mandar (achado B da revisão de 07/12/2026).
+ * Devolve '' (ok) ou o motivo da recusa. Vazio é aceito (apagar o valor).
+ */
+function problemaDosCamposParciais(entidade, r, campos) {
+  if (entidade !== 'fichas') return '';
+  for (let i = 0; i < campos.length; i++) {
+    const campo = campos[i];
+    const valor = r[campo];
+    if (valor === '' || valor === null || valor === undefined) continue;
+    if (campo === 'valor_pesquisa' || campo === 'valor_homologado') {
+      const n = typeof valor === 'number' ? valor : NaN;
+      if (!isFinite(n) || n < 0 || n > VALOR_MAXIMO) return 'Valor inválido: use um número entre 0 e 1 trilhão.';
+    }
+    if (campo === 'numero_dfd' && !DFD_VALIDO.test(String(valor))) return 'Nº do DFD inválido. Use o formato 37/2026.';
+  }
+  return '';
+}
+
 /**
  * Filtro usado por aplicarOperacoes: devolve o registro a gravar ({registro}) ou a recusa ({erro}).
  * Para quem edita só alguns campos, parte do que JÁ ESTÁ no servidor (ou da ficha vazia) e aplica só
  * os campos permitidos — o resto que veio do aparelho é ignorado.
  * validar(entidade, registro) → '' (ok) ou o motivo da recusa (opcional; ex.: link do SEI fora do padrão).
  * ajustar(entidade, registro, existente) → registro (opcional; ex.: o Status da ficha segue a etapa — linha_nucleo.js).
+ * agora (opcional): hora do servidor. Para quem edita só alguns campos, criado_em/atualizado_em passam a ser a hora do
+ * servidor, e não a do aparelho (achado B da revisão de 07/12/2026: uma data no futuro travava as edições da Coordenação).
  */
-function filtroDePermissao(u, vazio, validar, ajustar) {
+function filtroDePermissao(u, vazio, validar, ajustar, agora) {
   return function (entidade, novo, existente) {
     const campos = camposPermitidos(u, entidade);
     let r;
@@ -871,7 +897,10 @@ function filtroDePermissao(u, vazio, validar, ajustar) {
       r = {};
       Object.keys(base).forEach(function (k) { r[k] = base[k]; });
       campos.concat(CAMPOS_DE_CONTROLE).forEach(function (k) { if (k in novo) r[k] = novo[k]; });
-      if (!existente) r.criado_em = novo.criado_em;
+      if (!existente) r.criado_em = agora || novo.criado_em;
+      if (agora) r.atualizado_em = agora;
+      const invalido = problemaDosCamposParciais(entidade, r, campos);
+      if (invalido) return { erro: invalido };
     }
     // SEI: trocar o link apaga o resultado do teste anterior (ele valia para o link antigo)
     if (entidade === 'sei' && existente && existente.link !== r.link) {

@@ -704,6 +704,9 @@ describe('caminho a definir', () => {
     a.pedir(['DAPC'], 'marcar', { item: 'etp', situacao: 'feito' });
     expect(a.pedir('coordenacao', 'marcar', { item: 'modalidade', situacao: 'feito' }).ok).toBe(false);
     definir(a, 'coordenacao', 'Pregão (SRP)', 'srp');
+    // Achado A (07/12/2026): outra área não desmarca a modalidade
+    expect(a.pedir(['DILIC'], 'marcar', { item: 'modalidade', situacao: '' }).ok).toBe(false);
+    expect(a.l().caminho).toBe('srp');
     expect(a.pedir(['DAPC'], 'marcar', { item: 'modalidade', situacao: '' }).ok).toBe(true);
     expect(a.l().caminho).toBe('a_definir');
     const b = ambiente();

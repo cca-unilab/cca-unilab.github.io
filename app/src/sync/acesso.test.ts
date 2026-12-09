@@ -497,6 +497,32 @@ describe('permissões de gravação', () => {
     expect(gravada()).toMatchObject({ prioridade: 0, status: '0 - Sem processo', valor_homologado: 77 });
   });
 
+  it('achado B: quem edita só alguns campos não manda a data — vale a hora do servidor', () => {
+    const comHora = (u: object, payload: object, quando: string) =>
+      nucleo.aplicarOperacoes(tabelas, [op(payload)], quando, acesso.filtroDePermissao(u, vazio, null, null, quando)).resultados[0];
+    comHora({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 2, atualizado_em: 'S1' }), 'S1');
+    // A DAPC manda uma data no futuro: o servidor troca pela hora dele
+    const r = comHora({ nivel: 'servidor', areas: ['DAPC'] }, ficha({ prioridade: 2, valor_pesquisa: 5, atualizado_em: '2099-01-01' }), 'S2');
+    expect(r.ok).toBe(true);
+    expect(gravada().atualizado_em).toBe('S2');
+    expect(r.ajustado).toMatchObject({ atualizado_em: 'S2' });
+    // A Coordenação continua conseguindo alterar a ficha depois
+    expect(comHora({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 4, valor_pesquisa: 5, atualizado_em: 'S3' }), 'S3').ignorado).toBeFalsy();
+    expect(gravada().prioridade).toBe(4);
+  });
+
+  it('achado B: valores e Nº do DFD conferidos para quem edita só alguns campos', () => {
+    enviar({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 2 }));
+    const dapc = { nivel: 'servidor', areas: ['DAPC'] };
+    expect(enviar(dapc, ficha({ valor_pesquisa: 'mil' as never, atualizado_em: 'T2' }), 'S2').ok).toBe(false);
+    expect(enviar(dapc, ficha({ valor_pesquisa: -1, atualizado_em: 'T2' }), 'S2').ok).toBe(false);
+    expect(enviar(dapc, ficha({ valor_pesquisa: 2e12, atualizado_em: 'T2' }), 'S2').ok).toBe(false);
+    expect(enviar(dapc, ficha({ numero_dfd: 'abc', atualizado_em: 'T2' }), 'S2').ok).toBe(false);
+    expect(enviar(dapc, ficha({ numero_dfd: '37/2026', valor_pesquisa: 0, atualizado_em: 'T2' }), 'S2').ok).toBe(true);
+    expect(enviar({ nivel: 'chefe', areas: ['DILIC'] }, ficha({ valor_homologado: 'x' as never, atualizado_em: 'T3' }), 'S3').ok).toBe(false);
+    expect(gravada()).toMatchObject({ prioridade: 2, numero_dfd: '37/2026', valor_homologado: 0 });
+  });
+
   it('quem não tem fase recebe a recusa e a versão do servidor', () => {
     enviar({ nivel: 'coordenacao', areas: [] }, ficha({ prioridade: 2 }));
     const r = enviar({ nivel: 'servidor', areas: ['CCA'] }, ficha({ prioridade: 5, atualizado_em: 'T2' }), 'S2');

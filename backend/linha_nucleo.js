@@ -811,8 +811,9 @@ const OPERACOES_LINHA = {
       if (achado) { item = achado; etapaDoItem = e; }
     });
     if (!item) return erroLinha('Este item não é da etapa atual nem de uma anterior.');
-    if (item.chave === 'modalidade') return desmarcarModalidade(ctx, req, l);
+    // A conferência da área vem antes de tudo, inclusive de desmarcar a modalidade (achado A da revisão de 07/12/2026)
     if (!podeMarcarItem(ctx, item)) return erroLinha('Este item é de ' + item.areas.concat(item.tambem || []).join('/') + '.', 403);
+    if (item.chave === 'modalidade') return desmarcarModalidade(ctx, req, l);
     if (['feito', 'na', ''].indexOf(req.situacao) === -1) return erroLinha('Marcação desconhecida.');
     const motivo = req.situacao === 'na' ? textoLinha(req.motivo) : '';
     if (req.situacao === 'na') {
