@@ -18,6 +18,7 @@ import { TelaChecklist } from './telas/TelaChecklist';
 import { TelaCadastros } from './telas/TelaCadastros';
 import { TelaAgenda } from './telas/TelaAgenda';
 import { TelaCalendario } from './telas/TelaCalendario';
+import { TelaPaineis } from './telas/TelaPaineis';
 import { PainelAusencia } from './paineis/PainelAusencia';
 import { PainelCadastro } from './paineis/PainelCadastros';
 import { TelaAjustes } from './telas/TelaAjustes';
@@ -31,8 +32,8 @@ import { TelaPlanilha } from './telas/TelaPlanilha';
 import { TelaVirada } from './telas/TelaVirada';
 import { FaixasTopo } from './layout/FaixasTopo';
 import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
-import { EstruturaVisitante } from './visitante/EstruturaVisitante';
-import { desligarVisitante, useVisitante } from './visitante/visitante';
+import { CalendarioAvulso, EstruturaVisitante } from './visitante/EstruturaVisitante';
+import { desligarVisitante, useCalendarioAvulso, useVisitante } from './visitante/visitante';
 import { PainelUsuario } from './paineis/PainelUsuario';
 import { useSessao, useUsuario } from './sessao';
 import { useUsuarios } from './acoes/usuarios';
@@ -58,6 +59,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   virada: TelaVirada,
   agenda: TelaAgenda,
   calendario: TelaCalendario,
+  externos: TelaPaineis,
   'dapc-acompanhamento': TelaAcompanhamento,
   'dapc-checklist': TelaChecklist,
   usuarios: TelaUsuarios,
@@ -173,12 +175,15 @@ function Estrutura() {
 function Portaria() {
   const sessao = useSessao();
   const visitante = useVisitante();
+  const avulso = useCalendarioAvulso();
   const { fecharPainel } = useEstado();
   // Trocou a pessoa (ou saiu): nada da tela anterior pode continuar aberto
   useEffect(() => fecharPainel(), [sessao?.usuario.id]);
   useEffect(() => {
     if (sessao) desligarVisitante();
   }, [sessao]);
+  // 09/12/2026: link do Calendário de Contratações para a página da Unilab — sem login e sem menu, para todos
+  if (avulso) return <CalendarioAvulso />;
   if (sessao === undefined) return null;
   if (!sessao) return visitante ? <EstruturaVisitante /> : <TelaLogin />;
   if (sessao.trocar_senha) return <TelaCriarSenha />;

@@ -7,7 +7,7 @@ import type { ComponentType, JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import {
   IconeAlerta, IconeBanco, IconeCadeado, IconeCalendario, IconeConfig, IconeContrato, IconeDocumento, IconeEquipe,
-  IconeEscudo, IconeFluxo, IconeGrafico, IconeHoje, IconeLink, IconeLista, IconeMartelo, IconeOlho, IconePrancheta,
+  IconeEscudo, IconeFluxo, IconeGrafico, IconeHoje, IconeLista, IconeMartelo, IconeOlho, IconePrancheta,
   IconePredio, IconeRelogio, IconeRepetir, IconeTarefas,
 } from './icones';
 import { defineSubstituto, editaTudo, ehAdministrador, type Usuario } from '../dominio/acesso';
@@ -17,7 +17,7 @@ const soAdministrador = (u: Usuario | null) => ehAdministrador(u);
 
 export const TELAS = [
   'inicio',
-  'painel', 'linha', 'calendario', 'atencao',
+  'linha', 'calendario', 'atencao',
   'demandas', 'plano', 'prazos', 'agenda', 'cadastros', 'virada', 'externos',
   'dapc-acompanhamento', 'dapc-checklist', 'dapc-relatorios', 'dapc-painel',
   'dilic-licitacoes', 'dilic-editais', 'dilic-resultados',
@@ -74,10 +74,9 @@ export const GRUPOS: GrupoMenu[] = [
         descricao: 'Os processos em colunas, uma por etapa (da Abertura à Formalização), com o que falta, de qual área e o prazo de cada um.' },
       { tela: 'agenda', rotulo: 'Agenda', Icone: IconeCalendario,
         descricao: 'Férias, recessos, ausências e aniversários. Cada pessoa registra os seus; o Chefe de Divisão, os da sua área; a Coordenação, todos.' },
-      { tela: 'painel', rotulo: 'Painel', Icone: IconeGrafico, origem: 'atual',
-        descricao: 'Números e gráficos do ano: quantidades por status e categoria, valores estimado, pesquisado e homologado.' },
-      { tela: 'externos', rotulo: 'Painéis externos', Icone: IconeLink, origem: '2C',
-        descricao: 'Prévia do que os visitantes veem e os links pessoais da gestão superior.' },
+      // 09/12/2026: a tela "Painel" saiu; ficou só esta, renomeada de "Painéis externos" (equipe e visitante)
+      { tela: 'externos', rotulo: 'Painéis CCA', Icone: IconeGrafico, origem: 'atual',
+        descricao: 'Números e gráficos do ano (o Dashboard do sistema antigo): situação, categoria, unidade, modalidade e valores estimado, pesquisado e homologado.' },
       { tela: 'atencao', rotulo: 'Pontos de atenção', Icone: IconeAlerta, origem: 'atual',
         descricao: 'O que precisa de cuidado: prazos atrasados, servidor acima do limite de 4 processos, divergências PNCP × ficha, cadastro incompleto e planejamento parado.' },
     ],

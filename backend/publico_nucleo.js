@@ -34,6 +34,30 @@ function calendarioPublico(registros, anoEmUso) {
   };
 }
 
+/**
+ * Painéis CCA (09/12/2026, ESPECIFICACAO.md, seção 8): campos dos números e gráficos do ano. Decidido pelo usuário:
+ * o visitante vê o valor ESTIMADO (público no PNCP) e o HOMOLOGADO, mas nunca o valor PESQUISADO (o orçamento pode ser
+ * sigiloso até o fim da disputa — Lei 14.133, art. 24). Nada de nomes, processos, observações nem número do DFD.
+ */
+const CAMPOS_PAINEIS = {
+  contratacoes: ['id', 'pgc', 'ano', 'objeto', 'categoria', 'situacao_pncp', 'valor_estimado', 'previsao_inicio'],
+  fichas: ['id', 'prioridade', 'status', 'ud', 'modalidade', 'valor_homologado'],
+};
+
+/** Resposta pública dos Painéis CCA. registros = { contratacoes, fichas }. */
+function paineisPublico(registros, anoEmUso) {
+  const r = registros || {};
+  return {
+    ok: true,
+    ano_em_uso: anoEmUso,
+    contratacoes: (r.contratacoes || []).map(function (c) { return soCampos(c, CAMPOS_PAINEIS.contratacoes); }),
+    fichas: (r.fichas || []).map(function (f) { return soCampos(f, CAMPOS_PAINEIS.fichas); }),
+  };
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { CAMPOS_PUBLICOS: CAMPOS_PUBLICOS, calendarioPublico: calendarioPublico };
+  module.exports = {
+    CAMPOS_PUBLICOS: CAMPOS_PUBLICOS, calendarioPublico: calendarioPublico,
+    CAMPOS_PAINEIS: CAMPOS_PAINEIS, paineisPublico: paineisPublico,
+  };
 }

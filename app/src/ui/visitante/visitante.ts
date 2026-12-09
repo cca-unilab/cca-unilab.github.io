@@ -1,5 +1,5 @@
 // Visão de visitante (F14, 07/12/2026): quem não tem usuário entra sem senha e vê só o Calendário de Contratações e os
-// Painéis externos. Entra pelo link direto (…/#/visitante) ou pelo botão "Entrar como visitante" da tela de login.
+// Painéis CCA (antes "Painéis externos"). Entra pelo link direto (…/#/visitante) ou pelo botão "Entrar como visitante" da tela de login.
 // O aparelho lembra a escolha (localStorage) até a pessoa tocar em "Entrar com usuário e senha".
 import { useEffect, useState } from 'preact/hooks';
 import type { Tela } from '../rotas';
@@ -62,6 +62,23 @@ export function desligarVisitante() {
 /** A tela pedida no endereço, se for uma das do visitante; senão, a primeira. */
 export function telaDoVisitante(tela: Tela): Tela {
   return TELAS_VISITANTE.includes(tela) ? tela : TELAS_VISITANTE[0];
+}
+
+/**
+ * Calendário de Contratações avulso (09/12/2026): o endereço …/#/calendario-de-contratacoes abre só o calendário, sem menu
+ * e sem login (é o link da página da Unilab e do botão dos Painéis CCA). NÃO liga o modo visitante: quem é da equipe
+ * continua normal nas outras abas.
+ */
+const ehAvulso = () => /^#\/?calendario-de-contratacoes\/?$/.test(location.hash);
+
+export function useCalendarioAvulso(): boolean {
+  const [v, setV] = useState(ehAvulso);
+  useEffect(() => {
+    const fn = () => setV(ehAvulso());
+    window.addEventListener('hashchange', fn);
+    return () => window.removeEventListener('hashchange', fn);
+  }, []);
+  return v;
 }
 
 export function useVisitante(): boolean {

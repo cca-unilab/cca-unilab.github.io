@@ -1,0 +1,153 @@
+/* Painéis CCA (ESPECIFICACAO.md, seção 8): números e gráficos do ano. Tela: app/src/ui/telas/TelaPaineis.tsx.
+   Cores das situações: rampa de vinho (Sem processo → Seleção de fornecedor, do mais claro ao mais forte), âmbar para
+   Suspensas, verde para Concluídas e cinza para Canceladas. Conferidas com o validador de paletas (skill dataviz):
+   vizinhas distinguíveis também por daltônicos; todos os gráficos têm rótulos e a tabela ("Ver tabela").
+   Os dois blocos do tema escuro têm os MESMOS valores — ao mudar um, mude o outro. */
+.paineis {
+  --pn-f0: #eab3b6;
+  --pn-f1: #c9737a;
+  --pn-f2: #93404a;
+  --pn-f3: #5a1219;
+  --pn-f5: #d9962b;
+  --pn-f4: #2e8b57;
+  --pn-f6: #a3a8b0;
+  --pn-barra: #93404a;
+  --pn-estimado: #5a1219;
+  --pn-pesquisado: #c9737a;
+  --pn-homologado: #2e8b57;
+  --pn-trilho: #eef0f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) .paineis {
+    --pn-f0: #57222a;
+    --pn-f1: #954450;
+    --pn-f2: #c8737e;
+    --pn-f3: #f0b4b9;
+    --pn-f5: #c98a2a;
+    --pn-f4: #3fb27f;
+    --pn-f6: #7b8290;
+    --pn-barra: #c8737e;
+    --pn-estimado: #f0b4b9;
+    --pn-pesquisado: #954450;
+    --pn-homologado: #3fb27f;
+    --pn-trilho: #232831;
+  }
+}
+:root[data-tema='escuro'] .paineis {
+  --pn-f0: #57222a;
+  --pn-f1: #954450;
+  --pn-f2: #c8737e;
+  --pn-f3: #f0b4b9;
+  --pn-f5: #c98a2a;
+  --pn-f4: #3fb27f;
+  --pn-f6: #7b8290;
+  --pn-barra: #c8737e;
+  --pn-estimado: #f0b4b9;
+  --pn-pesquisado: #954450;
+  --pn-homologado: #3fb27f;
+  --pn-trilho: #232831;
+}
+
+.paineis { display: flex; flex-direction: column; gap: 14px; }
+.pn-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pn-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.pn-links a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid var(--primaria); color: var(--primaria); background: var(--superficie); text-decoration: none; font-size: 14px;
+}
+.pn-links a:hover { background: var(--primaria-suave); }
+.pn-links a.destaque { background: var(--primaria); color: var(--primaria-texto); }
+.pn-links a svg { width: 16px; height: 16px; }
+
+.pn-cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px 18px; min-width: 0; }
+.pn-cabeca { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.pn-cabeca h2 { font-size: 17px; font-weight: 700; margin: 0; }
+.pn-cabeca .dica { margin: 2px 0 0; }
+.pn-alternar { white-space: nowrap; font-size: 13px; min-height: 32px; padding: 4px 10px; }
+
+.pn-exec .pn-trilho { height: 28px; background: var(--pn-trilho); border-radius: 6px; overflow: hidden; }
+.pn-exec .pn-preench { height: 100%; background: var(--pn-f4); border-radius: 6px 4px 4px 6px; min-width: 4px; }
+.pn-exec .pn-exec-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.pn-exec .pn-exec-pct { font-size: 26px; font-weight: 700; }
+
+.pn-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pn-kpis.fases { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pn-kpi { background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+.pn-kpi .pn-rotulo { font-size: 13px; color: var(--texto-2); display: flex; align-items: center; gap: 6px; }
+.pn-kpi .pn-numero { white-space: nowrap; font-size: 26px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.pn-kpi .pn-apoio { font-size: 12.5px; color: var(--texto-2); }
+.pn-kpi .economia { color: var(--sucesso); }
+.pn-kpi .aumento { color: var(--perigo); }
+.pn-kpi .pn-alerta { color: var(--aviso); }
+.pn-chave { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex: none; }
+
+.pn-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+/* Rosca */
+.pn-rosca { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.pn-rosca svg { width: 170px; height: 170px; flex: none; }
+.pn-rosca circle { transition: opacity 0.15s; }
+.pn-rosca svg:hover circle { opacity: 0.55; }
+.pn-rosca svg circle:hover { opacity: 1; }
+.pn-legenda { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.pn-legenda div { display: flex; align-items: center; gap: 8px; }
+.pn-legenda b { font-variant-numeric: tabular-nums; }
+.pn-legenda .pct { color: var(--texto-2); font-size: 13px; }
+
+/* Barras horizontais */
+.pn-barras { display: flex; flex-direction: column; gap: 2px; }
+.pn-barra { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; gap: 10px; align-items: center; padding: 4px 6px; border-radius: 6px; font-size: 14px; }
+.pn-barra:hover { background: var(--superficie-2); }
+.pn-barra .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.pn-barra .trilho { height: 16px; }
+.pn-barra .preench { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; background: var(--pn-barra); }
+.pn-barra .valor { font-variant-numeric: tabular-nums; color: var(--texto-2); text-align: right; min-width: 44px; }
+.pn-barra.outras .preench { background: var(--pn-f6); }
+
+/* Pares de valores */
+.pn-par + .pn-par { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.pn-par-titulo { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 4px; }
+.pn-par-titulo strong { font-size: 15px; }
+.pn-par-titulo span { font-size: 13px; color: var(--texto-2); }
+.pn-par-corpo { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
+.pn-selo { font-weight: 700; font-size: 18px; text-align: right; font-variant-numeric: tabular-nums; }
+.pn-selo small { display: block; font-size: 12px; font-weight: 400; color: var(--texto-2); }
+.pn-selo.economia { color: var(--sucesso); }
+.pn-selo.aumento { color: var(--perigo); }
+
+/* Colunas (por mês e por situação) */
+.pn-colunas { display: flex; align-items: flex-end; gap: 8px; height: 190px; border-bottom: 1px solid var(--borda); padding-top: 18px; }
+.pn-coluna { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 2px; position: relative; border-radius: 4px; }
+.pn-coluna:hover { background: var(--superficie-2); }
+.pn-coluna .seg { display: block; border-radius: 4px 4px 0 0; }
+.pn-coluna .seg + .seg { border-radius: 0; }
+.pn-coluna .total { position: absolute; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.pn-rotulos { display: flex; gap: 8px; margin-top: 4px; }
+.pn-rotulos span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; }
+.pn-legenda-h { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-bottom: 6px; }
+.pn-legenda-h span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Tabelas */
+.pn-rolagem { overflow-x: auto; }
+.pn-tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pn-tabela th, .pn-tabela td { padding: 7px 8px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; }
+.pn-tabela th { color: var(--texto-2); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.pn-tabela .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pn-tabela th button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.pn-tabela th button.ativa { color: var(--texto); }
+.pn-tabela td .economia { color: var(--sucesso); }
+.pn-tabela td .aumento { color: var(--perigo); }
+
+.pn-rodape { color: var(--texto-2); font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .pn-grade { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .pn-kpis, .pn-kpis.fases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pn-barra { grid-template-columns: minmax(80px, 38%) 1fr auto; }
+}
+
+/* Calendário avulso (link da página da Unilab): sem menu lateral, sem login */
+.calendario-avulso { grid-template-columns: minmax(0, 1fr); background: var(--fundo); }
+.calendario-avulso .principal { width: 100%; max-width: 1400px; margin: 0 auto; }

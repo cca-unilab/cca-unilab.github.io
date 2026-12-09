@@ -41,6 +41,16 @@ describe('pedido público do Calendário (visitante)', () => {
     }
   });
 
+  it('Painéis CCA: estimado e homologado, mas nunca o valor pesquisado nem nomes', () => {
+    const p = publico.paineisPublico({ contratacoes: [contratacao], fichas: [{ ...ficha, valor_homologado: 120000 }] }, 2026);
+    expect(Object.keys(p.contratacoes[0]).sort()).toEqual(
+      ['ano', 'categoria', 'id', 'objeto', 'pgc', 'previsao_inicio', 'situacao_pncp', 'valor_estimado'],
+    );
+    expect(Object.keys(p.fichas[0]).sort()).toEqual(['id', 'modalidade', 'prioridade', 'status', 'ud', 'valor_homologado']);
+    const texto = JSON.stringify(p);
+    for (const proibido of ['Fulano', 'Beltrana', '23282', '140000', 'valor_pesquisa', '37/2026']) expect(texto).not.toContain(proibido);
+  });
+
   it('basta para montar o Calendário de Contratações', () => {
     const cal = montarCalendario(r.contratacoes as Contratacao[], r.fichas as Ficha[], r.linhas as LinhaProducao[], 2026);
     expect(cal.andamento).toHaveLength(1);

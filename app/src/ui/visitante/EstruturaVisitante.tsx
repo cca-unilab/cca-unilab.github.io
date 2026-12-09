@@ -1,4 +1,4 @@
-// Visão de visitante (F14, 07/12/2026): menu com só duas telas — Calendário de Contratações e Painéis externos.
+// Visão de visitante (F14, 07/12/2026): menu com só duas telas — Calendário de Contratações e Painéis CCA (antes "Painéis externos").
 // Os dados vêm do pedido público do servidor (backend/publico.js), sem login e sem a sincronização da equipe: nada da
 // equipe fica no aparelho. Tocar numa demanda não abre nada (a ficha é só da equipe).
 import { useEffect, useState } from 'preact/hooks';
@@ -6,9 +6,17 @@ import { irPara, itemDaTela, useTela, type Tela } from '../rotas';
 import { chamarPublico } from '../../sync/motor';
 import type { Contratacao, Ficha, LinhaProducao } from '../../dominio/tipos';
 import { CalendarioContratacoes } from '../telas/TelaCalendario';
-import { IconeCalendario, IconeFechar, IconeMenu, IconeObras, IconeSair } from '../icones';
+import { PaineisCca } from '../telas/TelaPaineis';
+import { IconeCalendario, IconeFechar, IconeGrafico, IconeMenu, IconeSair } from '../icones';
 import { sairDoVisitante, TELAS_VISITANTE, telaDoVisitante } from './visitante';
 import { APP } from '../../app.config';
+
+/** Resposta de "publico_paineis" (backend/publico_nucleo.js): sem o valor pesquisado, sem nomes. */
+interface DadosPaineis {
+  ano_em_uso: number;
+  contratacoes: Contratacao[];
+  fichas: Ficha[];
+}
 
 /** Resposta de "publico_calendario" (backend/publico_nucleo.js): só os campos liberados ao visitante. */
 interface DadosPublicos {
@@ -64,57 +72,64 @@ export function EstruturaVisitante() {
   );
 }
 
-function CalendarioVisitante() {
-  const [dados, setDados] = useState<DadosPublicos | null>(null);
+/** Calendário de Contratações avulso (link da página da Unilab): só o calendário, sem menu e sem login. */
+export function CalendarioAvulso() {
+  return (
+    <div class="estrutura calendario-avulso">
+      <main class="principal">
+        <CalendarioVisitante />
+      </main>
+    </div>
+  );
+}
+
+/** Carrega um pedido público; enquanto não chega, mostra "Carregando…" ou o erro com "Tentar de novo". */
+function usePublico<T>(acao: string): { dados: T | null; erro: string; tentar: () => void } {
+  const [dados, setDados] = useState<T | null>(null);
   const [erro, setErro] = useState('');
   const [tentativa, setTentativa] = useState(0);
-
   useEffect(() => {
     let vivo = true;
     setErro('');
-    chamarPublico<DadosPublicos>('publico_calendario')
+    chamarPublico<T>(acao)
       .then((d) => vivo && setDados(d))
       .catch((x: unknown) => vivo && setErro(x instanceof Error ? x.message : String(x)));
     return () => {
       vivo = false;
     };
-  }, [tentativa]);
-
-  if (!dados) {
-    return (
-      <>
-        <header class="cabecalho"><h1>Calendário de Contratações</h1></header>
-        <div class="conteudo">
-          {erro ? (
-            <div class="vazio grande">
-              <IconeCalendario />
-              <strong>Não consegui carregar o calendário</strong>
-              {erro}
-              <button class="botao" onClick={() => setTentativa(tentativa + 1)}>Tentar de novo</button>
-            </div>
-          ) : (
-            <div class="vazio grande"><IconeCalendario /><strong>Carregando o calendário…</strong></div>
-          )}
-        </div>
-      </>
-    );
-  }
-  return <CalendarioContratacoes contratacoes={dados.contratacoes} fichas={dados.fichas} linhas={dados.linhas} anoUso={dados.ano_em_uso} />;
+  }, [acao, tentativa]);
+  return { dados, erro, tentar: () => setTentativa((t) => t + 1) };
 }
 
-/** O conteúdo dos Painéis externos para o visitante será desenhado depois (decidido em 07/12/2026). */
-function PaineisVisitante() {
+function Carregando({ titulo, oque, erro, tentar, Icone }: { titulo: string; oque: string; erro: string; tentar: () => void; Icone: typeof IconeCalendario }) {
   return (
     <>
-      <header class="cabecalho"><h1>Painéis externos</h1></header>
+      <header class="cabecalho"><h1>{titulo}</h1></header>
       <div class="conteudo">
-        <section class="cartao em-construcao">
-          <span class="selo-construcao">
-            <IconeObras /> Em construção
-          </span>
-          <p class="em-construcao-descricao">Em breve, os números das contratações do ano.</p>
-        </section>
+        {erro ? (
+          <div class="vazio grande">
+            <Icone />
+            <strong>Não consegui carregar {oque}</strong>
+            {erro}
+            <button class="botao" onClick={tentar}>Tentar de novo</button>
+          </div>
+        ) : (
+          <div class="vazio grande"><Icone /><strong>Carregando {oque}…</strong></div>
+        )}
       </div>
     </>
   );
+}
+
+function CalendarioVisitante() {
+  const { dados, erro, tentar } = usePublico<DadosPublicos>('publico_calendario');
+  if (!dados) return <Carregando titulo="Calendário de Contratações" oque="o calendário" erro={erro} tentar={tentar} Icone={IconeCalendario} />;
+  return <CalendarioContratacoes contratacoes={dados.contratacoes} fichas={dados.fichas} linhas={dados.linhas} anoUso={dados.ano_em_uso} />;
+}
+
+/** Painéis CCA do visitante (09/12/2026): a mesma tela da equipe, sem o valor pesquisado. */
+function PaineisVisitante() {
+  const { dados, erro, tentar } = usePublico<DadosPaineis>('publico_paineis');
+  if (!dados) return <Carregando titulo="Painéis CCA" oque="os painéis" erro={erro} tentar={tentar} Icone={IconeGrafico} />;
+  return <PaineisCca contratacoes={dados.contratacoes} fichas={dados.fichas} anoUso={dados.ano_em_uso} comPesquisa={false} />;
 }

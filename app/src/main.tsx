@@ -20,6 +20,7 @@ import './estilos/agenda.css';
 import './estilos/acesso.css';
 import './estilos/menu.css';
 import './estilos/virada.css';
+import './estilos/paineis.css';
 
 // Perfil de dispositivos (app.config.ts) → classes que ajustam o layout (ver global.css)
 const html = document.documentElement;

@@ -130,7 +130,7 @@ Cada usuário tem três partes:
 ### 3.5 Pessoas de fora da CCA
 | Perfil | Como acessa | O que vê |
 |---|---|---|
-| **Visitante** | Pelo link direto (`…/#/visitante`) ou pelo botão **"Entrar como visitante"** da tela de login, sem usuário nem senha (F14, 07/12/2026) | **Só duas telas:** Calendário de Contratações (a mesma lista da equipe; tocar numa demanda não abre nada) e Painéis externos (conteúdo a desenhar). Todas as outras ficam invisíveis. Nunca vê nomes, CPF, SIAPE, processos, valores, prazos, observações nem agenda. |
+| **Visitante** | Pelo link direto (`…/#/visitante`) ou pelo botão **"Entrar como visitante"** da tela de login, sem usuário nem senha (F14, 07/12/2026) | **Só duas telas:** Calendário de Contratações (a mesma lista da equipe; tocar numa demanda não abre nada) e **Painéis CCA** (09/12/2026; seção 8). Todas as outras ficam invisíveis. Nunca vê nomes, CPF, SIAPE, processos, prazos, observações nem agenda; dos valores, só o **estimado** e o **homologado** (nunca o pesquisado). |
 | **Gestão superior** | **Link pessoal** para cada dirigente, sem senha, **revogável individualmente** (ex.: quando muda a gestão) | Painéis específicos e um balanço no estilo da apresentação da DAPC. **Sem observações internas.** *Adiado em 07/12/2026: será planejado numa atualização futura, se a administração superior precisar.* |
 
 Todas as demais pessoas entram como **visitantes**.
@@ -919,8 +919,9 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 - **Grupos por unidade, recolhíveis.** Os grupos das áreas da pessoa ficam **abertos e no topo**; os demais,
   recolhidos (resolve a decisão em aberto "usuário com várias áreas": vê os grupos de todas as suas áreas).
 - ~~Todos veem todas as telas da CCA~~ — **mudado em 07/12/2026 (F13), menu por perfil:**
-  - **Acompanhamento** (todos): Painel, Linha de produção, Calendário, Pontos de atenção, **Demandas**, **Agenda** e
-    **Painéis externos** (os três vieram do grupo CCA). Na Agenda, cada um registra os seus afastamentos; o Chefe de
+  - **Acompanhamento** (todos): Linha de produção, Calendário, Pontos de atenção, **Demandas**, **Agenda** e
+    **Painéis CCA** (os três vieram do grupo CCA). Em 09/12/2026 a tela "Painel" saiu do menu e "Painéis externos" virou
+    **Painéis CCA** (seção 8). Na Agenda, cada um registra os seus afastamentos; o Chefe de
     Divisão, os da sua área; a Coordenação, todos (regra do servidor, `backend/agenda_nucleo.js`).
   - **CCA · Coordenação** (Plano, Prazos, Cadastros, Virada do ano): só quem coordena (Coordenação, substituto,
     Administrador). Servidores da CCA não abrem.
@@ -940,7 +941,7 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 | Grupo | Telas |
 |---|---|
 | — | **Início** ("minha mesa": pendências da área, meus prazos, avisos) |
-| Acompanhamento (todos) | Painel · Linha de produção · Calendário · Pontos de atenção · Demandas · Agenda · Painéis externos |
+| Acompanhamento (todos) | Linha de produção · Calendário de Contratações · Pontos de atenção · Demandas · Agenda · Painéis CCA |
 | CCA · Coordenação (só quem coordena) | Plano (PNCP) · Prazos · Cadastros · Virada do ano |
 | DAPC | Acompanhamento · CheckList · Relatórios · Painel DAPC |
 | DILIC / SAD | Licitações · Editais e avisos · Resultados |
@@ -1183,6 +1184,44 @@ uma camada adicional de proteção).
   (números principais em cartões, calendário em lista).
 - Painéis públicos como **páginas estáticas** geradas automaticamente, sem dados sensíveis.
 
+### Tela Painéis CCA — decidida e construída em 09/12/2026
+**Decidido pelo usuário (09/12/2026):**
+- A tela **Painel** sai; fica só **Painéis CCA** (antes "Painéis externos"), no grupo Acompanhamento, para a equipe e para o
+  visitante. É **derivada diretamente do Dashboard do sistema antigo** (`pagina_dashboard.html` do Sistema PCA).
+- **Não entram**: prioridade e ordem de processamento (ficam no Calendário de Contratações), prazos da Portaria 811 e pontos de
+  atenção.
+- **Situações com os nomes do sistema novo** (Status): Sem processo · Em planejamento · Preparação · Seleção de fornecedor ·
+  Suspensas · Concluídas · Canceladas. As da virada do ano (Status 7 e 8) ficam de fora.
+- **Visitante**: vê a mesma tela, **menos o valor pesquisado** (o orçamento pode ser sigiloso até o fim da disputa — Lei 14.133,
+  art. 24): vê o estimado (público no PNCP) e o homologado. A equipe vê os três.
+- **Botões do topo**: os 4 do sistema antigo, com os mesmos endereços (Plano de Contratações Anual, Painel de Contratações
+  Vigentes, Página de Licitações - Unilab, SEI Unilab Pesquisa Pública), mais **Calendário de Contratações**. Ficam fixos no
+  sistema (`LINKS_PAINEIS`); para trocar um endereço, pedir ao Claude.
+- **Calendário de Contratações avulso**: `https://cca-unilab.github.io/#/calendario-de-contratacoes` abre (em aba nova) só o
+  calendário, **sem menu lateral e sem login**. É o link para a página da Unilab. Não liga o modo visitante: quem é da equipe
+  continua normal nas outras abas.
+
+**Conteúdo, de cima para baixo** (como no antigo): botão de ano e links · **Executado (%)** = concluídas ÷ (total − canceladas)
+· total e as 7 situações · valor estimado (sem canceladas), valor homologado, estimado → homologado (economia ou diferença, só
+nas demandas com os dois valores) e **sem processo com previsão vencida** · rosca **Situação das demandas** · **Demandas por
+categoria** · **Demandas por unidade** (as 10 maiores; as demais em "Outras", todas na tabela) · **Valores** (estimado →
+pesquisado → homologado; visitante: só estimado → homologado) · **Previsão de início por mês** (em andamento × sem processo) ·
+**Valor estimado por situação** · **Demandas por modalidade** (sem canceladas; conta as sem modalidade) · tabela **Variação
+por demanda** (pelo menos dois valores; ordena pelo título da coluna). Cada gráfico tem **Ver tabela**. Só leitura.
+
+- Cores: rampa de vinho (Sem processo → Seleção, do mais claro ao mais forte), âmbar (Suspensas), verde (Concluídas) e cinza
+  (Canceladas), conferidas no claro e no escuro com o validador de paletas (vizinhas distinguíveis por daltônicos).
+- Os valores homologados podem passar do estimado do PNCP (ex.: contratos de vários anos); o painel mostra o que está nas fichas.
+- **Arquivos**: regras em `app/src/dominio/paineis.ts` (`demandasDoPainel`, `resumir`, `monitorar`, `resumoPar`, `contarPor`,
+  `maioresEOutras`, `previsaoPorMes`, `valorPorFase`, `demandasComValores`, `ordenarVariacao`), testes em
+  `app/src/dominio/paineis.test.ts`; tela em `app/src/ui/telas/TelaPaineis.tsx` (`TelaPaineis`, `PaineisCca`, `LINKS_PAINEIS`);
+  estilos em `app/src/estilos/paineis.css`; visitante e calendário avulso em `app/src/ui/visitante/EstruturaVisitante.tsx`
+  (`PaineisVisitante`, `CalendarioAvulso`) e `app/src/ui/visitante/visitante.ts` (`useCalendarioAvulso`).
+- **Servidor** (@51): pedido público **`publico_paineis`** — `paineisPublico` e `CAMPOS_PAINEIS` em `backend/publico_nucleo.js`
+  (contratação: PGC, ano, objeto, categoria, situação no PNCP, valor estimado, previsão de início; ficha: prioridade, status,
+  UD, modalidade, valor homologado); `PEDIDOS_PUBLICOS` em `backend/publico.js` (guardado pronto por 5 minutos). Teste em
+  `app/src/sync/publico.test.ts` (nunca o valor pesquisado, nomes, processos nem DFD).
+
 ---
 
 ## 9. Migração do sistema atual ⬜
@@ -1255,7 +1294,7 @@ uma camada adicional de proteção).
 ## 10. Decisões em aberto
 
 1. **Usuário com várias áreas**: telas juntas ou troca manual de visão.
-2. **Critério do que o visitante vê** (painéis — detalhar). Calendário: decidido em 07/12/2026, a mesma lista da tela Calendário (seção 6). Visitante construído em 07/12/2026 (F14): só Calendário de Contratações e Painéis externos (conteúdo a desenhar).
+2. **Critério do que o visitante vê** (painéis — detalhar). Calendário: decidido em 07/12/2026, a mesma lista da tela Calendário (seção 6). Visitante construído em 07/12/2026 (F14): só Calendário de Contratações e Painéis CCA (decidido em 09/12/2026, seção 8: a mesma tela da equipe, sem o valor pesquisado).
 3. **Conteúdo dos painéis da gestão superior.** Adiado em 07/12/2026 (F14: só o visitante por enquanto).
 4. **Chat com as unidades** (possibilidade remota).
 5. **Teste de viabilidade** do backend na conta da Unilab (na primeira interface mínima).
