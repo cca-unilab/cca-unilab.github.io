@@ -77,8 +77,10 @@ let dentroDaTrava = false;
 /* ---------------- Propriedades do script (lidas uma vez por pedido) ---------------- */
 let propriedadesLidas = null;
 
+// Uma propriedade por vez (getProperties, que lê todas, levava ~1,2 s; cada getProperty, ~0,04 s)
 function propriedade(nome) {
-  if (!propriedadesLidas) propriedadesLidas = PropertiesService.getScriptProperties().getProperties();
+  if (!propriedadesLidas) propriedadesLidas = {};
+  if (!(nome in propriedadesLidas)) propriedadesLidas[nome] = PropertiesService.getScriptProperties().getProperty(nome);
   return propriedadesLidas[nome] || null;
 }
 
@@ -125,7 +127,7 @@ function anotarAbaLidaSemMarca(entidade, linhas) {
 /** Recomeço, restauração de cópia, apagar dados do PNCP: esquece as anotações (a próxima sincronização lê tudo). */
 function esquecerAbasAlteradas() {
   PropertiesService.getScriptProperties().deleteProperty(PROP_ABAS_ALTERADAS);
-  if (propriedadesLidas) delete propriedadesLidas[PROP_ABAS_ALTERADAS];
+  if (propriedadesLidas) propriedadesLidas[PROP_ABAS_ALTERADAS] = null;
 }
 
 /**
