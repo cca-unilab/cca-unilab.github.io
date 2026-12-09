@@ -483,6 +483,17 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
     Ata: renovação dos quantitativos com os pareceres da AGU (ATA-02) e **abrangência regional da IRP** (ATA-03, novo:
     Região metropolitana/Maciço de Baturité, Estadual ou Nacional). Listas concluídas antes não mudam (cópia congelada);
     em listas abertas, respostas de TR-04, TR-06 e TR-07 deixam de valer.
+  - **Roteiro da SAD, 2ª versão (09/12/2026, versão 5 do catálogo)**: 31 pontos (os novos em amarelo). Aprovado pelo
+    usuário: código ativo e descrição no SAD-02 · valor no item 10.1 do TR em algarismos e por extenso no SAD-06 · tabela
+    **sintética** (SAD-01) · **grupo de um item só** em item próprio (SAD-14) · **numeração e quantidades inteiras**
+    (SAD-15; **substitui o TR-02**) · **PAC** (SAD-16) · forma de comprovação e momento nos catálogos/laudos (SAD-09) ·
+    **amostra** (SAD-17) · margem de preferência com o campo **"item com margem e grupos"** (SAD-10) · **vários locais de
+    entrega**, só compras (SAD-18) · **anexos do instrumento substituto** nas dispensas sem contrato (SAD-19) · pesquisa
+    separada em **Painel de Preços** (SAD-20) e **sites/fornecedores**, com valores revistos no TR (SAD-05) ·
+    **mão de obra dedicada** (SAD-21 Decreto nº 9.450/2018 acima de R$ 330 mil/ano, SAD-22 manual de segurança do
+    trabalho, SAD-23 planilha de custos): aparecem em **todo serviço**, com **N/A** quando não houver dedicação de mão de
+    obra (escolha do usuário: sem pergunta nova no topo) · **TIC** (SAD-24, PPB e prova de conceito): só na categoria TIC
+    (o catálogo ganhou o filtro **categorias**).
   - Ficaram de fora, a pedido do usuário: nome do anexo "Relação de Itens", documentos exigidos do fornecedor e revisão
     das exigências de processos anteriores.
 - **Relatório (PDF) — formato aprovado pelo usuário em 04/12/2026; construído em 04/12/2026, **testado e aprovado pelo usuário** (a SAD e a DCCA ainda

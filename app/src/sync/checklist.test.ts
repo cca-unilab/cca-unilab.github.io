@@ -91,7 +91,19 @@ describe('catálogo igual no servidor e na tela', () => {
     const margem = CATALOGO_CHECKLIST.find((i) => i.codigo === 'SAD-10')!;
     expect(respostaCompleta({ r: 'Não há margem', j: '' }, margem, '')).toBe(true);
     expect(respostaCompleta({ r: 'Há margem', j: '', c: { resolucao: 'CIIA 1/2025, itens 2 e 3', tipo: 'Normal', percentual: '' } }, margem, '')).toBe(false);
-    expect(respostaCompleta({ r: 'Há margem', j: '', c: { resolucao: 'CIIA 1/2025, itens 2 e 3', tipo: 'Normal', percentual: '10%' } }, margem, '')).toBe(true);
+    expect(respostaCompleta({ r: 'Há margem', j: '', c: { resolucao: 'CIIA 1/2025, itens 2 e 3', tipo: 'Normal', percentual: '10%' } }, margem, '')).toBe(false);
+    expect(respostaCompleta({ r: 'Há margem', j: '', c: { resolucao: 'CIIA 1/2025, itens 2 e 3', tipo: 'Normal', percentual: '10%', grupo: 'Item desagrupado' } }, margem, '')).toBe(true);
+    // Roteiro da SAD, 2ª versão (09/12/2026): TIC só na categoria TIC; mão de obra só em serviços; anexos do instrumento
+    // substituto só nas dispensas sem contrato; a numeração saiu do TR (TR-02) para a SAD (SAD-15)
+    expect(codigos('TIC', 'Pregão Eletrônico', 'Compra')).toContain('SAD-24');
+    expect(codigos('Aquisição', 'Pregão Eletrônico')).not.toContain('SAD-24');
+    expect(codigos('Serviços', 'Pregão Eletrônico')).toEqual(expect.arrayContaining(['SAD-21', 'SAD-22', 'SAD-23']));
+    expect(codigos('Aquisição', 'Pregão Eletrônico')).not.toContain('SAD-21');
+    const semContratoAq = (tipo: string) => itensDaLista('Aquisição', { tipo, contrato: 'nao', natureza_tic: '' }).map((i) => i.codigo);
+    expect(semContratoAq('Dispensa sem disputa')).toContain('SAD-19');
+    expect(semContratoAq('Pregão Eletrônico')).not.toContain('SAD-19');
+    expect(codigos('Aquisição', 'Pregão Eletrônico')).toEqual(expect.arrayContaining(['SAD-14', 'SAD-15', 'SAD-16', 'SAD-17', 'SAD-18', 'SAD-20']));
+    expect(codigos('Aquisição', 'Pregão Eletrônico')).not.toContain('TR-02');
     expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('SAD-03');
     expect(codigos('Serviços', 'Pregão Eletrônico')).toContain('DCCA-02');
     const semContrato = itensDaLista('Serviços', { tipo: 'Pregão Eletrônico', contrato: 'nao', natureza_tic: '' }).map((i) => i.codigo);

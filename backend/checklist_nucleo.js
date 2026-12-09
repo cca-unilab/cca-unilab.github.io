@@ -5,7 +5,7 @@
 // ao concluir, congela uma cópia do documento e marca o item "Lista de verificação" do Planejamento na Linha de produção.
 // O catálogo abaixo é IGUAL ao de app/src/dominio/checklist.ts (um teste garante). Itens novos: o usuário pede (03/12/2026).
 
-const VERSAO_CHECKLIST = '4 (dez/2026)';
+const VERSAO_CHECKLIST = '5 (dez/2026)';
 
 /** Tipos de contratação (lista aberta: novos tipos entram aqui e em app/src/dominio/checklist.ts). */
 const TIPOS_CHECKLIST = [
@@ -20,7 +20,7 @@ const TIPOS_CHECKLIST = [
 
 /**
  * Catálogo (decidido em 03/12/2026; SAD e DCCA em 04/12/2026; DCCA por inciso e ME/EPP com inciso em 04/12/2026).
- * Cada item: código, bloco, texto, ajuda, tipos (vazio = todos), objeto ('' | 'Compra' | 'Serviço'), contrato
+ * Cada item: código, bloco, texto, ajuda, tipos (vazio = todos), categorias (vazio = todas), objeto ('' | 'Compra' | 'Serviço'), contrato
  * ('' | 'sim' | 'nao'), modelo ('' = qualquer | 'Compras' | 'Serviços'), refs (número do inciso em cada modelo), opcoes
  * (respostas; vazio = só os campos), justificar (respostas que pedem justificativa), comum (a resposta comum em cada
  * modelo: outra resposta pede justificativa) e campos (o que se escreve; quando = com que respostas; opcoes = lista).
@@ -35,6 +35,7 @@ const CATALOGO_CHECKLIST = (function () {
       texto: texto,
       ajuda: e.ajuda || '',
       tipos: e.tipos || [],
+      categorias: e.categorias || [],
       objeto: e.objeto || '',
       contrato: e.contrato || '',
       modelo: e.modelo || '',
@@ -59,6 +60,7 @@ const CATALOGO_CHECKLIST = (function () {
   const SO_FUNDACAO = ['Dispensa (Fundação de Apoio)'];
   const SO_SRP = ['Pregão Eletrônico SRP'];
   const SO_DISPENSA_VALOR = ['Dispensa Eletrônica (valor)'];
+  const SO_DISPENSAS = ['Dispensa Eletrônica (valor)', 'Dispensa Eletrônica (demais)', 'Dispensa sem disputa', 'Dispensa (Fundação de Apoio)'];
   const RATIFICO = ['Ratifico', 'Não ratifico'];
   const NAO_RATIFICO = ['Não ratifico'];
   const MANTER = ['Manter', 'Excluir'];
@@ -88,14 +90,18 @@ const CATALOGO_CHECKLIST = (function () {
     item('FUN-03', FUNDACAO, 'A prestação de contas está prevista conforme o Decreto nº 7.423/2010 (relatório final, regularidade das despesas, resultados e relação dos bens adquiridos)?', { tipos: SO_FUNDACAO }),
 
     item('TR-01', TR, 'A minuta do TR é a versão atualizada do modelo da AGU?', { ajuda: 'Conferir a versão mais recente publicada pela AGU.' }),
-    item('TR-02', TR, 'Os itens da tabela estão numerados em sequência, sem subitens (1, 2, 3, e não 1, 1.1)?'),
     item('TR-10', TR, 'O TR informa expressamente se haverá termo de contrato ou instrumento substituto?'),
 
-    // Bloco SAD na ordem do "Roteiro dos apontamentos recorrentes para saneamento prévio da DAPC" (SAD, dez/2026)
-    item('SAD-02', SAD, 'A unidade de medida da tabela de itens é compatível com a do CATMAT/CATSER adotado (código ativo, descrição igual à dele, unidade disponível no Compras.gov.br e quantidades inteiras)?', { ajuda: 'Se a unidade de medida mudar, recalcular a quantidade, a requisição mínima e os valores.' }),
-    item('SAD-06', SAD, 'Os valores estão consistentes: valor unitário com no máximo duas casas decimais, total de cada item igual à quantidade × valor unitário já arredondado, e valor global igual à soma dos itens?', { ajuda: 'Na planilha (Excel), arredondar o valor unitário para duas casas (ARRED(valor; 2)) antes de multiplicar pela quantidade, para os valores mostrados serem os mesmos usados nos cálculos.' }),
-    item('SAD-01', SAD, 'A tabela de itens traz valor unitário, quantidade e valor total em colunas próprias (no SRP, também a requisição mínima por pedido, preenchida), sem células mescladas e sem grupo de um item só?', { ajuda: 'O sistema de compras não aceita grupo com um único item.' }),
+    // Bloco SAD na ordem do "Roteiro dos apontamentos recorrentes para saneamento prévio da DAPC" (SAD; 2ª versão em 09/12/2026)
+    // Seção do objeto
+    item('SAD-02', SAD, 'A unidade de medida da tabela de itens é compatível com a do CATMAT/CATSER adotado, o código está ativo no catálogo do Compras.gov.br e a descrição do item condiz com a do código?', { ajuda: 'Se a unidade de medida mudar, recalcular a quantidade, a requisição mínima e os valores.' }),
+    item('SAD-06', SAD, 'Os valores estão consistentes: valor unitário com no máximo duas casas decimais, total de cada item igual à quantidade × valor unitário já arredondado, valor global igual à soma dos itens, e o mesmo valor da contratação no item 10.1 do TR, em algarismos e por extenso?', { ajuda: 'Na planilha (Excel), arredondar o valor unitário para duas casas (ARRED(valor; 2)) antes de multiplicar pela quantidade, para os valores mostrados serem os mesmos usados nos cálculos.' }),
+    item('SAD-01', SAD, 'A tabela de itens é sintética: um só campo para a quantidade e um só para o valor unitário de cada item, valor total em coluna própria, sem células mescladas e, no SRP, com a requisição mínima por pedido preenchida?'),
+    item('SAD-14', SAD, 'Nenhum grupo é formado por um único item?', { ajuda: 'O sistema não agrupa item único: um grupo precisa de pelo menos 2 itens.' }),
+    item('SAD-15', SAD, 'A numeração dos itens e as quantidades são números inteiros (1, 2, 3, sem subitens como 1.1 e sem frações ou decimais)?', { ajuda: 'O sistema não aceita fração nem decimais. Se necessário, trocar a unidade de medida.' }),
     item('SAD-07', SAD, 'O critério de julgamento está definido no TR (menor preço por item, por grupo ou maior desconto)?', { tipos: SO_DISPENSA_VALOR }),
+    item('SAD-16', SAD, 'Consta no processo se a contratação é ou não do Programa de Aceleração do Crescimento (PAC)?'),
+    // Seção requisitos da contratação
     item('SAD-04', SAD, 'Foi verificado se se aplica algum critério de sustentabilidade do Guia Nacional de Contratações Sustentáveis, próprio do objeto (e não só genérico)?', { ajuda: 'Guia em www.gov.br/secretariageral/pt-br/cnods (Cursos, cartilhas e materiais).' }),
     item('SAD-03', SAD, 'Tratamento exclusivo para ME/EPP nos itens ou grupos de até R$ 130.984,20: foi aplicado ou afastado?', {
       ajuda: 'Se afastado: indicar o inciso do art. 10 do Decreto nº 8.538/2015 e os itens. No inciso II, a contratação não é vantajosa quando o preço fica acima da referência ou a natureza do objeto é incompatível com os benefícios.',
@@ -112,20 +118,34 @@ const CATALOGO_CHECKLIST = (function () {
       justificar: ['Não aplicada'],
       campos: [{ chave: 'itens', rotulo: 'Itens com cota reservada', quando: ['Aplicada'] }],
     }),
-    item('SAD-09', SAD, 'Se há critérios de aceitabilidade ou exigência de catálogos, laudos ou outros documentos técnicos ou legais, o TR diz a quais itens se aplica cada exigência?'),
+    item('SAD-09', SAD, 'Se há critérios de aceitabilidade ou exigência de catálogos, laudos ou outros documentos técnicos ou legais, o TR diz a quais itens se aplica cada exigência, a forma de comprovação e o momento de apresentação?'),
+    item('SAD-17', SAD, 'Se há exigência de amostra, foram indicados a forma de comprovação, o momento de apresentação e os critérios objetivos de avaliação?'),
     item('SAD-10', SAD, 'Margem de preferência: algum item está sujeito a ela, conforme as Resoluções da CIIA ou da CICS?', {
-      ajuda: 'Resoluções em www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/resolucoes',
+      ajuda: 'Resoluções em www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/resolucoes. Item com margem dentro de um grupo: todos os itens do grupo precisam ter a margem; se não tiverem e o benefício for imprescindível, desagrupar o item.',
       opcoes: ['Há margem', 'Não há margem'],
       campos: [
         { chave: 'resolucao', rotulo: 'Resolução e itens', quando: ['Há margem'] },
         { chave: 'tipo', rotulo: 'Margem', quando: ['Há margem'], opcoes: ['Normal', 'Adicional', 'Normal e adicional'] },
         { chave: 'percentual', rotulo: 'Percentuais e condições', quando: ['Há margem'] },
+        { chave: 'grupo', rotulo: 'Item com margem e grupos', quando: ['Há margem'], opcoes: ['Não está em grupo', 'Todo o grupo tem margem', 'Item desagrupado', 'Mantido no grupo (benefício avaliado)'] },
       ],
     }),
+    // Seção modelo de execução do objeto
     item('SAD-11', SAD, 'O local de entrega considerou a logística de recebimento e o local de uso dos bens, com os serviços associados quando houver (adequação do ambiente, instalação, montagem, testes e treinamento)?', { objeto: 'Compra' }),
+    item('SAD-18', SAD, 'Havendo mais de um local de entrega, foram indicados os itens e as quantidades de cada local?', { objeto: 'Compra' }),
     item('SAD-12', SAD, 'Com instrumento substituto do contrato: a entrega será imediata e integral, sem obrigações futuras do contratado (garantia, assistência técnica ou outros serviços acessórios)?', { contrato: 'nao' }),
+    item('SAD-19', SAD, 'Dispensa com instrumento substituto: o TR traz os anexos "Regras Aplicáveis ao Instrumento Substitutivo ao Contrato" e "Termo de Ciência e Concordância", ajustados, e no "Modelo de Gestão do Contrato" as referências a contrato foram completadas com "ou instrumento equivalente ao contrato"?', { tipos: SO_DISPENSAS, contrato: 'nao' }),
+    // Seção forma e critérios de seleção do fornecedor
     item('SAD-13', SAD, 'Se o TR exige que os índices econômicos sejam atestados por declaração de profissional habilitado da área contábil, essa exigência está justificada?'),
-    item('SAD-05', SAD, 'A pesquisa de preços está válida: nenhum preço de sites ou cotações terá mais de 6 meses na data prevista do edital, e os preços do Painel de Preços com homologação perto de 1 ano (ou mais) foram atualizados por índice?', { ajuda: 'IN SEGES/ME nº 65/2021, art. 5º, inciso I. No SRP, aproveitar o prazo da IRP para atualizar a pesquisa.' }),
+    // Validade da pesquisa de mercado
+    item('SAD-20', SAD, 'Painel de Preços: os preços com homologação perto de 1 ano (ou mais) foram avaliados e, se preciso, atualizados por índice, mesmo dentro da validade da pesquisa?', { ajuda: 'IN SEGES/ME nº 65/2021, art. 5º, inciso I.' }),
+    item('SAD-05', SAD, 'Sites especializados e fornecedores: nenhuma cotação terá mais de 6 meses na data prevista do edital e, se a pesquisa foi atualizada, os valores foram revistos no TR?', { ajuda: 'No SRP, aproveitar o prazo da IRP para atualizar a pesquisa.' }),
+    // Serviços com dedicação de mão de obra (N/A quando não houver dedicação de mão de obra)
+    item('SAD-21', SAD, 'Serviço contínuo com valor anual acima de R$ 330.000,00: há manifestação sobre a aplicação do Decreto nº 9.450/2018?', { objeto: 'Serviço', ajuda: 'Serviços com dedicação de mão de obra. Marque N/A se não houver dedicação de mão de obra ou se o valor anual for menor.' }),
+    item('SAD-22', SAD, 'O TR e o ETP informam se foi observado o Manual de procedimentos de segurança do trabalho para empresas contratadas/terceirizadas pela Unilab?', { objeto: 'Serviço', ajuda: 'Serviços com dedicação de mão de obra. Marque N/A se não houver.' }),
+    item('SAD-23', SAD, 'A planilha de custos e formação de preços está clara, confere com o mapa de preços e foi juntada em Excel, com a convenção coletiva usada nos autos?', { objeto: 'Serviço', ajuda: 'Serviços com dedicação de mão de obra. Marque N/A se não houver.' }),
+    // Contratações de TIC
+    item('SAD-24', SAD, 'O TR informa se a licitação será restrita a empresas que cumprem o Processo Produtivo Básico (Lei nº 8.248/1991, art. 3º, § 3º) e se haverá prova de conceito, com critérios objetivos de avaliação?', { categorias: ['TIC'] }),
 
     item('ATA-01', ATA, 'O TR prevê a possibilidade de prorrogação da vigência da ata (1 ano, prorrogável por igual período, desde que o preço continue vantajoso)?', { ajuda: 'Lei nº 14.133/2021, art. 84.', tipos: SO_SRP }),
     item('ATA-02', ATA, 'A renovação dos quantitativos em caso de prorrogação da ata foi analisada no planejamento e, se adotada, está prevista no TR?', { ajuda: 'Ver o PARECER n. 00015/2024/CPLC/SUBCONSU/PGF/AGU e o PARECER n. 00075/2024/DECOR/CGU/AGU (NUP 71000.062490/2024-61, seq. 58 e 61).', tipos: SO_SRP }),
@@ -211,8 +231,9 @@ function modeloDoChecklist(objeto) {
   return '';
 }
 
-/** O item vale para esta lista? ctx: { tipo, objeto, contrato, modelo }. */
+/** O item vale para esta lista? ctx: { tipo, categoria, objeto, contrato, modelo }. */
 function itemAplicavelChecklist(item, ctx) {
+  if (item.categorias.length && item.categorias.indexOf(ctx.categoria) === -1) return false;
   if (item.tipos.length && item.tipos.indexOf(ctx.tipo) === -1) return false;
   if (item.objeto && item.objeto !== ctx.objeto) return false;
   if (item.contrato && item.contrato !== ctx.contrato) return false;
@@ -302,7 +323,7 @@ function comHistoricoChecklist(historico, ctx, papel, acao) {
 
 function contextoDaLista(c, ficha, registro) {
   const objeto = objetoDoChecklist(c.categoria, registro.natureza_tic);
-  return { tipo: registro.tipo, contrato: registro.contrato, objeto: objeto, modelo: modeloDoChecklist(objeto) };
+  return { tipo: registro.tipo, categoria: c.categoria, contrato: registro.contrato, objeto: objeto, modelo: modeloDoChecklist(objeto) };
 }
 
 /** O que falta para concluir ('' = nada). */
