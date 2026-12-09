@@ -9,7 +9,7 @@ import {
 } from '../../dominio/checklist';
 import { filtroInicial, passaNoFiltro } from '../../dominio/acompanhamento';
 import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contratacoes';
-import { demandasDoAno, type Demanda } from '../../dominio/fichas';
+import { type Demanda, demandasDaTela } from '../../dominio/fichas';
 import { ETAPAS } from '../../dominio/linha';
 import type { Checklist, LinhaProducao, RespostaChecklist } from '../../dominio/tipos';
 import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
@@ -84,6 +84,7 @@ function ListaChecklist({ aoAbrir }: { aoAbrir: (id: string) => void }) {
   const contratacoes = useEntidade('contratacoes');
   const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
+  const viradas = useEntidade('viradas');
   const linhas = useEntidade('linhas');
   const checklists = useEntidade('checklists');
   const dapc = useEntidade('dapc');
@@ -99,8 +100,8 @@ function ListaChecklist({ aoAbrir }: { aoAbrir: (id: string) => void }) {
   const sinteseDe = useMemo(() => new Map(dapc.map((d) => [d.id, d.sintese])), [dapc]);
   // As demandas em andamento (Status 1 a 3) e qualquer uma que já tenha lista
   const daTela = useMemo(
-    () => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano).filter((d) => (numeroStatus(d) >= 1 && numeroStatus(d) <= 3) || porId.has(d.contratacao.id))),
-    [contratacoes, fichas, ano, porId],
+    () => (ano === null ? [] : demandasDaTela(contratacoes, fichas, viradas, ano).filter((d) => (numeroStatus(d) >= 1 && numeroStatus(d) <= 3) || porId.has(d.contratacao.id))),
+    [contratacoes, fichas, viradas, ano, porId],
   );
   const titulares = [...new Set(daTela.map((d) => d.ficha.integrante_titular).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const filtro = escolhido ?? filtroInicial(daTela, nome);

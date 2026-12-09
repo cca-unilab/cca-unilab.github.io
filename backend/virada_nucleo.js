@@ -155,6 +155,8 @@ function situacaoVirada(dados) {
         destino: nota ? nota.destino : '',
         anotada_por: nota ? nota.usuario : '',
         sugestao: nota ? '' : sugerir(x.contratacao),
+        // 09/12/2026: em fase avançada (Status 2 e 3) a sugestão é terminar com o número do ano (sem novo PGC)
+        sugere_terminar: !nota && [2, 3].indexOf(numeroStatusVirada(x.ficha)) !== -1,
       };
     });
   const faltam = pendentes.filter(function (p) { return !p.decisao; }).length;
@@ -174,7 +176,8 @@ function problemaDeQuemVira(ctx) {
 }
 
 /**
- * Anotar { contratacao, decisao: 'levar' | 'nao_continuar' | '', destino }. decisao '' = desfazer a anotação.
+ * Anotar { contratacao, decisao: 'levar' | 'terminar' | 'nao_continuar' | '', destino }. decisao '' = desfazer a anotação.
+ * 'terminar' (09/12/2026): a demanda termina com o número do ano dela (não recebe PGC novo) e continua ativa, sem cópia.
  * Devolve { ok, registro } (o registro de "viradas" a gravar) ou { ok: false, erro }.
  */
 function anotarVirada(dados, ctx, req) {
@@ -187,7 +190,7 @@ function anotarVirada(dados, ctx, req) {
   if (!x) return { ok: false, erro: 'Demanda não encontrada no PCA ' + origem + '.' };
   if (!precisaDecisao(x.ficha)) return { ok: false, erro: 'A demanda ' + x.contratacao.pgc + ' está concluída, cancelada ou já encerrada.' };
   const decisao = String(req.decisao || '');
-  if (['levar', 'nao_continuar', ''].indexOf(decisao) === -1) return { ok: false, erro: 'Decisão inválida.' };
+  if (['levar', 'terminar', 'nao_continuar', ''].indexOf(decisao) === -1) return { ok: false, erro: 'Decisão inválida.' };
   let destino = '';
   if (decisao === 'levar') {
     destino = String(req.destino || '');
@@ -357,7 +360,7 @@ function planoDaVirada(dados, ctx, simulacao) {
   const g = {};
   const add = function (e, r) { (g[e] = g[e] || []).push(r); };
   const chegando = [];
-  const resumo = { ano: s.ano, destino: s.destino, levadas: [], nao_continuadas: [], sem_decisao: [], registros: 0 };
+  const resumo = { ano: s.ano, destino: s.destino, levadas: [], terminam: [], nao_continuadas: [], sem_decisao: [], registros: 0 };
 
   for (let i = 0; i < s.pendentes.length; i++) {
     const p = s.pendentes[i];
@@ -366,6 +369,12 @@ function planoDaVirada(dados, ctx, simulacao) {
     const antiga = fichas[p.contratacao] || fichaEmBrancoVirada(p.contratacao, s.ano);
     if (!nota) {
       resumo.sem_decisao.push(c.pgc);
+      continue;
+    }
+    // Termina com o número do ano dela: nada muda na demanda (segue ativa e aparece também nas telas do ano novo)
+    if (nota.decisao === 'terminar') {
+      resumo.terminam.push(c.pgc);
+      add('viradas', copiaVirada(nota, { feita_em: ctx.agora, atualizado_em: ctx.agora }));
       continue;
     }
     if (nota.decisao === 'levar') {
@@ -394,7 +403,7 @@ function planoDaVirada(dados, ctx, simulacao) {
 
   add('viradas', {
     id: 'ano|' + s.destino, tipo: 'ano', ano: s.destino, destino: '', decisao: '', usuario: ctx.usuario, feita_em: ctx.agora,
-    detalhe: resumo.levadas.length + ' levada(s), ' + resumo.nao_continuadas.length + ' não continuada(s)', criado_em: ctx.agora, atualizado_em: ctx.agora,
+    detalhe: resumo.levadas.length + ' levada(s), ' + resumo.terminam.length + ' terminam no ano de origem, ' + resumo.nao_continuadas.length + ' não continuada(s)', criado_em: ctx.agora, atualizado_em: ctx.agora,
   });
   Object.keys(g).forEach(function (e) { resumo.registros += g[e].length; });
   return { ok: true, gravar: g, resumo: resumo };

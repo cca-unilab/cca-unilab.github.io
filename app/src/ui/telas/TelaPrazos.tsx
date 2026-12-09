@@ -1,7 +1,7 @@
 // Tela Prazos (ESPECIFICACAO.md, seção 5.5): prazos da Portaria 811 em aberto, pela situação. Tocar abre o painel.
 import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, dataBR, normalizar } from '../../dominio/contratacoes';
-import { demandasDoAno, type Demanda } from '../../dominio/fichas';
+import { type Demanda, demandasDaTela } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
 import { acimaDoLimite, ATOS, datasDaLista, definicao, descreverSituacao, LIMITE_PROCESSOS, montarListaPrazos, rotuloPrazo, type LinhaPrazo, type SituacaoPrazo } from '../../dominio/prazos';
 import { useAgora, useAnoEmUso, useEntidade } from '../../dados/ganchos';
@@ -32,6 +32,7 @@ export function TelaPrazos() {
   const contratacoes = useEntidade('contratacoes');
   const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
+  const viradas = useEntidade('viradas');
   const prazos = useEntidade('prazos');
   const acoes = useEntidade('prazos_acoes');
   const feriados = useEntidade('feriados');
@@ -44,7 +45,7 @@ export function TelaPrazos() {
 
   const anos = anosDisponiveis(contratacoes);
   const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
-  const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
+  const demandas = useMemo(() => (ano === null ? [] : demandasDaTela(contratacoes, fichas, viradas, ano)), [contratacoes, fichas, viradas, ano]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
   const secoes = useMemo(() => montarListaPrazos(demandas, prazos, hoje, lista), [demandas, prazos, hoje, lista]);
   const acima = useMemo(() => acimaDoLimite(contratacoes, fichas), [contratacoes, fichas]);

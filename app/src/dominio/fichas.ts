@@ -1,6 +1,6 @@
 // Regras da tela da Coordenação (ESPECIFICACAO.md, seção 5B): prioridade, ordem de processamento e seções.
 // Funções puras, com testes (fichas.test.ts).
-import type { Contratacao, Ficha, Prioridade } from './tipos';
+import type { Contratacao, Ficha, Prioridade, Virada } from './tipos';
 import { numeroPgc } from './contratacoes';
 
 export const PRIORIDADES: { valor: Exclude<Prioridade, 0>; rotulo: string }[] = [
@@ -79,6 +79,25 @@ export function demandasDoAno(contratacoes: Contratacao[], fichas: Ficha[], ano:
     .filter((c) => c.ano === ano)
     .map((c) => ({ contratacao: c, ficha: porId.get(c.id) ?? fichaPadrao(c) }))
     .filter((d) => d.contratacao.situacao_pncp === 'no_plano' || d.ficha.prioridade > 0);
+}
+
+/**
+ * Virada do ano (09/12/2026): demandas de anos anteriores marcadas "Termina em AAAA" na virada, ainda em andamento
+ * (Status 0, 1, 2, 3 ou 5). Aparecem também nas telas dos anos seguintes até serem concluídas ou canceladas; depois, só no ano delas.
+ */
+export function demandasQueTerminamNoAnoDeOrigem(contratacoes: Contratacao[], fichas: Ficha[], viradas: Virada[], ano: number): Demanda[] {
+  const ids = new Set(viradas.filter((v) => v.tipo === 'demanda' && v.decisao === 'terminar' && v.feita_em && v.ano < ano).map((v) => v.id));
+  if (!ids.size) return [];
+  const porId = new Map(fichas.map((f) => [f.id, f]));
+  return contratacoes
+    .filter((c) => ids.has(c.id))
+    .map((c) => ({ contratacao: c, ficha: porId.get(c.id) ?? fichaPadrao(c) }))
+    .filter((d) => [0, 1, 2, 3, 5].includes(numeroStatus(d.ficha.status)));
+}
+
+/** O que as telas do ano mostram: as demandas do ano e as de anos anteriores que terminam com o número antigo. */
+export function demandasDaTela(contratacoes: Contratacao[], fichas: Ficha[], viradas: Virada[], ano: number): Demanda[] {
+  return [...demandasDoAno(contratacoes, fichas, ano), ...demandasQueTerminamNoAnoDeOrigem(contratacoes, fichas, viradas, ano)];
 }
 
 /* ---------------- Ordem de processamento: numerada DENTRO DE CADA SEÇÃO (decidido 26/11/2026) ----------------

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { DIAS_PARADA, filtroInicial, montarAcompanhamento, passaNoFiltro, SECOES_ACOMP, ultimaObservacao, type LinhaAcomp, type SecaoAcomp } from '../../dominio/acompanhamento';
 import { anoPadrao, anosDisponiveis, dataBR, normalizar } from '../../dominio/contratacoes';
 import { hojeISO } from '../../dominio/datas';
-import { demandasDoAno } from '../../dominio/fichas';
+import { demandasDaTela } from '../../dominio/fichas';
 import { ETAPAS, prazoMaisUrgente, rotuloAreas } from '../../dominio/linha';
 import { datasDaLista, rotuloPrazo } from '../../dominio/prazos';
 import { useAgora, useAnoEmUso, useEntidade } from '../../dados/ganchos';
@@ -20,6 +20,7 @@ export function TelaAcompanhamento() {
   const contratacoes = useEntidade('contratacoes');
   const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
+  const viradas = useEntidade('viradas');
   const linhas = useEntidade('linhas');
   const historico = useEntidade('linha_historico');
   const dapc = useEntidade('dapc');
@@ -35,7 +36,7 @@ export function TelaAcompanhamento() {
 
   const anos = anosDisponiveis(contratacoes);
   const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
-  const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
+  const demandas = useMemo(() => (ano === null ? [] : demandasDaTela(contratacoes, fichas, viradas, ano)), [contratacoes, fichas, viradas, ano]);
   const secoes = useMemo(() => montarAcompanhamento(demandas, linhas, historico, hoje), [demandas, linhas, historico, hoje]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
   const sinteseDe = useMemo(() => new Map(dapc.map((d) => [d.id, d.sintese])), [dapc]);

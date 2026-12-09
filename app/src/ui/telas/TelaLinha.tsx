@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, dataBR, normalizar } from '../../dominio/contratacoes';
-import { demandasDoAno, type Demanda } from '../../dominio/fichas';
+import { type Demanda, demandasDaTela } from '../../dominio/fichas';
 import { hojeISO } from '../../dominio/datas';
 import { acabouDeChegar, COLUNAS, diasNaEtapa, ETAPAS, montarQuadro, prazoMaisUrgente, rotuloAreas, statusDiverge, type Cartao } from '../../dominio/linha';
 import { datasDaLista, rotuloPrazo } from '../../dominio/prazos';
@@ -30,6 +30,7 @@ export function TelaLinha() {
   const contratacoes = useEntidade('contratacoes');
   const anoUso = useAnoEmUso();
   const fichas = useEntidade('fichas');
+  const viradas = useEntidade('viradas');
   const linhas = useEntidade('linhas');
   const prazos = useEntidade('prazos');
   const feriados = useEntidade('feriados');
@@ -44,7 +45,7 @@ export function TelaLinha() {
 
   const anos = anosDisponiveis(contratacoes);
   const ano = anoEscolhido ?? anoPadrao(contratacoes, anoUso);
-  const demandas = useMemo(() => (ano === null ? [] : demandasDoAno(contratacoes, fichas, ano)), [contratacoes, fichas, ano]);
+  const demandas = useMemo(() => (ano === null ? [] : demandasDaTela(contratacoes, fichas, viradas, ano)), [contratacoes, fichas, viradas, ano]);
   const quadro = useMemo(() => montarQuadro(demandas, linhas), [demandas, linhas]);
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
   // Nome curto que a DAPC dá à demanda (Dados da DAPC): no cartão, no lugar do objeto do PNCP

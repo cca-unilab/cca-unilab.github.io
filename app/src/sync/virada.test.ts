@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { anoEmUso, congelada, rotuloVirada } from '../dominio/virada';
 import { secaoDe } from '../dominio/fichas';
 import { montarQuadro, minhaMesa } from '../dominio/linha';
-import { demandasDoAno } from '../dominio/fichas';
+import { demandasDoAno, demandasDaTela } from '../dominio/fichas';
 import { anoPadrao } from '../dominio/contratacoes';
 import type { Contratacao, Ficha, LinhaProducao, Virada } from '../dominio/tipos';
 
@@ -210,6 +210,33 @@ describe('virada do ano: virar', () => {
     const s = v.situacaoVirada(k.dados);
     expect(s.ano).toBe(2027);
     expect(s.destino_publicado).toBe(false);
+  });
+
+  it('"Termina em 2026": sugerida no Status 2 e 3; não muda a demanda, que aparece também em 2027 até ser concluída', () => {
+    const k = cenario();
+    const f105 = k.dados.fichas.find((x) => x.id === k.c105.id)!;
+    f105.status = '3 - Seleção de fornecedor';
+    const s = v.situacaoVirada(k.dados);
+    expect(s.pendentes.find((p: { contratacao: string }) => p.contratacao === k.c105.id).sugere_terminar).toBe(true);
+    expect(s.pendentes.find((p: { contratacao: string }) => p.contratacao === k.c109.id).sugere_terminar).toBe(false);
+    expect(k.anotar({ contratacao: k.c105.id, decisao: 'terminar' }).ok).toBe(true);
+    k.anotar({ contratacao: k.c106.id, decisao: 'nao_continuar' });
+    k.anotar({ contratacao: k.c109.id, decisao: 'levar', destino: k.c59.id });
+    const plano = v.planoDaVirada(k.dados, k.ctx);
+    expect(plano.ok).toBe(true);
+    expect(plano.resumo.terminam).toEqual(['105/2026']);
+    expect(plano.gravar.fichas.some((f: Ficha) => f.id === k.c105.id)).toBe(false); // a ficha não muda
+    expect(plano.gravar.linhas?.some((l: LinhaProducao) => l.contratacao === k.c105.id) ?? false).toBe(false); // nada é copiado
+    aplicar(k.dados as never, plano.gravar);
+    expect(congelada(k.dados.fichas.find((x) => x.id === k.c105.id)!)).toBe(false);
+    // Aparece nas telas de 2027 (e continua nas de 2026)
+    const ids = (ano: number) => demandasDaTela(k.dados.contratacoes, k.dados.fichas, k.dados.viradas, ano).map((d) => d.contratacao.id);
+    expect(ids(2027)).toContain(k.c105.id);
+    expect(ids(2026)).toContain(k.c105.id);
+    // Concluída: sai de 2027 e fica só em 2026
+    k.dados.fichas.find((x) => x.id === k.c105.id)!.status = '4 - Concluído';
+    expect(ids(2027)).not.toContain(k.c105.id);
+    expect(ids(2026)).toContain(k.c105.id);
   });
 
   it('não deixa virar se um destino ganhou trabalho próprio depois de anotado', () => {

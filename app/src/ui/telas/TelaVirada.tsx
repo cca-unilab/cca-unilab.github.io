@@ -120,7 +120,8 @@ export function TelaVirada() {
               <ol class="passos-virada">
                 <li>
                   <strong>Anote, aos poucos,</strong> o que acontece com cada demanda de {ano} que ainda não terminou: <em>continua</em> numa demanda do PCA {destino} (o trabalho todo vai
-                  junto: etapa, histórico, prazos, equipe, CheckList, DAPC e SEI) ou <em>não continua</em>. Anotar não muda nada nas outras telas.
+                  junto: etapa, histórico, prazos, equipe, CheckList, DAPC e SEI), <em>termina em {ano}</em> (fase avançada: segue com o número de {ano}, sem PGC novo, e aparece
+                  também nas telas de {destino} até ser concluída) ou <em>não continua</em>. Anotar não muda nada nas outras telas.
                 </li>
                 <li>
                   Com todas anotadas, <strong>Virar para {destino}</strong>: o sistema faz uma cópia de segurança e as telas passam a abrir em {destino}. As demandas de {ano}{' '}
@@ -174,13 +175,20 @@ export function TelaVirada() {
                         destinos={destinos}
                         porId={porId}
                         coord={coord}
+                        ano={ano}
                         ocupado={ocupado}
                         aoAbrir={() => abrirPainel({ tipo: 'demanda', id: c.id })}
                         aoAnotar={(decisao, para) =>
                           fazer(
                             c.id,
                             () => anotarVirada(c.id, decisao, para),
-                            decisao === 'levar' ? `${c.pgc} continua em ${pgcDoCodigo(para)}` : decisao ? `${c.pgc}: não continua` : `${c.pgc}: anotação desfeita`,
+                            decisao === 'levar'
+                              ? `${c.pgc} continua em ${pgcDoCodigo(para)}`
+                              : decisao === 'terminar'
+                                ? `${c.pgc}: termina em ${ano}`
+                                : decisao
+                                  ? `${c.pgc}: não continua`
+                                  : `${c.pgc}: anotação desfeita`,
                           )
                         }
                       />
@@ -208,12 +216,13 @@ interface PropsLinha {
   destinos: Contratacao[];
   porId: Map<string, Contratacao>;
   coord: boolean;
+  ano: number;
   ocupado: string;
   aoAbrir: () => void;
   aoAnotar: (decisao: PendenteVirada['decisao'], destino: string) => void;
 }
 
-function LinhaVirada({ p, c, status, etapa, destinos, porId, coord, ocupado, aoAbrir, aoAnotar }: PropsLinha) {
+function LinhaVirada({ p, c, status, etapa, destinos, porId, coord, ano, ocupado, aoAbrir, aoAnotar }: PropsLinha) {
   const [escolha, setEscolha] = useState('');
   const sugerida = p.sugestao ? porId.get(p.sugestao) : undefined;
   const destino = p.destino ? porId.get(p.destino) : undefined;
@@ -237,6 +246,12 @@ function LinhaVirada({ p, c, status, etapa, destinos, porId, coord, ocupado, aoA
             {destino && <small>{curto(destino.objeto)}</small>}
           </p>
         )}
+        {p.decisao === 'terminar' && (
+          <p class="decisao-virada levar">
+            Termina em <strong>{ano}</strong>
+            <small>Sem PGC novo; aparece também nas telas do ano seguinte até ser concluída</small>
+          </p>
+        )}
         {p.decisao === 'nao_continuar' && <p class="decisao-virada nao">Não continua</p>}
         {p.decisao && (
           <small class="dica">
@@ -253,6 +268,11 @@ function LinhaVirada({ p, c, status, etapa, destinos, porId, coord, ocupado, aoA
         )}
         {!p.decisao && coord && (
           <>
+            {p.sugere_terminar && !sugerida && (
+              <button class="botao primario" disabled={!!ocupado} onClick={() => aoAnotar('terminar', '')} title="Fase avançada: segue com o número atual">
+                {esta ? 'Anotando…' : `Termina em ${ano} (sugerida)`}
+              </button>
+            )}
             {sugerida && (
               <button class="botao primario" disabled={!!ocupado} onClick={() => aoAnotar('levar', sugerida.id)} title={sugerida.objeto}>
                 {esta ? 'Anotando…' : `Continua em ${sugerida.pgc} (sugerida)`}
@@ -271,6 +291,11 @@ function LinhaVirada({ p, c, status, etapa, destinos, porId, coord, ocupado, aoA
                 Anotar
               </button>
             </div>
+            {(!p.sugere_terminar || sugerida) && (
+              <button class="botao" disabled={!!ocupado} onClick={() => aoAnotar('terminar', '')}>
+                Termina em {ano}
+              </button>
+            )}
             <button class="botao" disabled={!!ocupado} onClick={() => aoAnotar('nao_continuar', '')}>
               Não continua
             </button>
@@ -365,6 +390,11 @@ function ResumoDaVirada({ resumo, simulacao = false }: { resumo: ResumoVirada; s
             </li>
           ))}
         </ul>
+      )}
+      {!!resumo.terminam?.length && (
+        <p class="dica">
+          Terminam em {resumo.ano} (seguem ativas, sem PGC novo): {resumo.terminam.join(', ')}
+        </p>
       )}
       {resumo.nao_continuadas.length > 0 && <p class="dica">Não continuadas: {resumo.nao_continuadas.join(', ')}</p>}
       {!!resumo.sem_decisao?.length && (

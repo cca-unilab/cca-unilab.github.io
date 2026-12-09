@@ -55,7 +55,7 @@ function atenderVirada(planilha, ctx, u, req) {
     });
     SpreadsheetApp.flush();
     auditar(ctx, u.login, 'virada_do_ano', String(plano.resumo.destino),
-      plano.resumo.levadas.length + ' levadas, ' + plano.resumo.nao_continuadas.length + ' não continuadas; cópia "' + nome + '"');
+      plano.resumo.levadas.length + ' levadas, ' + plano.resumo.terminam.length + ' terminam no ano de origem, ' + plano.resumo.nao_continuadas.length + ' não continuadas; cópia "' + nome + '"');
     return { ok: true, resumo: plano.resumo, copia: nome };
   }
   return { ok: false, erro: 'Operação desconhecida.' };

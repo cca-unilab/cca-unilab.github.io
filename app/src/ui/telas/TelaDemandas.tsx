@@ -2,7 +2,7 @@
 // Na linha mudam direto a prioridade e a ordem; o resto, no painel lateral.
 import { useMemo, useState } from 'preact/hooks';
 import { anoPadrao, anosDisponiveis, normalizar } from '../../dominio/contratacoes';
-import { classificar, demandasDoAno, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, secaoDe, separarEmSecoes, type Demanda, type Secao } from '../../dominio/fichas';
+import { classificar, demandasDoAno, demandasQueTerminamNoAnoDeOrigem, moverPara, PRIORIDADES, rotuloPrioridade, SECOES, secaoDe, separarEmSecoes, type Demanda, type Secao } from '../../dominio/fichas';
 import type { Prioridade } from '../../dominio/tipos';
 import { congelada, rotuloVirada } from '../../dominio/virada';
 import { useAnoEmUso, useEntidade } from '../../dados/ganchos';
@@ -33,12 +33,17 @@ export function TelaDemandas() {
   const integrantes = [...new Set(demandas.flatMap((d) => [d.ficha.integrante_titular, d.ficha.integrante_suplente]).filter(Boolean))].sort();
 
   const termo = normalizar(busca);
-  const visiveis = demandas.filter((d) => {
+  // Virada do ano (09/12/2026): as de anos anteriores que terminam com o número antigo, numa seção própria (sem ordem)
+  const anteriores = useMemo(() => (ano === null ? [] : demandasQueTerminamNoAnoDeOrigem(contratacoes, fichas, viradas, ano)), [contratacoes, fichas, viradas, ano]);
+  const filtrar = (d: Demanda) => {
     if (integrante && d.ficha.integrante_titular !== integrante && d.ficha.integrante_suplente !== integrante) return false;
     if (!termo) return true;
     const c = d.contratacao;
     return normalizar([c.pgc, c.id, c.objeto, d.ficha.ud, d.ficha.processo_contratacao, d.ficha.processo_origem].join(' ')).includes(termo);
-  });
+  };
+  const visiveis = demandas.filter(filtrar);
+  const anterioresVisiveis = anteriores.filter(filtrar);
+  const [anterioresAbertas, setAnterioresAbertas] = useState(true);
   const secoes = separarEmSecoes(visiveis);
 
   async function aoClassificar(d: Demanda, p: Prioridade) {
@@ -129,6 +134,30 @@ export function TelaDemandas() {
                 <span class="modalidade">Modalidade</span>
                 <span class="integrantes">Titular / suplente</span>
               </div>
+              {anterioresVisiveis.length > 0 && (
+                <section class="secao-demandas s-em_andamento" data-aberta={anterioresAbertas}>
+                  <button class="secao-topo" aria-expanded={anterioresAbertas} onClick={() => setAnterioresAbertas(!anterioresAbertas)}>
+                    <span class="seta" aria-hidden="true">
+                      {anterioresAbertas ? '▾' : '▸'}
+                    </span>
+                    Do PCA anterior · terminam com o número antigo
+                    <span class="contagem">{anterioresVisiveis.length}</span>
+                  </button>
+                  {anterioresAbertas &&
+                    anterioresVisiveis.map((d) => (
+                      <LinhaDemanda
+                        key={d.ficha.id}
+                        d={d}
+                        atual={painel?.id === d.ficha.id}
+                        aoAbrir={() => abrirPainel({ tipo: 'demanda', id: d.ficha.id })}
+                        aoClassificar={() => undefined}
+                        aoMudarOrdem={() => undefined}
+                        editavel={false}
+                        virada=""
+                      />
+                    ))}
+                </section>
+              )}
               {SECOES.map((s) => {
                 const lista = secoes[s.id];
                 // As da virada do ano só aparecem depois dela

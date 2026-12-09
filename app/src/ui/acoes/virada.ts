@@ -5,9 +5,11 @@ import { pedirAoServidor } from './servidor';
 
 export interface PendenteVirada {
   contratacao: string;
-  decisao: '' | 'levar' | 'nao_continuar';
+  decisao: '' | 'levar' | 'terminar' | 'nao_continuar';
   destino: string;
   anotada_por: string;
+  /** Em fase avançada (Status 2 e 3): a sugestão é terminar com o número do ano (sem PGC novo). */
+  sugere_terminar?: boolean;
   /** Código sugerido (o PCA antigo já ligou as duas, ou o mesmo processo do SEI); '' = nenhuma. */
   sugestao: string;
 }
@@ -26,6 +28,8 @@ export interface ResumoVirada {
   ano: number;
   destino: number;
   levadas: { de: string; para: string; etapa: boolean }[];
+  /** Terminam com o número do ano de origem (seguem ativas). */
+  terminam?: string[];
   nao_continuadas: string[];
   /** Só na simulação: as que ainda não têm decisão (ficam de fora). */
   sem_decisao?: string[];

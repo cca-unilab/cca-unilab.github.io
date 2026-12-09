@@ -364,7 +364,8 @@ export interface Virada extends Registro {
   ano: number;
   /** Código da demanda do ano seguinte que continua esta ('' em "não continuar"). */
   destino: string;
-  decisao: '' | 'levar' | 'nao_continuar';
+  /** terminar (09/12/2026) = termina com o número do ano dela, sem PGC novo; segue ativa. */
+  decisao: '' | 'levar' | 'terminar' | 'nao_continuar';
   usuario: string;
   /** Quando a virada foi feita ('' = só anotada). */
   feita_em: string;
