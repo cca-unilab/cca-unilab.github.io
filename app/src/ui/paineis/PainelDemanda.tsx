@@ -10,6 +10,7 @@ import { salvarFichas } from '../acoes/fichas';
 import { PainelContratacao } from './PainelContratacao';
 import { BlocoSei } from './BlocoSei';
 import { BlocoEquipe } from './BlocoEquipe';
+import { BlocoPartes } from './BlocoPartes';
 import { editaTudo, podeEditar } from '../../dominio/acesso';
 import { useUsuario } from '../sessao';
 import { congelada, rotuloVirada } from '../../dominio/virada';
@@ -275,6 +276,7 @@ export function PainelDemanda({ id }: { id: string }) {
       </form>
       <BlocoSei id={id} ano={contratacao.ano} />
       <BlocoEquipe id={id} ficha={original!} />
+      <BlocoPartes c={contratacao} coord={coord} />
       <div class="separador-painel">
         <h3>Dados do PNCP (somente leitura)</h3>
       </div>

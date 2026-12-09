@@ -223,6 +223,8 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'backups') return atenderBackups(planilha, ctx, u, req);
   // CCA · Coordenação → Virada do ano (virada.js): situação, anotar, simular e virar
   if (req.acao === 'virada') return atenderVirada(planilha, ctx, u, req);
+  // Várias demandas no mesmo PGC (partes.js): dividir uma demanda e alterar uma parte (só a Coordenação)
+  if (req.acao === 'partes') return atenderPartes(planilha, ctx, u, req);
 
   const gravados = [];
   const tabelas = tabelasDaPlanilha(planilha, gravados);

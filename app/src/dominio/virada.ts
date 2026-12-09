@@ -18,8 +18,9 @@ export function anoEmUso(viradas: Virada[]): number {
 
 /** "158565-57/2027" → "57/2027". */
 export function pgcDoCodigo(codigo: string): string {
-  const i = codigo.indexOf('-');
-  return i === -1 ? codigo : codigo.slice(i + 1);
+  const semParte = codigo.split('~')[0]; // parte (várias demandas no mesmo PGC): "158565-52/2026~2" → 52/2026
+  const i = semParte.indexOf('-');
+  return i === -1 ? semParte : semParte.slice(i + 1);
 }
 
 /** A anotação feita (ou aplicada) para uma demanda; undefined = nenhuma. */

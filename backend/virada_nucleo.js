@@ -37,7 +37,7 @@ function anoEmUsoVirada(viradas) {
 
 /** "158565-57/2027" → "57/2027" (o PGC; só para os textos). */
 function pgcDoCodigo(codigo) {
-  const s = String(codigo || '');
+  const s = String(codigo || '').split('~')[0]; // parte (várias demandas no mesmo PGC): "158565-52/2026~2" → 52/2026
   const i = s.indexOf('-');
   return i === -1 ? s : s.slice(i + 1);
 }

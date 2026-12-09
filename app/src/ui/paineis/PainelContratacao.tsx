@@ -23,7 +23,7 @@ export function PainelContratacao({ id }: { id: string }) {
         {c.situacao_pncp === 'retirada' && <p class="alerta">Esta contratação foi retirada do plano no PNCP.</p>}
         <dl class="dados">
           <dt>Código no PNCP</dt>
-          <dd>{c.id}</dd>
+          <dd>{c.parte_de ? `${c.parte_de} (esta é mais uma demanda dentro dela: não aparece à parte no PNCP)` : c.id}</dd>
           <dt>Categoria</dt>
           <dd>{c.categoria || '—'}</dd>
           <dt>Valor estimado</dt>

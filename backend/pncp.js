@@ -190,7 +190,10 @@ function gravarOpcoesSeMudaram(planilha, opcoes, agora) {
 /** Todos os registros de uma entidade (lidos da aba). */
 /** Aba da entidade; se ainda não existir (entidade nova), é criada. */
 function abaDaEntidade(planilha, entidade) {
-  return planilha.getSheetByName(ESQUEMA[entidade].aba) || prepararAba(planilha, ESQUEMA[entidade].aba, cabecalho(entidade));
+  const aba = planilha.getSheetByName(ESQUEMA[entidade].aba);
+  if (!aba) return prepararAba(planilha, ESQUEMA[entidade].aba, cabecalho(entidade));
+  migrarColunasNovas(aba, cabecalho(entidade)); // campo novo no ESQUEMA (ex.: parte_de, 09/12/2026): nada fica desalinhado
+  return aba;
 }
 
 function lerRegistros(planilha, entidade) {

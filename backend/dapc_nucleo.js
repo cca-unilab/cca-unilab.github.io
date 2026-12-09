@@ -43,17 +43,22 @@ function objetosDaAba(aba) {
  */
 function importarDapc(abas, atuais, ctx, regras) {
   const pgcDoId = {};
-  const sintesePorPgc = {};
+  const sintesePorId = {};
   ['Acompanhamento_PCA', 'Concluido_cancelado'].forEach(function (nome) {
     objetosDaAba(abas[nome]).forEach(function (o) {
       if (!o.ID || !o.PGC) return;
       pgcDoId[o.ID] = o.PGC;
-      if (o['Síntese do Objeto'] && !sintesePorPgc[o.PGC]) sintesePorPgc[o.PGC] = o['Síntese do Objeto'];
+      if (o['Síntese do Objeto'] && !sintesePorId[o.ID]) sintesePorId[o.ID] = o['Síntese do Objeto'];
     });
   });
+  // Pela ID da linha do PCA (várias demandas no mesmo PGC: cada parte tem a sua); sem ela, a original do PGC
   const contratacaoDoPgc = {};
-  atuais.contratacoes.forEach(function (c) { contratacaoDoPgc[c.pgc] = c; });
-  const contratacaoDe = function (id) { return contratacaoDoPgc[pgcDoId[id]] || null; };
+  const contratacaoDoPcaId = {};
+  atuais.contratacoes.forEach(function (c) {
+    if (!c.parte_de) contratacaoDoPgc[c.pgc] = c;
+    if (c.pca_id) contratacaoDoPcaId[c.pca_id] = c;
+  });
+  const contratacaoDe = function (id) { return contratacaoDoPcaId[id] || contratacaoDoPgc[pgcDoId[id]] || null; };
   const vocativo = {};
   objetosDaAba(abas.Integrantes).forEach(function (o) { if (o.SIAPE) vocativo[o.SIAPE] = o.Vocativo; });
   const porId = function (lista) {
@@ -141,11 +146,13 @@ function importarDapc(abas, atuais, ctx, regras) {
     r.observacoes++;
   });
 
-  Object.keys(sintesePorPgc).forEach(function (pgc) {
-    const c = contratacaoDoPgc[pgc];
-    if (!c || (jaDapc[c.id] && jaDapc[c.id].sintese)) return;
+  const comSintese = {};
+  Object.keys(sintesePorId).forEach(function (idPca) {
+    const c = contratacaoDe(idPca);
+    if (!c || comSintese[c.id] || (jaDapc[c.id] && jaDapc[c.id].sintese)) return;
+    comSintese[c.id] = true;
     r.gravar.dapc.push({
-      id: c.id, ano: c.ano, sintese: sintesePorPgc[pgc].slice(0, 120), usuario: ctx.usuario,
+      id: c.id, ano: c.ano, sintese: sintesePorId[idPca].slice(0, 120), usuario: ctx.usuario,
       criado_em: jaDapc[c.id] ? jaDapc[c.id].criado_em : ctx.agora, atualizado_em: ctx.agora,
     });
     r.sinteses++;

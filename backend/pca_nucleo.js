@@ -45,8 +45,9 @@ function compararComPca(pca, atuais, ctx, regras) {
   const mantidos = {};
   atuais.pca_mantidos.forEach(function (m) { mantidos[m.id] = m.valor_pca; });
   const r = { fichas: [], campos: 0, diferencas: [] };
+  const doPca = typeof linhaDoPca === 'function' ? linhaDoPca : require('./partes_nucleo.js').linhaDoPca;
   atuais.contratacoes.forEach(function (c) {
-    const p = pca[c.pgc];
+    const p = doPca(pca, c); // a linha do PCA pela ID (cada demanda do mesmo PGC tem a sua) ou, sem ID, a 1ª do PGC
     if (!p) return;
     // Encerrada na virada do ano (7 ou 8): só consulta
     if (fichas[c.id] && /^[78]/.test(String(fichas[c.id].status))) return;

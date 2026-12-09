@@ -48,6 +48,11 @@ export interface Contratacao extends Registro {
   pca_processo: string;
   pca_modalidade: string;
   pca_id: string;
+  /**
+   * Várias demandas no mesmo PGC (09/12/2026; backend/partes_nucleo.js): código da original ("158565-52/2026"); vazio = veio
+   * do PNCP. A parte tem código "158565-52/2026~2", o mesmo PGC, objeto, categoria e valor próprios (o valor sai da original).
+   */
+  parte_de?: string;
 }
 
 export interface ItemPncp extends Registro {

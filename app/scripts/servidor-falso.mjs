@@ -19,6 +19,7 @@ const conexoes = require('../../backend/conexoes_nucleo.js');
 const agenda = require('../../backend/agenda_nucleo.js');
 const backup = require('../../backend/backup_nucleo.js');
 const virada = require('../../backend/virada_nucleo.js');
+const partes = require('../../backend/partes_nucleo.js');
 const relatoriosDapc = require('../../backend/relatorios_dapc_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = Number(process.argv[2]) || 8787;
@@ -363,6 +364,15 @@ function atender(req) {
       },
       req,
     );
+  }
+  if (req.acao === 'partes') {
+    const c = { coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora };
+    const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
+    const lista = b.listar('contratacoes');
+    const r = req.op === 'dividir' ? partes.dividirDemanda(lista, c, req) : req.op === 'editar' ? partes.editarParte(lista, c, req) : { ok: false, erro: 'Operação desconhecida.' };
+    if (!r.ok) return r;
+    r.gravar.forEach((x) => b.gravar('contratacoes', x));
+    return { ok: true, alterados: { contratacoes: b.listar('contratacoes').filter((x) => r.gravar.some((g) => g.id === x.id)) }, id: r.gravar[0].id };
   }
   if (req.acao === 'virada') {
     const c = { coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() };

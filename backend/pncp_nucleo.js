@@ -73,7 +73,8 @@ function agruparItensPncp(itensCrus, uasg) {
 
 /**
  * Abas do PCA atual ([{ cabecalho: [...], linhas: [[...]] }]) → mapa PGC → dados da CCA.
- * Colunas localizadas pelo NOME (regra do sistema atual). A primeira ocorrência do PGC vale.
+ * Colunas localizadas pelo NOME (regra do sistema atual). A primeira ocorrência do PGC vale para o PGC; cada linha fica também
+ * pela ID dela ('id:<ID>') e na lista do PGC ('linhas:<PGC>'), para as várias demandas no mesmo PGC (partes_nucleo.js).
  */
 function indexarPca(abas) {
   const mapa = {};
@@ -86,20 +87,36 @@ function indexarPca(abas) {
       const i = col(nome);
       return i === -1 ? '' : String(linha[i] === null || linha[i] === undefined ? '' : linha[i]).trim();
     };
+    const indexar = typeof indexarLinhaPca === 'function' ? indexarLinhaPca : require('./partes_nucleo.js').indexarLinhaPca;
     (aba.linhas || []).forEach(function (linha) {
       const pgc = String(linha[iPgc] || '').trim();
-      if (!pgc || mapa[pgc]) return;
-      mapa[pgc] = {
+      if (!pgc) return;
+      const id = pegar(linha, 'ID');
+      if (mapa['id:' + id]) return;
+      indexar(mapa, pgc, id, {
         pca_status: pegar(linha, 'Status'),
         pca_ud: pegar(linha, 'UD Centralizadora'),
         pca_integrante: pegar(linha, 'Integrante administrativo do planejamento'),
         pca_processo: pegar(linha, 'Processo de Contratação'),
         pca_modalidade: pegar(linha, 'Modalidade'),
-        pca_id: pegar(linha, 'ID'),
-      };
+        pca_id: id,
+        // Para criar a parte (várias demandas no mesmo PGC)
+        objeto: pegar(linha, 'Objeto'),
+        categoria: pegar(linha, 'Categoria'),
+        valor_estimado: valorDoPca(pegar(linha, 'Valor estimado')),
+      });
     });
   });
   return mapa;
+}
+
+/** "5.443.906,69" → 5443906.69 (0 se vazio). */
+function valorDoPca(texto) {
+  let t = String(texto || '').replace(/[R$\s]/g, '');
+  if (!t) return 0;
+  if (t.indexOf(',') !== -1) t = t.replace(/\./g, '').replace(',', '.');
+  const n = Number(t);
+  return isNaN(n) ? 0 : Math.round(n * 100) / 100;
 }
 
 const CAMPOS_PCA = ['pca_status', 'pca_ud', 'pca_integrante', 'pca_processo', 'pca_modalidade', 'pca_id'];
@@ -141,12 +158,16 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   // ---- Contratações ----
   const porId = {};
   (atual.contratacoes || []).forEach(function (c) { porId[c.id] = c; });
+  const partesNucleo = typeof partesDoPca === 'function' ? { partesDoPca: partesDoPca, somaDasPartes: somaDasPartes, linhaDoPca: linhaDoPca } : require('./partes_nucleo.js');
+  // Várias demandas no mesmo PGC: o valor das partes sai do valor do PNCP da original
+  const partes = partesNucleo.somaDasPartes(atual.contratacoes);
   const saidaContratacoes = [];
   const vistos = {};
 
   Object.keys(novo.contratacoes || {}).forEach(function (codigo) {
     vistos[codigo] = true;
-    const n = novo.contratacoes[codigo];
+    const n = JSON.parse(JSON.stringify(novo.contratacoes[codigo]));
+    if (partes[codigo]) n.valor_estimado = Math.round((Number(n.valor_estimado || 0) - partes[codigo]) * 100) / 100;
     const antigo = porId[codigo];
     let reg;
     if (!antigo) {
@@ -176,9 +197,19 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   });
 
   // Retiradas: estavam no plano de um ano consultado e não vieram mais
+  const situacaoDe = {};
+  saidaContratacoes.forEach(function (r) { situacaoDe[r.id] = r.situacao_pncp; });
   (atual.contratacoes || []).forEach(function (c) {
     if (vistos[c.id]) return;
     const reg = JSON.parse(JSON.stringify(c));
+    // Parte (não vem do PNCP): segue a situação da original
+    if (c.parte_de) {
+      const s = situacaoDe[c.parte_de] || c.situacao_pncp;
+      reg._mudou = s !== c.situacao_pncp;
+      reg.situacao_pncp = s;
+      saidaContratacoes.push(reg);
+      return;
+    }
     if (anos[Number(c.ano)] && c.situacao_pncp !== 'retirada') {
       reg.situacao_pncp = 'retirada';
       reg._mudou = true;
@@ -193,7 +224,7 @@ function mesclarPncp(atual, novo, agora, gerarId) {
   // Ponte com o PCA atual (vale para todas as contratações, de qualquer ano)
   if (novo.pca) {
     saidaContratacoes.forEach(function (reg) {
-      const p = novo.pca[reg.pgc] || {};
+      const p = partesNucleo.linhaDoPca(novo.pca, reg) || {};
       CAMPOS_PCA.forEach(function (campo) {
         const valor = p[campo] || '';
         if (texto(reg[campo]) === valor) return;
@@ -204,6 +235,22 @@ function mesclarPncp(atual, novo, agora, gerarId) {
         reg[campo] = valor;
         reg._mudou = true;
       });
+    });
+  }
+
+  // Várias demandas no mesmo PGC: cria as partes que o PCA antigo tem e o sistema ainda não
+  if (novo.pca) {
+    const novas = partesNucleo.partesDoPca(saidaContratacoes, novo.pca, agora);
+    novas.originais.forEach(function (o) {
+      const i = saidaContratacoes.findIndex(function (r) { return r.id === o.id; });
+      o._mudou = true;
+      saidaContratacoes[i] = o;
+    });
+    novas.partes.forEach(function (parte) {
+      parte._mudou = true;
+      saidaContratacoes.push(parte);
+      resumo.novas++;
+      registrar(parte.id, 'nova', '', '', parte.objeto + ' (mais uma demanda na ' + parte.pgc + ', vinda do PCA)');
     });
   }
 

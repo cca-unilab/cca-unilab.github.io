@@ -27,6 +27,8 @@ const ESQUEMA = {
       ['previsao_inicio', 's?'], ['qtd_itens', 'n'], ['situacao_pncp', 's'],
       ['pca_status', 's'], ['pca_ud', 's'], ['pca_integrante', 's'], ['pca_processo', 's'], ['pca_modalidade', 's'], ['pca_id', 's'],
       ['criado_em', 's'], ['atualizado_em', 's'],
+      // 09/12/2026: várias demandas no mesmo PGC (partes_nucleo.js) — código da original; '' = veio do PNCP
+      ['parte_de', 's'],
     ],
   },
   pncp_itens: {

@@ -32,10 +32,14 @@ function indexarFichasPca(abas) {
       const i = cab.indexOf(nome);
       return i === -1 || linha[i] === null || linha[i] === undefined ? '' : String(linha[i]).trim();
     };
+    const indexar = typeof indexarLinhaPca === 'function' ? indexarLinhaPca : require('./partes_nucleo.js').indexarLinhaPca;
     (aba.linhas || []).forEach(function (linha) {
       const pgc = String(linha[iPgc] || '').trim();
-      if (!pgc || mapa[pgc]) return;
-      mapa[pgc] = {
+      if (!pgc) return;
+      const id = pegar(linha, 'ID');
+      if (mapa['id:' + id]) return;
+      // A 1ª linha vale para o PGC; cada linha fica também pela ID (várias demandas no mesmo PGC, partes_nucleo.js)
+      indexar(mapa, pgc, id, {
         status: pegar(linha, 'Status'),
         modalidade: pegar(linha, 'Modalidade'),
         integrante_titular: pegar(linha, 'Integrante administrativo do planejamento'),
@@ -47,7 +51,7 @@ function indexarFichasPca(abas) {
         valor_homologado: numeroBR(pegar(linha, 'Valor homologado')),
         prioridade: prioridadeDaPortaria811(pegar(linha, 'Portaria 811')),
         gut: numeroBR(pegar(linha, 'GUT (Grau de Prioridade)')),
-      };
+      });
     });
   });
   return mapa;
@@ -84,8 +88,9 @@ function secaoDaFicha(f) {
  * Ordem de processamento numerada DENTRO DE CADA SEÇÃO do ano: prioridade, maior GUT, número.
  */
 function fichasDoPca(contratacoes, mapaPca, agora) {
+  const doPca = typeof linhaDoPca === 'function' ? linhaDoPca : require('./partes_nucleo.js').linhaDoPca;
   const fichas = (contratacoes || []).map(function (c) {
-    const p = mapaPca[c.pgc] || {};
+    const p = doPca(mapaPca, c) || {};
     return {
       id: c.id,
       ano: Number(c.ano),

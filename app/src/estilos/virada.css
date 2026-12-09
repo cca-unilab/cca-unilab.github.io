@@ -42,3 +42,8 @@
 
 /* "Manter ativo em AAAA" (09/12/2026): botão cinza, texto em vinho, sempre à direita */
 .botao.manter-virada { color: var(--primaria); font-weight: 600; }
+
+/* "Demandas deste PGC" no painel da demanda (09/12/2026; BlocoPartes.tsx) */
+.lista-partes { list-style: none; margin: 0.5rem 0; padding: 0; }
+.lista-partes li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--borda, #e5e7eb); }
+.lista-partes .valor-parte { white-space: nowrap; color: var(--texto-suave, #555); }
