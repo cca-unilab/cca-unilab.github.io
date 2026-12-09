@@ -15,7 +15,7 @@ const PROP_GERACAO_DADOS = 'DADOS_GERACAO';
 
 /** Muda a cada restauração; o app compara e baixa tudo de novo quando muda (motor.ts, conferirGeracaoDados). */
 function geracaoDados() {
-  return PropertiesService.getScriptProperties().getProperty(PROP_GERACAO_DADOS) || '1';
+  return propriedade(PROP_GERACAO_DADOS) || '1';
 }
 
 const agoraFormatado = (formato) => Utilities.formatDate(new Date(), Session.getScriptTimeZone(), formato);
@@ -177,8 +177,8 @@ function restaurarCopia(planilha, ctx, u, id) {
     if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, aba.getMaxColumns()).clearContent();
   });
 
-  const props = PropertiesService.getScriptProperties();
-  props.setProperty(PROP_GERACAO_DADOS, String(Number(geracaoDados()) + 1));
+  gravarPropriedade(PROP_GERACAO_DADOS, String(Number(geracaoDados()) + 1));
+  esquecerAbasAlteradas();
   SpreadsheetApp.flush();
   auditar(ctx, u.login, 'backup_restaurado', nomeOrigem, 'estado anterior guardado em "' + salvaguarda + '"');
   return { de: nomeOrigem, salvaguarda: salvaguarda };

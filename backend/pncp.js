@@ -27,7 +27,7 @@ const PROP_GERACAO_PNCP = 'PNCP_GERACAO';
 
 /** Muda a cada "apagar dados importados"; o app compara e limpa a cópia dele quando muda. */
 function geracaoPncp() {
-  return PropertiesService.getScriptProperties().getProperty(PROP_GERACAO_PNCP) || '1';
+  return propriedade(PROP_GERACAO_PNCP) || '1';
 }
 
 /** Apaga SÓ os dados importados do PNCP (as 4 abas do Módulo 1) para recomeçar do zero. */
@@ -38,19 +38,14 @@ function zerarDadosPncp(planilha) {
     const n = aba ? aba.getLastRow() - 1 : 0;
     if (n > 0) aba.getRange(2, 1, n, aba.getLastColumn()).clearContent();
   });
-  PropertiesService.getScriptProperties().setProperty(PROP_GERACAO_PNCP, String(Number(geracaoPncp()) + 1));
+  gravarPropriedade(PROP_GERACAO_PNCP, String(Number(geracaoPncp()) + 1));
+  esquecerAbasAlteradas();
 }
 
-/** Chamado pelo gatilho diário. */
+/** Chamado pelo gatilho diário. A trava é pega só para gravar (sincronizarPncp). */
 function sincronizarPncpAgendado() {
   if (!BUSCA_DIARIA_ATIVA) return;
-  const trava = LockService.getScriptLock();
-  trava.waitLock(60000);
-  try {
-    sincronizarPncp(abrirPlanilha(), 'automática');
-  } finally {
-    trava.releaseLock();
-  }
+  sincronizarPncp(abrirPlanilha(), 'automática');
 }
 
 /** Para testar no editor: executa uma sincronização e mostra o resumo no registro. */
@@ -62,6 +57,8 @@ function testarSincronizacaoPncp() {
 /**
  * Busca o PNCP (ano atual e seguinte) e o PCA atual, compara com a planilha e grava só o que mudou.
  * Devolve { resultado, resumo, detalhes }. Nunca lança erro: falhas viram registro em Sincronizacoes.
+ * 09/12/2026: as consultas (PNCP e planilha do PCA atual) correm SEM a trava; a trava é pega só para comparar e gravar
+ * (comTrava, api.js), com a data da gravação tirada já dentro dela. Quem chama NÃO pode estar segurando a trava.
  */
 function sincronizarPncp(planilha, origem) {
   const inicio = new Date().toISOString();
@@ -69,10 +66,12 @@ function sincronizarPncp(planilha, origem) {
   let resultado = 'ok';
   let resumoTexto = '';
 
+  // 1. Consultas (sem a trava)
+  const anos = [];
+  let agrupado = null;
+  let lido = null;
   try {
-    // 1. PNCP
     const anoAtual = Number(Utilities.formatDate(new Date(), 'America/Fortaleza', 'yyyy'));
-    const anos = [];
     let crus = [];
     [anoAtual, anoAtual + 1].forEach(function (ano) {
       try {
@@ -88,47 +87,52 @@ function sincronizarPncp(planilha, origem) {
       }
     });
     if (!anos.length) throw new Error('Nenhum plano pôde ser lido do PNCP. ' + avisos.join(' | '));
-    const agrupado = agruparItensPncp(crus, UASG);
-
-    // 2. Ponte com o PCA atual (se falhar, segue sem ela)
-    let pca = null;
+    agrupado = agruparItensPncp(crus, UASG);
+    // Ponte com o PCA atual (se falhar, segue sem ela)
     try {
-      const lido = lerPlanilhaPca(new Date().toISOString());
-      pca = lido.ponte;
-      gravarOpcoesSeMudaram(planilha, lido.opcoes, new Date().toISOString());
+      lido = lerPlanilhaPca(new Date().toISOString());
     } catch (e) {
       avisos.push('Planilha do PCA atual não lida: ' + mensagemDe(e));
     }
-
-    // 3. Comparar e gravar
-    const agora = new Date().toISOString();
-    const atual = { contratacoes: lerRegistros(planilha, 'contratacoes'), itens: lerRegistros(planilha, 'pncp_itens') };
-    const cargaInicial = atual.contratacoes.length === 0;
-    const m = mesclarPncp(atual, { anos: anos, contratacoes: agrupado.contratacoes, itens: agrupado.itens, pca: pca }, agora, function () {
-      return Utilities.getUuid();
-    });
-    gravarRegistros(planilha, 'contratacoes', m.contratacoes, agora);
-    gravarRegistros(planilha, 'pncp_itens', m.itens, agora);
-    gravarRegistros(planilha, 'historico', m.historico, agora);
-
-    resumoTexto = descreverResumo(m.resumo, cargaInicial) + ' (anos: ' + anos.join(', ') + ')';
-    if (avisos.length) resultado = 'aviso';
   } catch (e) {
     resultado = 'erro';
     resumoTexto = mensagemDe(e);
   }
+  marcarTempo('consultar_pncp');
 
-  const fim = new Date().toISOString();
-  const registro = {
-    id: Utilities.getUuid(), inicio: inicio, fim: fim, origem: origem, resultado: resultado,
-    resumo: resumoTexto, detalhes: avisos.join(' | '), criado_em: fim, atualizado_em: fim,
-  };
-  try {
-    gravarRegistros(planilha, 'sincronizacoes', [registro], fim);
-  } catch (e) {
-    Logger.log('Não foi possível registrar a sincronização: ' + mensagemDe(e));
-  }
-  return { resultado: resultado, resumo: resumoTexto, detalhes: registro.detalhes };
+  // 2. Comparar e gravar (com a trava; o gatilho das 6h e o botão esperam até 60 s pela vez)
+  return comTrava(function () {
+    if (agrupado) {
+      try {
+        const agora = new Date().toISOString();
+        if (lido) gravarOpcoesSeMudaram(planilha, lido.opcoes, agora);
+        const atual = { contratacoes: lerRegistros(planilha, 'contratacoes'), itens: lerRegistros(planilha, 'pncp_itens') };
+        const cargaInicial = atual.contratacoes.length === 0;
+        const novos = { anos: anos, contratacoes: agrupado.contratacoes, itens: agrupado.itens, pca: lido ? lido.ponte : null };
+        const m = mesclarPncp(atual, novos, agora, function () { return Utilities.getUuid(); });
+        gravarRegistros(planilha, 'contratacoes', m.contratacoes, agora);
+        gravarRegistros(planilha, 'pncp_itens', m.itens, agora);
+        gravarRegistros(planilha, 'historico', m.historico, agora);
+        resumoTexto = descreverResumo(m.resumo, cargaInicial) + ' (anos: ' + anos.join(', ') + ')';
+        if (avisos.length) resultado = 'aviso';
+      } catch (e) {
+        resultado = 'erro';
+        resumoTexto = mensagemDe(e);
+      }
+    }
+
+    const fim = new Date().toISOString();
+    const registro = {
+      id: Utilities.getUuid(), inicio: inicio, fim: fim, origem: origem, resultado: resultado,
+      resumo: resumoTexto, detalhes: avisos.join(' | '), criado_em: fim, atualizado_em: fim,
+    };
+    try {
+      gravarRegistros(planilha, 'sincronizacoes', [registro], fim);
+    } catch (e) {
+      Logger.log('Não foi possível registrar a sincronização: ' + mensagemDe(e));
+    }
+    return { resultado: resultado, resumo: resumoTexto, detalhes: registro.detalhes };
+  }, 60000);
 }
 
 /** Itens crus do plano do ano no PNCP, ou null se o plano do ano ainda não foi publicado. */
@@ -226,6 +230,7 @@ function gravarRegistros(planilha, entidade, registros, agora) {
   const intervalo = aba.getRange(2, 1, linhas.length, colunas);
   intervalo.setNumberFormat('@');
   intervalo.setValues(linhasSeguras(linhas));
+  anotarAbaAlterada(entidade, agora);
 }
 
 /** Cria o gatilho diário (6h) se ainda não existir. Chamado por configurar(). */

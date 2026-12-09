@@ -4,7 +4,7 @@ const PROP_GERACAO_TRABALHO = 'TRABALHO_GERACAO';
 
 /** Muda a cada recomeço; o app compara e limpa a cópia dele quando muda. */
 function geracaoTrabalho() {
-  return PropertiesService.getScriptProperties().getProperty(PROP_GERACAO_TRABALHO) || '1';
+  return propriedade(PROP_GERACAO_TRABALHO) || '1';
 }
 
 /** Apaga os dados de trabalho e refaz as fichas com a cópia do PCA (SOMENTE LEITURA). */
@@ -25,7 +25,8 @@ function recomecarDados(planilha, ctx, u, req) {
     const n = aba ? aba.getLastRow() - 1 : 0;
     if (n > 0) aba.getRange(2, 1, n, aba.getLastColumn()).clearContent();
   });
-  PropertiesService.getScriptProperties().setProperty(PROP_GERACAO_TRABALHO, String(Number(geracaoTrabalho()) + 1));
+  gravarPropriedade(PROP_GERACAO_TRABALHO, String(Number(geracaoTrabalho()) + 1));
+  esquecerAbasAlteradas();
   SpreadsheetApp.flush();
   gravarRegistros(planilha, 'fichas', fichas, ctx.agora);
   return { ok: true, fichas: fichas.length, geracao_trabalho: geracaoTrabalho() };

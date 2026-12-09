@@ -77,11 +77,27 @@ monta HTML a partir de dados no app; CSP intacta; o service worker não guarda r
 | E | Reforços: conferir o link do SEI também ao mostrar (`BlocoSei.tsx`); `followRedirects: false` no SEI; impedir o app dentro de moldura de outro site; tirar `PCA_PLANILHA_ID_PADRAO` (`pncp.js`) do código público (usar só a propriedade do script). | Baixa | — |
 
 **Riscos aceitos novos (07/12/2026):**
-- **SEI lento trava a fila:** "Testar/Conferir no SEI" chama o SEI com a trava geral do servidor; com o SEI lento, cliques repetidos
-  podem deixar o sistema lento para todos por alguns minutos. Aceito pelo usuário por enquanto.
+- ~~**SEI lento trava a fila**~~ — **corrigido em 09/12/2026** (ver "Desempenho do servidor" abaixo): o SEI e o PNCP são
+  consultados sem a trava.
 - **Sessão que vence com alterações não enviadas** (fim do dia ou 2 h sem uso): os dados ficam no aparelho até a mesma pessoa entrar
   de novo (assim nada se perde); se outra pessoa entrar, são apagados antes. Só "Sair" apaga na hora.
 - **SIAPE, e-mail e nome completo** aparecem para quem vê a tela Usuários (Coordenação e substituto), como decidido na F10. CPF e
   aniversário continuam só para o modo administrador/delegado (corrige a frase de 30/11 acima, que dizia que o SIAPE não ia na lista).
 - **Moldura (clickjacking):** o GitHub Pages não permite proibir que outro site mostre o app numa moldura; os navegadores atuais abrem
   a moldura sem a sessão (tela de login), o que limita o risco.
+
+## Desempenho do servidor (09/12/2026)
+
+Mudanças para o servidor responder mais rápido (ESPECIFICACAO.md, seção 2, "Desempenho do servidor"), e o que foi cuidado:
+- **Trava só para gravar** (SEI, PNCP, conexões): a consulta externa corre sem a trava; a gravação pega a trava de novo
+  (`comTrava`, `api.js`), **relê a planilha** e usa a **hora tirada dentro da trava** (assim nenhum aparelho "pula" uma gravação
+  pela ordem do cursor). Permissões e "demanda encerrada" são conferidas antes da consulta e de novo antes de gravar. O link
+  aberto continua sendo **só o gravado na planilha**; se mudou durante a consulta, nada é gravado.
+- **`SpreadsheetApp.flush()` antes de soltar a trava** (antes não havia: uma gravação podia acontecer depois de soltar a trava,
+  e o pedido seguinte leria a versão antiga).
+- **Abas que mudaram** (`ABAS_ALTERADAS`): anotadas só dentro da trava; aba sem anotação é sempre lida. O resultado é o mesmo do
+  filtro por `_recebido_em` de antes (nenhum dado deixa de ir ao aparelho que tem direito a ele; as permissões não mudaram).
+- **Último uso da sessão** gravado a cada 5 min no máximo: a sessão pode terminar **até 5 min antes** das 2 h sem uso, nunca depois.
+- **Novo endereço público `…/exec?tempos=1`** (sem login): mostra só números — por tipo de pedido, quantos, tempo médio e de
+  cada etapa, nas últimas 6 h. Nenhum nome, login ou dado de demanda. Risco baixo (revela só o volume de uso); para tirar, apague
+  o trecho `e.parameter.tempos` do `doGet` (`api.js`) e publique.

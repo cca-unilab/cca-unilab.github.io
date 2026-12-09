@@ -10,44 +10,59 @@ function validarRegistro(entidade, registro) {
   return '';
 }
 
-/** Ação "testar_sei" { id }: abre o link gravado, guarda só data + resultado e devolve o registro atualizado. */
-function testarLinkSei(tabelas, u, id, agora) {
-  return abrirLinkSei(tabelas, u, id, agora).resposta;
+/**
+ * Ações "testar_sei" e "conferir_sei" { id } (09/12/2026: o SEI é consultado SEM a trava do servidor).
+ *  1. sem a trava: lê o link gravado e abre a página do SEI (pode levar vários segundos; ninguém fica na fila);
+ *  2. com a trava (comTrava, api.js): relê a aba, confere que o link é o mesmo e grava só data + resultado do teste;
+ *     no "conferir_sei", também as pistas (aba SEI_Leituras) e a etapa de quem ainda não tem (aplicarLeituraSei, em
+ *     linha_nucleo.js), que nunca muda uma etapa já registrada. Só guarda se a página abriu e o número do processo não
+ *     diverge da ficha. Se alguém trocou o link enquanto o SEI era consultado, nada é gravado (a pessoa tenta de novo).
+ * Devolve o que gravou ("alterados"), como as outras ações.
+ */
+function consultarSeiForaDaTrava(planilha, ctx, u, req) {
+  const id = req.id;
+  const busca = buscarNoSei(tabelasDaPlanilha(planilha), u, id);
+  if (busca.recusa) return busca.recusa;
+  const conferir = req.acao === 'conferir_sei';
+  const lida = conferir && busca.analise.resultado === 'abriu' ? lerDocumentosSei(busca.html) : null;
+  marcarTempo('consultar_sei');
+
+  return comTrava(function () {
+    const c = contextoComHoraNova(ctx);
+    const gravados = [];
+    const tabelas = tabelasDaPlanilha(planilha, gravados);
+    const congelada = problemaCongelada(bancoDeTabelas(tabelas, c.agora), req);
+    if (congelada) return { ok: false, erro: congelada };
+    const teste = gravarTesteSei(tabelas, id, busca, c.agora);
+    const resposta = teste.ok && conferir ? registrarLeituraSei(tabelas, c, u, id, teste.sei, lida) : teste;
+    if (resposta.ok) resposta.alterados = registrosGravados(gravados);
+    return resposta;
+  });
 }
 
-/**
- * Ação "conferir_sei" { id }: abre o link gravado, guarda as pistas (aba SEI_Leituras) e registra a etapa de quem ainda não
- * tem e preenche os itens sem dúvida (aplicarLeituraSei, em linha_nucleo.js). Nunca muda uma etapa já registrada.
- * Só guarda se a página abriu e o número do processo não diverge da ficha.
- */
-function conferirSei(tabelas, ctx, u, id) {
-  const agora = ctx.agora;
-  const aberto = abrirLinkSei(tabelas, u, id, agora);
-  if (!aberto.resposta.ok) return aberto.resposta;
-  const registro = aberto.resposta.sei;
+/** Conferir no SEI, depois do teste gravado: guarda as pistas e registra a etapa (com a trava). */
+function registrarLeituraSei(tabelas, ctx, u, id, registro, lida) {
   if (registro.teste_resultado !== 'abriu') return { ok: false, erro: registro.teste_detalhe || 'O link do SEI não abriu.' };
-  const lida = lerDocumentosSei(aberto.html);
-  if (lida.erro) return { ok: false, erro: lida.erro };
-  const banco = bancoDeTabelas(tabelas, agora);
+  if (!lida || lida.erro) return { ok: false, erro: (lida && lida.erro) || 'Não foi possível ler a página do SEI.' };
+  const banco = bancoDeTabelas(tabelas, ctx.agora);
   const anterior = banco.listar('sei_leituras').filter(function (x) { return x.id === id; })[0];
-  const leitura = leituraSei(registro, lida, u.nome, agora, anterior);
+  const leitura = leituraSei(registro, lida, u.nome, ctx.agora, anterior);
   banco.gravar('sei_leituras', leitura);
   const r = aplicarLeituraSei(contextoLinha(tabelas, ctx, u), id, registro.teste_processo);
   return { ok: true, leitura: leitura, preenchidos: r.preenchidos, registrada: r.registrada };
 }
 
-/** Abre o link GRAVADO e guarda o resultado do teste. Devolve { resposta, html }. */
-function abrirLinkSei(tabelas, u, id, agora) {
-  const recusa = function (r) { return { resposta: r, html: '' }; };
-  if (!camposPermitidos(u, 'sei').length) return recusa(negar());
-  const tabela = tabelas.sei;
-  const linhas = tabela.linhas();
-  let idx = -1;
-  for (let i = 0; i < linhas.length; i++) if (String(linhas[i][0]) === String(id)) idx = i;
-  const registro = idx === -1 ? null : linhaParaRegistro('sei', linhas[idx]);
-  if (!registro || !registro.link) return recusa({ ok: false, erro: 'Salve o link antes de testar.' });
+/**
+ * Sem gravar nada: confere a permissão, lê o link GRAVADO, valida e abre a página.
+ * Devolve { recusa } ou { link, analise, html }.
+ */
+function buscarNoSei(tabelas, u, id) {
+  if (!camposPermitidos(u, 'sei').length) return { recusa: negar() };
+  const linha = tabelas.sei.linhas().filter(function (l) { return String(l[0]) === String(id); })[0];
+  const registro = linha ? linhaParaRegistro('sei', linha) : null;
+  if (!registro || !registro.link) return { recusa: { ok: false, erro: 'Salve o link antes de testar.' } };
   const problema = problemaDoLinkSei(registro.link);
-  if (problema) return recusa({ ok: false, erro: problema });
+  if (problema) return { recusa: { ok: false, erro: problema } };
 
   const ficha = tabelas.fichas.linhas().filter(function (l) { return String(l[0]) === String(id); })[0];
   const processoFicha = ficha ? linhaParaRegistro('fichas', ficha).processo_contratacao : '';
@@ -61,10 +76,21 @@ function abrirLinkSei(tabelas, u, id, agora) {
   } catch (e) {
     analise = { resultado: 'nao_abriu', processo: '', detalhe: 'O servidor do Google não conseguiu acessar o SEI (' + String(e && e.message ? e.message : e).slice(0, 150) + ').' };
   }
+  return { link: registro.link, analise: analise, html: html };
+}
 
-  const atualizado = seiComTeste(registro, analise, agora);
-  tabela.atualizar(idx, registroParaLinha('sei', atualizado, agora));
-  return { resposta: { ok: true, sei: atualizado }, html: html };
+/** Com a trava: grava data + resultado do teste, se o link gravado ainda é o que foi consultado. Devolve { ok, sei }. */
+function gravarTesteSei(tabelas, id, busca, agora) {
+  const linhas = tabelas.sei.linhas();
+  let idx = -1;
+  for (let i = 0; i < linhas.length; i++) if (String(linhas[i][0]) === String(id)) idx = i;
+  const registro = idx === -1 ? null : linhaParaRegistro('sei', linhas[idx]);
+  if (!registro || registro.link !== busca.link) {
+    return { ok: false, erro: 'O link do SEI foi trocado enquanto o servidor consultava. Tente de novo.' };
+  }
+  const atualizado = seiComTeste(registro, busca.analise, agora);
+  tabelas.sei.atualizar(idx, registroParaLinha('sei', atualizado, agora));
+  return { ok: true, sei: atualizado };
 }
 
 /**

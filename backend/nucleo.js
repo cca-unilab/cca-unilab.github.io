@@ -338,10 +338,18 @@ function aplicarOperacoes(tabelas, operacoes, agora, filtro) {
   return { resultados: resultados, log: log };
 }
 
-/** Registros recebidos pelo servidor depois do cursor (todos, se cursor vazio). */
-function alteracoesDesde(tabelas, cursor) {
+/**
+ * Registros recebidos pelo servidor depois do cursor (todos, se cursor vazio).
+ * semMudanca(entidade, cursor) (opcional, 09/12/2026): true quando se sabe que a aba não mudou depois do cursor; aí ela
+ * nem é lida (abrir cada aba custa caro no Apps Script).
+ */
+function alteracoesDesde(tabelas, cursor, semMudanca) {
   const dados = {};
   Object.keys(ESQUEMA).forEach(function (entidade) {
+    if (cursor && semMudanca && semMudanca(entidade, cursor)) {
+      dados[entidade] = [];
+      return;
+    }
     const col = ESQUEMA[entidade].campos.length; // coluna _recebido_em
     dados[entidade] = tabelas[entidade]
       .linhas()
@@ -354,7 +362,7 @@ function alteracoesDesde(tabelas, cursor) {
 /** Processa uma requisição já autenticada (filtro = permissões de quem enviou; sem filtro, grava tudo). */
 const MAX_OPERACOES = 200; // o app envia lotes de 50
 
-function processar(tabelas, req, agora, filtro) {
+function processar(tabelas, req, agora, filtro, semMudanca) {
   if (req.acao === 'ping') return { ok: true, versao: VERSAO_API, agora: agora };
   if (req.acao === 'sincronizar') {
     if ((req.operacoes || []).length > MAX_OPERACOES) return { ok: false, erro: 'Lote grande demais.', codigo: 400 };
@@ -364,7 +372,7 @@ function processar(tabelas, req, agora, filtro) {
       versao: VERSAO_API,
       resultados: aplicado.resultados,
       log: aplicado.log,
-      dados: alteracoesDesde(tabelas, req.cursor || null),
+      dados: alteracoesDesde(tabelas, req.cursor || null, semMudanca),
       cursor: agora,
     };
   }

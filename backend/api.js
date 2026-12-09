@@ -6,41 +6,142 @@ const ABA_LOG = 'LOG_SYNC';
 const MAX_LINHAS_LOG = 3000;
 const CABECALHO_LOG = ['data_hora', 'entidade', 'registro_id', 'operacao', 'resultado', 'mensagem', 'usuario'];
 
-function doGet() {
+function doGet(e) {
+  // Resumo do tempo dos pedidos (desempenho.js): só números por tipo de pedido, sem nomes nem dados
+  if (e && e.parameter && e.parameter.tempos) {
+    return ContentService.createTextOutput(JSON.stringify(resumoMedicoes())).setMimeType(ContentService.MimeType.JSON);
+  }
   return ContentService.createTextOutput('API ativa (versão ' + VERSAO_API + ').');
 }
 
 function doPost(e) {
   let resposta;
+  let acao = '?';
   try {
     const req = JSON.parse(e.postData.contents);
+    acao = req.acao;
+    marcarTempo('carregar');
     // F14 (07/12/2026): visão de visitante — pedidos públicos, sem sessão (só os campos liberados em publico_nucleo.js)
     if (typeof req.acao === 'string' && req.acao.indexOf('publico_') === 0) {
-      return ContentService.createTextOutput(JSON.stringify(atenderPublico(req))).setMimeType(ContentService.MimeType.JSON);
-    }
-    const trava = LockService.getScriptLock();
-    trava.waitLock(30000);
-    try {
-      const planilha = abrirPlanilha();
-      const ctx = contextoAcesso(planilha);
-      if (req.acao === 'login') {
-        resposta = entrar(ctx, req.usuario, req.senha);
-      } else {
+      resposta = atenderPublico(req);
+      marcarTempo('publico');
+    } else {
+      resposta = comTrava(function () {
+        const planilha = abrirPlanilha();
+        marcarTempo('abrir_planilha');
+        const ctx = contextoAcesso(planilha);
+        if (req.acao === 'login') return entrar(ctx, req.usuario, req.senha);
         const sessao = validarSessao(ctx, req.token, req.ativo === true);
-        resposta = sessao.ok ? atenderComSessao(planilha, ctx, sessao, req) : sessao;
-      }
-    } finally {
-      trava.releaseLock();
+        marcarTempo('sessao');
+        const r = sessao.ok ? atenderComSessao(planilha, ctx, sessao, req) : sessao;
+        marcarTempo('atender');
+        return r;
+      });
+      // 09/12/2026: pedidos que consultam o SEI ou o PNCP fazem a consulta SEM a trava (ninguém fica na fila esperando
+      // o SEI responder) e só pegam a trava de novo para gravar (comTrava). Ver SEGURANCA.md, "SEI lento trava a fila".
+      if (resposta && typeof resposta.foraDaTrava === 'function') resposta = resposta.foraDaTrava();
     }
   } catch (erro) {
     // Nunca devolve (nem registra) o corpo da requisição: pode conter senha
     resposta = { ok: false, erro: String(erro && erro.message ? erro.message : erro) };
   }
-  return ContentService.createTextOutput(JSON.stringify(resposta)).setMimeType(ContentService.MimeType.JSON);
+  const texto = JSON.stringify(resposta);
+  marcarTempo('montar_resposta');
+  registrarMedicao(acao);
+  return ContentService.createTextOutput(texto).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Trava do servidor (uma gravação por vez). Espera até 30 s pela vez; ao soltar, grava de verdade na planilha antes
+ * (SpreadsheetApp.flush): sem isso, a gravação poderia acontecer depois de soltar a trava, e o pedido seguinte leria
+ * a versão antiga. As propriedades lidas antes da trava são relidas (outro pedido pode tê-las mudado).
+ */
+function comTrava(fazer, esperaMs) {
+  const trava = LockService.getScriptLock();
+  trava.waitLock(esperaMs || 30000);
+  marcarTempo('espera_trava');
+  propriedadesLidas = null;
+  dentroDaTrava = true;
+  try {
+    return fazer();
+  } finally {
+    dentroDaTrava = false;
+    SpreadsheetApp.flush();
+    trava.releaseLock();
+    marcarTempo('gravar_e_soltar_trava');
+  }
+}
+
+let dentroDaTrava = false;
+
+/* ---------------- Propriedades do script (lidas uma vez por pedido) ---------------- */
+let propriedadesLidas = null;
+
+function propriedade(nome) {
+  if (!propriedadesLidas) propriedadesLidas = PropertiesService.getScriptProperties().getProperties();
+  return propriedadesLidas[nome] || null;
+}
+
+function gravarPropriedade(nome, valor) {
+  PropertiesService.getScriptProperties().setProperty(nome, valor);
+  if (propriedadesLidas) propriedadesLidas[nome] = valor;
+}
+
+/* ---------------- Abas alteradas (09/12/2026) ----------------
+   Cada gravação numa aba de dados anota QUANDO a aba mudou pela última vez (a mesma data de _recebido_em das linhas).
+   Na sincronização, a aba que não mudou depois do cursor do aparelho nem é aberta: antes, toda sincronização lia as
+   ~25 abas inteiras (cerca de 0,25 s cada, mesmo vazias). Aba sem anotação é sempre lida (nada se perde). A anotação é
+   gravada na hora, dentro da trava, antes de qualquer outro pedido poder ler. */
+const PROP_ABAS_ALTERADAS = 'ABAS_ALTERADAS';
+
+function marcasDasAbas() {
+  try {
+    return JSON.parse(propriedade(PROP_ABAS_ALTERADAS) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function anotarAbaAlterada(entidade, quando) {
+  const marcas = marcasDasAbas();
+  if (marcas[entidade] && marcas[entidade] >= quando) return;
+  marcas[entidade] = quando;
+  gravarPropriedade(PROP_ABAS_ALTERADAS, JSON.stringify(marcas));
+}
+
+/**
+ * Aba lida inteira que ainda não tem anotação (logo depois de publicar esta mudança, ou depois de esquecer as anotações):
+ * anota a data mais recente de _recebido_em que já está nela — o mesmo resultado do filtro por cursor. Só dentro da trava
+ * (fora dela, outro pedido pode estar gravando). Aba vazia recebe '0' (menor que qualquer cursor).
+ */
+function anotarAbaLidaSemMarca(entidade, linhas) {
+  if (!dentroDaTrava || marcasDasAbas()[entidade]) return;
+  const col = ESQUEMA[entidade].campos.length; // coluna _recebido_em
+  let maior = '0';
+  linhas.forEach(function (l) { if (String(l[col]) > maior) maior = String(l[col]); });
+  anotarAbaAlterada(entidade, maior);
+}
+
+/** Recomeço, restauração de cópia, apagar dados do PNCP: esquece as anotações (a próxima sincronização lê tudo). */
+function esquecerAbasAlteradas() {
+  PropertiesService.getScriptProperties().deleteProperty(PROP_ABAS_ALTERADAS);
+  if (propriedadesLidas) delete propriedadesLidas[PROP_ABAS_ALTERADAS];
+}
+
+/**
+ * Para alteracoesDesde (nucleo.js): true se a aba com certeza não mudou depois do cursor. As anotações são lidas na
+ * primeira pergunta, já depois das gravações deste mesmo pedido.
+ */
+function abaSemMudancaDesde() {
+  let marcas = null;
+  return function (entidade, cursor) {
+    if (!marcas) marcas = marcasDasAbas();
+    return !!marcas[entidade] && marcas[entidade] <= cursor;
+  };
 }
 
 function abrirPlanilha() {
-  const id = PropertiesService.getScriptProperties().getProperty(PROP_PLANILHA);
+  const id = propriedade(PROP_PLANILHA);
   if (!id) throw new Error('Execute configurar() no editor do Apps Script primeiro.');
   return SpreadsheetApp.openById(id);
 }
@@ -68,6 +169,8 @@ function tabelasDaPlanilha(planilha, gravados) {
       if (cache === null) {
         const n = abrir().getLastRow() - 1;
         cache = n > 0 ? linhasLidas(aba.getRange(2, 1, n, colunas).getDisplayValues()) : [];
+        anotarLeitura(ESQUEMA[entidade].aba, cache.length);
+        anotarAbaLidaSemMarca(entidade, cache);
       }
       return cache;
     };
@@ -77,11 +180,13 @@ function tabelasDaPlanilha(planilha, gravados) {
       atualizar: function (i, valores) {
         ler()[i] = valores;
         abrir().getRange(i + 2, 1, 1, colunas).setValues(linhasSeguras([valores]));
+        anotarAbaAlterada(entidade, valores[colunas - 1]);
         anotar(valores);
       },
       anexar: function (valores) {
         ler().push(valores);
         abrir().getRange(cache.length + 1, 1, 1, colunas).setValues(linhasSeguras([valores]));
+        anotarAbaAlterada(entidade, valores[colunas - 1]);
         anotar(valores);
       },
     };

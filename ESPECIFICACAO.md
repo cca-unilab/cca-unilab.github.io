@@ -53,6 +53,26 @@ herda essas funcionalidades e acrescenta DILIC, SAD e DCCA.
   - **Plano B**: conta pessoal do Google. ⚠️ Dados institucionais num Drive pessoal têm implicações de
     LGPD e de propriedade — combinar com a chefia antes de adotar.
 
+### Desempenho do servidor (09/12/2026)
+O servidor atende **um pedido por vez** (trava geral, para duas pessoas não gravarem uma por cima da outra). Cada
+sincronização levava de 3 a 30 s, e com várias abas ou aparelhos abertos os pedidos esperavam mais de 30 s na fila e davam
+"Tempo limite do bloqueio". Medição (pedidos reais, versão @46): **7,8 s por sincronização**, dos quais **5,5 s só para abrir
+as 24 abas de dados** (cerca de 0,23 s por aba, mesmo vazia; eram só ~1.100 linhas ao todo), 1,1 s para conferir a sessão e
+0,6 s para recalcular a lista de integrantes. O que mudou (versão @47):
+- **Só as abas que mudaram**: cada gravação anota quando a aba mudou pela última vez (propriedade `ABAS_ALTERADAS`, `api.js`).
+  A sincronização não abre a aba que não mudou depois do cursor do aparelho. Aba sem anotação é lida e recebe a anotação
+  (a data mais recente que já tem); recomeçar, restaurar cópia e apagar dados do PNCP esquecem as anotações.
+- **Lista de integrantes/pessoas**: só é recalculada quando o cadastro de pessoas muda (propriedade `NOMES_OPCOES`).
+- **Último uso da sessão**: gravado no máximo a cada 5 minutos (a sessão pode terminar até 5 min antes das 2 h, nunca depois).
+- **Aba Auditoria**: só é aberta quando o pedido grava ou lê a auditoria. Propriedades do script: lidas uma vez por pedido.
+- **Trava só para gravar**: "Testar/Conferir no SEI", "Sincronizar agora" do PNCP (e a busca das 6h) e a verificação das
+  conexões consultam o SEI/PNCP **sem a trava**; a trava é pega de novo só para gravar, relendo a planilha e com a hora da
+  gravação tirada dentro dela. Se o link do SEI foi trocado enquanto o SEI era consultado, nada é gravado ("Tente de novo").
+- **Ao soltar a trava**, o servidor grava de verdade na planilha antes (`SpreadsheetApp.flush`).
+- **App**: ao voltar à aba, só sincroniza se a última sincronização foi há **2 minutos ou mais** (ou se há algo esperando envio).
+- **Medição permanente** (`desempenho.js`): cada pedido registra nas Execuções o tempo de cada etapa; o resumo só com números
+  (por tipo de pedido, últimas 6 h) sai em `…/exec?tempos=1`.
+
 ### Regras para facilitar uma futura passagem
 - Nenhum e-mail ou endereço escrito no código: tudo em configuração.
 - Um documento de passagem no repositório (onde está cada coisa e como republicar).
@@ -158,6 +178,7 @@ Todas as demais pessoas entram como **visitantes**.
   - Coordenação e Administrador: tudo. DAPC: valor de pesquisa. DILIC/SAD: valor homologado. Demais: só visualizam.
   - Apagar importação e "Sincronizar agora" do PNCP: só Coordenação e Administrador.
 - **Uso** (para as 2 horas sem uso) = toques e teclas. A sincronização automática não mantém a sessão viva.
+  O servidor grava o último uso no máximo a cada 5 minutos (09/12/2026, desempenho).
 - **Sair** apaga os dados do aparelho (ficam só as preferências). Se a sessão **vence** com alterações ainda não
   enviadas, elas ficam guardadas até **a mesma pessoa** entrar de novo; se outra pessoa entrar, tudo é apagado antes.
 - **Senha provisória usada** (entrou e não criou a senha): só um reset resolve (uso único).

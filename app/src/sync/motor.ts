@@ -547,6 +547,20 @@ async function ciclo() {
 
 /* ---------------- Início automático ---------------- */
 
+/** Ao voltar à aba, só sincroniza se a última foi há mais de 2 minutos (09/12/2026: muitas abas abertas enchiam a fila do servidor). */
+const INTERVALO_MINIMO_AO_VOLTAR_MS = 2 * 60_000;
+
+/** Ao voltar ao app: sincroniza se a última sincronização foi há mais de 2 minutos ou se há algo esperando envio. */
+export function precisaSincronizarAoVoltar(ultimaSync: string | null, pendentes: number, agora = Date.now()): boolean {
+  if (pendentes > 0 || !ultimaSync) return true;
+  const ultima = new Date(ultimaSync).getTime();
+  return !Number.isFinite(ultima) || agora - ultima >= INTERVALO_MINIMO_AO_VOLTAR_MS;
+}
+
+function aoVoltarAoApp() {
+  if (precisaSincronizarAoVoltar(estado.ultimaSync, estado.pendentes)) void sincronizar();
+}
+
 let iniciado = false;
 
 /** Liga os gatilhos: ao abrir, ao voltar a internet, ao voltar ao app, após gravações e a cada 5 min. */
@@ -569,7 +583,7 @@ export async function iniciarSincronizacao() {
   }, 60_000);
   window.addEventListener('online', () => sincronizar());
   window.addEventListener('offline', () => atualizarStatus(null));
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sincronizar());
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && aoVoltarAoApp());
   setInterval(() => sincronizar(), INTERVALO_MS);
   await sincronizar();
 }

@@ -37,6 +37,7 @@ const LIMITE_ERROS = 5;
 const BLOQUEIO_MIN = 15;
 const PROVISORIA_HORAS = 48;
 const OCIOSO_MIN = 120;
+const USO_GRAVADO_A_CADA_MIN = 5;
 
 const ERRO_LOGIN = 'Usuário ou senha incorretos.';
 
@@ -363,7 +364,9 @@ function validarSessao(ctx, token, ativo) {
     const achado = acharUsuario(ctx, function (u) { return u.id === s.usuario_id; });
     if (!achado || !achado.u.ativo) return fim('Este usuário foi desativado.');
     if (achado.u.sessoes_desde && s.criada_em < achado.u.sessoes_desde) return fim('A sessão foi encerrada pela Coordenação ou pelo administrador. Entre novamente.');
-    if (ativo) {
+    // 09/12/2026: grava o "último uso" no máximo a cada 5 minutos (cada gravação custa tempo, com a trava presa). A sessão
+    // pode terminar até 5 minutos ANTES das 2 horas sem uso, nunca depois.
+    if (ativo && new Date(ctx.agora).getTime() - new Date(s.ultimo_uso).getTime() >= USO_GRAVADO_A_CADA_MIN * 60000) {
       s.ultimo_uso = ctx.agora;
       ctx.sessoes.atualizar(i, objetoParaLinha(CAMPOS_SESSAO, s));
     }

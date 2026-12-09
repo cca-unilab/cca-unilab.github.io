@@ -46,6 +46,7 @@ function tabelaDaAba(planilha, nome, campos) {
     if (cache === null) {
       const n = aba.getLastRow() - 1;
       cache = n > 0 ? linhasLidas(aba.getRange(2, 1, n, campos.length).getDisplayValues()) : [];
+      anotarLeitura(nome, cache.length);
     }
     return cache;
   };
@@ -64,18 +65,23 @@ function tabelaDaAba(planilha, nome, campos) {
 }
 
 function contextoAcesso(planilha) {
-  const auditoria = tabelaDaAba(planilha, ABA_AUDITORIA, CAMPOS_AUDITORIA);
+  // A aba Auditoria só é aberta quando o pedido grava ou lê a auditoria (09/12/2026: antes abria em todo pedido)
+  let auditoria = null;
+  const abrirAuditoria = function () {
+    if (!auditoria) auditoria = tabelaDaAba(planilha, ABA_AUDITORIA, CAMPOS_AUDITORIA);
+    return auditoria;
+  };
   const agora = new Date();
   return {
     usuarios: tabelaDaAba(planilha, ABA_USUARIOS, CAMPOS_USUARIO),
     sessoes: tabelaDaAba(planilha, ABA_SESSOES, CAMPOS_SESSAO),
     auditar: function (linha) {
-      const aba = auditoria.aba;
+      const aba = abrirAuditoria().aba;
       aba.getRange(aba.getLastRow() + 1, 1, 1, linha.length).setValues(linhasSeguras([linha]));
       const excesso = aba.getLastRow() - 1 - MAX_LINHAS_AUDITORIA;
       if (excesso > 500) aba.deleteRows(2, excesso);
     },
-    lerAuditoria: auditoria.linhas, // já passa por linhasLidas
+    lerAuditoria: function () { return abrirAuditoria().linhas(); }, // já passa por linhasLidas
     cripto: criptoDoGoogle(),
     agora: agora.toISOString(),
     hoje: Utilities.formatDate(agora, Session.getScriptTimeZone(), 'yyyy-MM-dd'),
@@ -133,8 +139,17 @@ function validarComVirada(tabelas) {
   };
 }
 
-/** As listas de integrantes e de pessoas (F10) acompanham o cadastro de pessoas (acesso_nucleo.js). */
+/**
+ * As listas de integrantes e de pessoas (F10) acompanham o cadastro de pessoas (acesso_nucleo.js).
+ * 09/12/2026: a aba Opcoes só é aberta quando os nomes mudaram desde a última conferência (guardada nas propriedades);
+ * antes, todo pedido abria a aba para comparar (cerca de 0,7 s).
+ */
+const PROP_NOMES_OPCOES = 'NOMES_OPCOES';
+
 function atualizarIntegrantes(tabelas, ctx) {
+  const nomes = JSON.stringify(todosUsuarios(ctx).map(function (u) { return [u.nome, u.ativo, u.integrante, u.areas]; }));
+  const assinatura = ctx.cripto.sha256(nomes);
+  if (propriedade(PROP_NOMES_OPCOES) === assinatura) return;
   const banco = bancoDeTabelas(tabelas, ctx.agora);
   const opcoes = banco.listar('opcoes');
   const atual = function (id) { return opcoes.filter(function (o) { return o.id === id; })[0]; };
@@ -142,6 +157,13 @@ function atualizarIntegrantes(tabelas, ctx) {
   if (integrantes) banco.gravar('opcoes', integrantes);
   const pessoas = opcoesPessoas(ctx, atual('pessoas'));
   if (pessoas) banco.gravar('opcoes', pessoas);
+  gravarPropriedade(PROP_NOMES_OPCOES, assinatura);
+}
+
+/** O mesmo contexto, com a data e hora de agora (para gravar depois de pegar a trava de novo). */
+function contextoComHoraNova(ctx) {
+  const agora = new Date();
+  return Object.assign({}, ctx, { agora: agora.toISOString(), hoje: Utilities.formatDate(agora, Session.getScriptTimeZone(), 'yyyy-MM-dd') });
 }
 
 /** Ações que exigem login válido (doPost já conferiu a sessão). */
@@ -175,7 +197,11 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'encerrar_sessoes') return encerrarSessoesDe(ctx, u, req.id);
 
   const tudo = camposPermitidos(u, 'fichas') === '*';
-  if (req.acao === 'sincronizar_pncp') return tudo ? { ok: true, pncp: sincronizarPncp(planilha, 'manual (' + u.login + ')') } : negar();
+  // Consulta o PNCP fora da trava; pega a trava de novo só para gravar (pncp.js)
+  if (req.acao === 'sincronizar_pncp') {
+    if (!tudo) return negar();
+    return { foraDaTrava: function () { return { ok: true, pncp: sincronizarPncp(planilha, 'manual (' + u.login + ')') }; } };
+  }
   if (req.acao === 'recomecar') return recomecarDados(planilha, ctx, u, req);
   if (req.acao === 'zerar_pncp') {
     if (!tudo) return negar();
@@ -185,7 +211,11 @@ function atenderComSessao(planilha, ctx, sessao, req) {
 
   if (req.acao === 'pca') return tudo ? atenderPca(planilha, ctx, u, req) : negar();
   // F02/F03: PNCP e SEI público no ar? Só o administrador força uma nova verificação.
-  if (req.acao === 'conexoes') return verificarConexoes(!!req.forcar && u.nivel === 'administrador');
+  // (não grava na planilha: a consulta corre toda fora da trava)
+  if (req.acao === 'conexoes') {
+    const forcar = !!req.forcar && u.nivel === 'administrador';
+    return { foraDaTrava: function () { return verificarConexoes(forcar); } };
+  }
   // F11: agenda da equipe (aba só do servidor; cada pessoa recebe só o que pode ver)
   if (req.acao === 'agenda') return atenderAgenda(planilha, ctx, u, req);
   // Administração → Planilha e backups (backup.js): listar, fazer cópia agora e restaurar
@@ -195,7 +225,9 @@ function atenderComSessao(planilha, ctx, sessao, req) {
 
   const gravados = [];
   const tabelas = tabelasDaPlanilha(planilha, gravados);
+  marcarTempo('acesso_antes');
   atualizarIntegrantes(tabelas, ctx);
+  marcarTempo('integrantes');
   // F09: estas ações devolvem o que gravaram ("alterados"); o app mostra na hora, sem baixar tudo de novo
   const comAlterados = function (r) {
     if (r && r.ok) r.alterados = registrosGravados(gravados);
@@ -206,17 +238,22 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     const congelada = problemaCongelada(bancoDeTabelas(tabelas, ctx.agora), req);
     if (congelada) return { ok: false, erro: congelada };
   }
-  if (req.acao === 'testar_sei') return comAlterados(testarLinkSei(tabelas, u, req.id, ctx.agora));
-  if (req.acao === 'conferir_sei') return comAlterados(conferirSei(tabelas, ctx, u, req.id));
+  // O SEI é consultado fora da trava; a gravação do resultado pega a trava de novo (sei.js)
+  if (req.acao === 'testar_sei' || req.acao === 'conferir_sei') {
+    return { foraDaTrava: function () { return consultarSeiForaDaTrava(planilha, ctx, u, req); } };
+  }
   if (req.acao === 'prazo') return comAlterados(atenderPrazo(tabelas, ctx, u, req));
   if (req.acao === 'cadastro') return comAlterados(executarCadastro(contextoCadastros(tabelas, ctx, u), req));
   if (req.acao === 'linha') return comAlterados(atenderLinha(tabelas, ctx, u, req));
   if (req.acao === 'checklist') return comAlterados(atenderChecklist(tabelas, ctx, u, req));
   if (req.acao === 'checklist_pdf') return atenderRelatorioChecklist(tabelas, ctx, u, req);
-  const resposta = processar(tabelas, req, ctx.agora, filtroDePermissao(u, registroVazio, validarComVirada(tabelas), ajustarRegistro(tabelas)));
+  const filtro = filtroDePermissao(u, registroVazio, validarComVirada(tabelas), ajustarRegistro(tabelas));
+  const resposta = processar(tabelas, req, ctx.agora, filtro, abaSemMudancaDesde());
+  marcarTempo('aplicar_e_ler_abas');
   if (resposta.log && resposta.log.length) {
     resposta.log.forEach(function (l) { l.push(u.login); });
     registrarLog(planilha, resposta.log);
+    marcarTempo('registro_log');
   }
   delete resposta.log;
   resposta.usuario = usuarioPublico(u, ctx.agora, ctx, sessao.sessao);
@@ -225,6 +262,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   resposta.geracao_trabalho = geracaoTrabalho();
   resposta.geracao_dados = geracaoDados();
   resposta.modo_teste_pncp = MODO_TESTE_PNCP;
+  marcarTempo('usuario_e_geracoes');
   return resposta;
 }
 
