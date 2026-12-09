@@ -19,6 +19,7 @@ const conexoes = require('../../backend/conexoes_nucleo.js');
 const agenda = require('../../backend/agenda_nucleo.js');
 const backup = require('../../backend/backup_nucleo.js');
 const virada = require('../../backend/virada_nucleo.js');
+const relatoriosDapc = require('../../backend/relatorios_dapc_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = Number(process.argv[2]) || 8787;
 
@@ -30,7 +31,7 @@ for (const [entidade, tabela] of Object.entries(tabelas)) {
   tabela.atualizar = (i, valores) => (gravados?.push({ entidade, valores }), atualizar(i, valores));
   tabela.anexar = (valores) => (gravados?.push({ entidade, valores }), anexar(valores));
 }
-const COM_ALTERADOS = new Set(['virada', 'linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
+const COM_ALTERADOS = new Set(['relatorio_dapc', 'virada', 'linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
 const usuarios = nucleo.tabelaEmMemoria();
 const ausencias = nucleo.tabelaEmMemoria(); // F11: aba Ausencias (só do servidor)
 const sessoes = nucleo.tabelaEmMemoria();
@@ -116,6 +117,23 @@ naLinha(15, 'licitacao', 3, 40);
 banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-15/2026'), status: '1 - Em planejamento' });
 naLinha(16, 'licitacao', 3, 40);
 banco.gravar('fichas', { ...banco.listar('fichas').find((f) => f.id === '158565-16/2026'), status: '5 - Suspenso' });
+
+// Relatórios da DAPC: documentos e observações com data no mês passado, para a prévia ter números
+{
+  const doc = (dias) => ({ situacao: 'feito', em: diasAtras(dias), por: 'Exemplo', motivo: '', incluido_em: diasAtras(dias) });
+  const mexer = (n, itens, processo, titular) => {
+    const id = `158565-${n}/2026`;
+    const l = banco.listar('linhas').find((x) => x.contratacao === id);
+    if (l) banco.gravar('linhas', { ...l, itens: { ...l.itens, ...itens } });
+    const f = banco.listar('fichas').find((x) => x.id === id);
+    banco.gravar('fichas', { ...f, processo_contratacao: processo, integrante_titular: titular, ud: 'PROADI' });
+    banco.gravar('linha_historico', { id: `rel-ab-${n}`, contratacao: id, linha: 1, data: T, usuario: 'Exemplo', tipo: 'abertura', etapa_de: 0, etapa_para: 0, dia: diasAtras(120), item: '', de: '', para: processo, motivo: '', criado_em: T, atualizado_em: T });
+    banco.gravar('linha_historico', { id: `rel-obs-${n}`, contratacao: id, linha: 1, data: T, usuario: 'Servidor A', tipo: 'anotacao', etapa_de: 0, etapa_para: 0, dia: diasAtras(35), item: '', de: '', para: '', motivo: 'Aguardando a pesquisa de preços da unidade.', criado_em: T, atualizado_em: T });
+  };
+  mexer(5, { portaria: doc(40), etp: doc(95) }, '23282.001234/2026-11', 'Servidor A');
+  mexer(11, { etp: doc(80), tr: doc(38), tr_final: doc(33) }, '23282.004321/2026-22', 'Servidor B');
+  mexer(12, { tr_final: doc(150) }, '', 'Servidor B');
+}
 
 const adm = acesso.prepararAdministrador(contexto(), 'admin', 'Administrador');
 
@@ -402,6 +420,22 @@ function atender(req) {
     };
     c.marcarLista = (contratacao, ligar) => linha.marcarListaPeloChecklist(c, contratacao, ligar);
     return checklist.executarChecklist(c, req);
+  }
+  if (req.acao === 'relatorio_dapc' || req.acao === 'relatorio_dapc_pdf') {
+    const c = {
+      banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', nivel: u.nivel, areas: u.areas || [],
+      usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje,
+    };
+    if (req.acao === 'relatorio_dapc_pdf') {
+      const r = relatoriosDapc.relatorioDapcPdf(c, req);
+      return r.ok ? { ok: true, nome: r.nome.replace(/\.pdf$/, '.html'), html: r.html } : r;
+    }
+    // Aqui não há PCA: "importar" traz um relatório de exemplo
+    if (req.op === 'importar') {
+      const exemplo = { indicadoresGerais: { processosEmAcompanhamento: { atual: 9, anterior: null } }, statusPorArtefato: [], pontosAtencao: [], listaProcessos: [], distribuicaoPorServidor: [] };
+      return relatoriosDapc.importarRelatoriosDapcDoPca(c, { linhas: [['REL-2026-06', '2026-06', '03/07/2026 10:00:00', '1', JSON.stringify(exemplo)]] });
+    }
+    return relatoriosDapc.executarRelatorioDapc(c, req);
   }
   if (req.acao === 'checklist_pdf') {
     // Aqui não há conversor de PDF (o Apps Script converte): devolve o HTML do relatório para conferir na tela

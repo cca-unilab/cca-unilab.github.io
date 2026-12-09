@@ -372,15 +372,27 @@ export interface Virada extends Registro {
   detalhe: string;
 }
 
+/** Relatório Mensal de Acompanhamento da DAPC, congelado (id = mês "AAAA-MM"). Só o servidor grava (ação "relatorio_dapc").
+ * dados = DadosRelatorioDapc (dominio/relatoriosDapc.ts). origem "pca" = trazido do sistema antigo (só leitura). */
+export interface RelatorioDapc extends Registro {
+  mes: string;
+  dados: unknown;
+  origem: 'sistema' | 'pca';
+  congelado_por: string;
+  congelado_em: string;
+  corrigido_por: string;
+  corrigido_em: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes', 'checklists', 'viradas'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes', 'checklists', 'viradas', 'relatorios_dapc'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */
 export const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const satisfies readonly Entidade[];
 
 /** "Recomeçar dados de trabalho" (modo de teste): o que se apaga. Usuários, cadastros, feriados, SEI e PNCP ficam. */
-export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes', 'checklists', 'viradas'] as const satisfies readonly Entidade[];
+export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes', 'checklists', 'viradas', 'relatorios_dapc'] as const satisfies readonly Entidade[];
 
 /* ---------------- Infraestrutura ---------------- */
 

@@ -1,0 +1,20 @@
+/* ============ DAPC > Relatórios (TelaRelatoriosDapc.tsx). Cartões e tabelas reaproveitam os de paineis.css ============ */
+.rel-dapc { display: flex; flex-direction: column; gap: 14px; max-width: 1180px; width: 100%; padding-bottom: 40px; }
+.rel-barra { margin-bottom: 0; }
+.rel-espaco { flex: 1; }
+.rel-estado { font-size: 13.5px; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+.rel-estado.previa { background: color-mix(in srgb, var(--aviso) 18%, var(--superficie)); }
+.rel-estado.congelado { background: color-mix(in srgb, var(--sucesso) 16%, var(--superficie)); }
+.rel-nota { margin: 0; color: var(--texto-2); font-size: 14.5px; }
+.rel-aviso { padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--aviso) 16%, var(--superficie)); font-size: 14.5px; }
+.rel-aviso.critico { background: color-mix(in srgb, var(--perigo) 14%, var(--superficie)); }
+.rel-aviso ul { margin: 6px 0 0; padding-left: 20px; }
+.rel-lista { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.rel-pontos { display: flex; flex-direction: column; gap: 8px; }
+.rel-ponto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.rel-dapc textarea.campo { width: 100%; min-height: 0; resize: vertical; font: inherit; font-size: 14px; }
+.rel-rolagem { overflow-x: auto; }
+.rel-processos { min-width: 760px; }
+.rel-processos td:nth-child(4) { width: 40%; }
+.rel-objeto { display: block; color: var(--texto-2); font-size: 12.5px; margin-top: 2px; }
+.rel-dapc .pn-kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }

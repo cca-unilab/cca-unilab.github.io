@@ -204,6 +204,16 @@ const ESQUEMA = {
       ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // Relatórios da DAPC (09/12/2026, relatorios_dapc_nucleo.js): o Relatório Mensal congelado (id = mês "AAAA-MM"). dados = o
+  // relatório (JSON, no formato do sistema antigo); origem "pca" = trazido do PCA antigo. Só o servidor grava ("relatorio_dapc").
+  relatorios_dapc: {
+    aba: 'Relatorios_DAPC',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['mes', 's'], ['dados', 'j'], ['origem', 's'], ['congelado_por', 's'], ['congelado_em', 's'], ['corrigido_por', 's'],
+      ['corrigido_em', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
 };
 
 const COLUNA_RECEBIDO = '_recebido_em';

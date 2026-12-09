@@ -525,6 +525,49 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
   `app/src/ui/acoes/checklist.ts`, `app/src/ui/telas/TelaChecklist.tsx`, `app/src/ui/paineis/BlocoChecklist.tsx`,
   `app/src/estilos/checklist.css`. Testes: `app/src/sync/checklist.test.ts`.
 
+#### Tela Relatórios da DAPC — decidida e construída em 09/12/2026 (aguarda a aprovação do usuário)
+_Veio do menu DAPC > Relatórios do PCA antigo (`pagina_dapc_relatorios.js`): o **Relatório Mensal de Acompanhamento**, feito pela
+DAPC para a CCA._
+
+**Decidido pelo usuário (09/12/2026):**
+- **Continua o mesmo relatório mensal**, com as mesmas 5 partes e o mesmo caminho: prévia → revisar os textos → **congelar** → **PDF**.
+  Congelado, os números não mudam; só os textos (síntese de cada processo e pontos de atenção) podem ser corrigidos. Nada sai.
+- **Período**: só o mês, sem filtro (o relatório é do mês inteiro e de toda a DAPC). **Formato**: tela e PDF (sem planilha).
+- **Quem**: vê e baixa o PDF quem abre o grupo DAPC e a Coordenação; **gera, congela e corrige** a Coordenação (substituto e
+  Administrador) e o **Chefe de Divisão da DAPC**.
+- **Relatórios congelados no PCA antigo**: trazidos uma vez (botão "Trazer do sistema antigo", só a Coordenação, só os meses que
+  faltam; some depois de trazer), **só para consulta** e para servir de "mês anterior".
+- **Sem gráficos** (ficam para o Painel DAPC).
+
+**Como os números saem** (os mesmos registros da Linha de produção; nada é lançado só para o relatório):
+- **Abertura do processo** = a do histórico (vem do SEI); sem ela, o 1º documento registrado (a tela avisa).
+- **Planejamento concluído** = **TR final** (data do documento). **Novos recebidos** = **portaria da equipe** no mês (era "Equipe instituída").
+- **Acompanhados** = em andamento no fim do mês (aberto e sem TR final até lá) + concluídos no mês. Ficam fora: canceladas, suspensas,
+  Status 0, encerradas na virada do ano (7 e 8) e concluídas sem TR final (processos antigos). Como no antigo, essa exclusão usa o
+  **Status de hoje** — por isso o relatório é congelado.
+- **Tempo médio** dos concluídos: abertura → TR final. **Tempo do processo** na lista: abertura → fim do mês (ou → TR final, se
+  concluiu no mês; no antigo era sempre até o fim do mês).
+- **Situação por artefato** (ETP, Pesquisa de preços, TR minuta, TR final): "concluído no mês" pela data do documento; "em elaboração" =
+  o próximo depois do último feito ("não se aplica" conta como passado), só nos processos em andamento.
+- **Pontos de atenção automáticos**: a regra do Acompanhamento — 60 dias ou mais sem documento novo, **com a DAPC** (Abertura,
+  Planejamento ou Ajustes finais pela etapa do histórico no fim do mês); observação não conta.
+- **Síntese do estado** = a última observação **até o fim do mês** (as retiradas não contam). Nº do processo: o de contratação; na falta,
+  o de origem (a tela avisa os sem número). Síntese do objeto: a da DAPC. Responsável: o titular.
+- **Mês anterior**: o congelado; sem ele, calculado na hora.
+- A **prévia** aparece para todos, calculada no aparelho; abre no mês anterior ao de hoje. Não se congela mês que ainda não começou.
+
+**Como funciona:**
+- Congelar e corrigir: ação **`relatorio_dapc`** (`congelar`, `corrigir`, `importar`); o PDF: **`relatorio_dapc_pdf`** (o Apps Script
+  converte o HTML, mesmo desenho do antigo). Uma ida ao servidor por clique; a tela muda na hora.
+- Aba nova **Relatorios_DAPC** (criada sozinha; id = mês "AAAA-MM"; o relatório em JSON no formato do antigo). O servidor confere quem
+  pede e limpa os dados (só os campos conhecidos, textos até 1000 letras, até ~45 mil caracteres por relatório). Sem dados pessoais.
+- "Recomeçar dados de trabalho" apaga também os relatórios (os do PCA voltam pelo botão). Banco local passa à versão 14.
+- **Arquivos**: regras em `app/src/dominio/relatoriosDapc.ts` (`gerarRelatorioDapc`, `indicadoresDoMes`, `etapaNoDia`, meses) e testes
+  em `relatoriosDapc.test.ts`; tela em `app/src/ui/telas/TelaRelatoriosDapc.tsx`; ações em `app/src/ui/acoes/relatoriosDapc.ts`;
+  estilos em `app/src/estilos/relatorios.css`; servidor em `backend/relatorios_dapc_nucleo.js` (`executarRelatorioDapc`,
+  `importarRelatoriosDapcDoPca`, `htmlDoRelatorioDapc`, `relatorioDapcPdf`) e `backend/relatorios_dapc.js` (`atenderRelatorioDapc`,
+  `atenderRelatorioDapcPdf`); testes do servidor em `app/src/sync/relatoriosDapc.test.ts`. Servidor @55.
+
 #### Conclusão automática, documentos sem link e conexões — decidido e construído em 02/12/2026 (F02, F03, F05–F08)
 - **A etapa conclui sozinha** quando todos os itens obrigatórios estão atendidos (marcados ou "Não se aplica"), seja pela
   marcação de uma pessoa, pela definição da modalidade ou pela conferência no SEI. Os itens "com dúvida" do SEI só contam depois

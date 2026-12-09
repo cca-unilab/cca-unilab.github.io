@@ -248,6 +248,9 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   if (req.acao === 'linha') return comAlterados(atenderLinha(tabelas, ctx, u, req));
   if (req.acao === 'checklist') return comAlterados(atenderChecklist(tabelas, ctx, u, req));
   if (req.acao === 'checklist_pdf') return atenderRelatorioChecklist(tabelas, ctx, u, req);
+  // DAPC → Relatórios (relatorios_dapc.js): congelar, corrigir os textos, trazer do PCA e o PDF
+  if (req.acao === 'relatorio_dapc') return comAlterados(atenderRelatorioDapc(tabelas, ctx, u, req));
+  if (req.acao === 'relatorio_dapc_pdf') return atenderRelatorioDapcPdf(tabelas, ctx, u, req);
   const filtro = filtroDePermissao(u, registroVazio, validarComVirada(tabelas), ajustarRegistro(tabelas), ctx.agora);
   const resposta = processar(tabelas, req, ctx.agora, filtro, abaSemMudancaDesde());
   marcarTempo('aplicar_e_ler_abas');
