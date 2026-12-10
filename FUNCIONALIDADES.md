@@ -13,21 +13,21 @@ Situações possíveis:
 | Nº | Nome | Situação |
 |---|---|---|
 | F01 | Abrir sempre no Início (inclusive no F5) | Descartada |
-| F02 | Verificar as conexões ao abrir o sistema | Implementada em 02/12/2026 (aguarda publicação; posição na tela acompanha o novo Início) |
-| F03 | Botão "Verificar conexões agora" (Administrador) | Implementada em 02/12/2026 (aguarda publicação) |
+| F02 | Verificar as conexões ao abrir o sistema | Implementada em 02/12/2026 (publicada) |
+| F03 | Botão "Verificar conexões agora" (Administrador) | Implementada em 02/12/2026 (publicada) |
 | F04 | Estudo: vale a pena usar o Compras.gov além do PNCP? | A definir |
-| F05 | Linha de produção: concluir a etapa sozinha quando tudo estiver atendido | Implementada em 02/12/2026 (aguarda publicação) |
-| F06 | Linha de produção: mostrar os documentos do SEI em todos os itens (caso 23/2026) | Implementada em 02/12/2026 (aguarda publicação) |
-| F07 | Linha de produção: marcar item sem esperar o servidor | Implementada em 02/12/2026 (aguarda publicação) |
-| F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (aguarda publicação) |
+| F05 | Linha de produção: concluir a etapa sozinha quando tudo estiver atendido | Implementada em 02/12/2026 (publicada) |
+| F06 | Linha de produção: mostrar os documentos do SEI em todos os itens (caso 23/2026) | Implementada em 02/12/2026 (publicada) |
+| F07 | Linha de produção: marcar item sem esperar o servidor | Implementada em 02/12/2026 (publicada) |
+| F08 | Registro de preços: minuta do contrato também na Preparação | Implementada em 02/12/2026 (publicada) |
 | F09 | Botões sem espera em todo o sistema (observações, Concluir etapa, Prazos, Cadastros…) | Implementada em 03/12/2026 |
 | F10 | Usuários: cadastro completo das pessoas (CCA e outras unidades) e equipe de planejamento de cada demanda | Implementada em 03/12/2026 |
 | F11 | Agenda do Coordenador (férias, recesso, ausências e aniversários da equipe) e Início do Coordenador | Implementada em 03/12/2026 (aprovada pelo usuário) |
 | F12 | TEMPORÁRIO: modo administrador sempre ligado até liberar o sistema aos servidores | Implementada em 07/12/2026 (desligar ao liberar) |
 | F13 | Menu por perfil: o que cada um vê (Demandas, Agenda e Painéis externos no Acompanhamento; CCA só para a Coordenação; outras áreas trancadas) | Implementada em 07/12/2026 |
-| F14 | Visão de visitante (sem login): só Painéis externos e Calendário de Contratações | Implementada em 07/12/2026 (Painéis externos do visitante: a desenhar) |
+| F14 | Visão de visitante (sem login): só Painéis CCA e Calendário de Contratações; serve também à gestão superior | Implementada em 07/12/2026; Painéis CCA no lugar de Painéis externos e Painel (09/12/2026); sem painéis próprios da gestão superior (10/12/2026) |
 | F15 | Rodapé "Uso do sistema" na tela Início (acessos de hoje, 7 dias, média por dia útil, total e visitantes) | Implementada em 09/12/2026 |
-| F16 | Botão "Iniciar Abertura" na ficha da demanda (Status 0 com Processo de contratação) | Implementada em 09/12/2026 |
+| F16 | Botão "Iniciar Abertura" na ficha da demanda (Status 0 com Processo de contratação) | Implementada em 09/12/2026 (aprovada pelo usuário em 10/12/2026) |
 
 ---
 

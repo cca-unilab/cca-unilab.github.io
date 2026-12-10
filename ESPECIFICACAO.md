@@ -28,8 +28,8 @@ sempre que possível, automatizada — da demanda até o acompanhamento dos praz
 
 ### Também faz parte do objetivo
 - **Integrações com sistemas do governo**, como o PNCP, sempre que possível.
-- **Consulta por pessoas de fora da CCA**: painéis e calendário de contratações (visitantes) e painéis
-  próprios para a gestão superior.
+- **Consulta por pessoas de fora da CCA**: painéis e calendário de contratações (visitantes). A gestão superior usa a
+  mesma visão de visitante ou pede login (decidido em 10/12/2026: sem painéis próprios).
 - **Possibilidade remota**: um canal (chat) para as unidades tirarem dúvidas pontuais sobre os processos.
 
 ### Ponto de partida
@@ -131,7 +131,7 @@ Cada usuário tem três partes:
 | Perfil | Como acessa | O que vê |
 |---|---|---|
 | **Visitante** | Pelo link direto (`…/#/visitante`) ou pelo botão **"Entrar como visitante"** da tela de login, sem usuário nem senha (F14, 07/12/2026) | **Só duas telas:** Calendário de Contratações (a mesma lista da equipe; tocar numa demanda não abre nada) e **Painéis CCA** (09/12/2026; seção 8). Todas as outras ficam invisíveis. Nunca vê nomes, CPF, SIAPE, processos, prazos, observações nem agenda; dos valores, só o **estimado** e o **homologado** (nunca o pesquisado). |
-| **Gestão superior** | **Link pessoal** para cada dirigente, sem senha, **revogável individualmente** (ex.: quando muda a gestão) | Painéis específicos e um balanço no estilo da apresentação da DAPC. **Sem observações internas.** *Adiado em 07/12/2026: será planejado numa atualização futura, se a administração superior precisar.* |
+| **Gestão superior** | **Decidido em 10/12/2026: sem acesso próprio.** Usa a visão de visitante ou pede login (como qualquer usuário) | O mesmo do visitante, ou o que o perfil de login permitir. *(A ideia anterior, de link pessoal com painéis específicos, foi descartada.)* |
 
 Todas as demais pessoas entram como **visitantes**.
 
@@ -532,7 +532,7 @@ _Veio do menu DAPC > CheckList do PCA antigo (em uso desde 21/10/2026). Lista de
   `app/src/ui/acoes/checklist.ts`, `app/src/ui/telas/TelaChecklist.tsx`, `app/src/ui/paineis/BlocoChecklist.tsx`,
   `app/src/estilos/checklist.css`. Testes: `app/src/sync/checklist.test.ts`.
 
-#### Tela Relatórios da DAPC — decidida e construída em 09/12/2026 (aguarda a aprovação do usuário)
+#### Tela Relatórios da DAPC — decidida e construída em 09/12/2026, aprovada pelo usuário em 10/12/2026
 _Veio do menu DAPC > Relatórios do PCA antigo (`pagina_dapc_relatorios.js`): o **Relatório Mensal de Acompanhamento**, feito pela
 DAPC para a CCA._
 
@@ -1415,7 +1415,10 @@ por demanda** (pelo menos dois valores; ordena pelo título da coluna). Cada gr�
   **Feita em 07/12/2026** (o usuário pulou o roteiro de teste com colegas): `MODO_TESTE_PNCP = false` e `BUSCA_DIARIA_ATIVA = true`
   em `backend/pncp.js`. Os dois cartões somem de Ajustes e o servidor recusa as duas ações. A busca no PNCP roda todo dia às 6h;
   o gatilho do meio-dia (`gatilhoBackupAutomatico`, `backend/backup.js`) recria o das 6h se ele tiver sumido.
-  - **Recomeço final** (depois dos dias de teste, decidido em 07/12/2026): no dia combinado, o usuário chama o Claude, que
+  - **Sem recomeço final** (decidido em 10/12/2026): o teste com um colega deu certo e os dados estão sendo atualizados
+    corretamente; o sistema segue com os dados atuais e o próximo passo é a **liberação para uso**. O roteiro abaixo fica só
+    como registro, caso um dia seja preciso.
+  - ~~**Recomeço final**~~ (depois dos dias de teste, decidido em 07/12/2026): no dia combinado, o usuário chama o Claude, que
     religa o modo de teste; o usuário faz "Fazer cópia agora" e "Recomeçar dados de trabalho"; o Claude desliga o modo de teste
     de novo. Nos dias de uso o botão nunca aparece. **Segue a regra atual**: apaga fichas (refeitas do PCA), Linha de produção,
     histórico, observações, prazos, ações, DAPC, CheckLists e equipes; mantém usuários, cadastros, feriados, links e leituras do
@@ -1429,7 +1432,8 @@ por demanda** (pelo menos dois valores; ordena pelo título da coluna). Cada gr�
 
 1. **Usuário com várias áreas**: telas juntas ou troca manual de visão.
 2. **Critério do que o visitante vê** (painéis — detalhar). Calendário: decidido em 07/12/2026, a mesma lista da tela Calendário (seção 6). Visitante construído em 07/12/2026 (F14): só Calendário de Contratações e Painéis CCA (decidido em 09/12/2026, seção 8: a mesma tela da equipe, sem o valor pesquisado).
-3. **Conteúdo dos painéis da gestão superior.** Adiado em 07/12/2026 (F14: só o visitante por enquanto).
+3. ~~**Conteúdo dos painéis da gestão superior**~~ — decidido em 10/12/2026: **não haverá painéis próprios**. A gestão superior
+   usa a visão de visitante ou pede login (seção 3.5).
 4. **Chat com as unidades** (possibilidade remota).
 5. **Teste de viabilidade** do backend na conta da Unilab (na primeira interface mínima).
 6. ~~**Contratações só com empenho**~~ — decidido em 28/11/2026: terminam na publicação (seção 5.2).
