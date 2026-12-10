@@ -147,7 +147,7 @@ function validarComVirada(tabelas) {
 const PROP_NOMES_OPCOES = 'NOMES_OPCOES';
 
 function atualizarIntegrantes(tabelas, ctx) {
-  const nomes = JSON.stringify(todosUsuarios(ctx).map(function (u) { return [u.nome, u.ativo, u.integrante, u.areas]; }));
+  const nomes = JSON.stringify(todosUsuarios(ctx).map(function (u) { return [u.nome, u.ativo, u.integrante, u.areas, u.nome_completo]; }));
   const assinatura = ctx.cripto.sha256(nomes);
   if (propriedade(PROP_NOMES_OPCOES) === assinatura) return;
   const banco = bancoDeTabelas(tabelas, ctx.agora);
@@ -157,6 +157,8 @@ function atualizarIntegrantes(tabelas, ctx) {
   if (integrantes) banco.gravar('opcoes', integrantes);
   const pessoas = opcoesPessoas(ctx, atual('pessoas'));
   if (pessoas) banco.gravar('opcoes', pessoas);
+  const nomesCompletos = opcoesPessoasNomes(ctx, atual('pessoas_nomes'));
+  if (nomesCompletos) banco.gravar('opcoes', nomesCompletos);
   gravarPropriedade(PROP_NOMES_OPCOES, assinatura);
 }
 

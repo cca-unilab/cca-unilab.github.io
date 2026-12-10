@@ -31,10 +31,17 @@ describe('equipe de planejamento da demanda', () => {
     expect(ativos()).toHaveLength(3);
   });
 
+  it('10/12/2026: Administrativo também na equipe, para pessoas de fora da CCA', () => {
+    const { pedir, ativos } = ambiente();
+    expect(pedir({ op: 'equipe_incluir', contratacao: 'c1', papel: 'administrativo', funcao: 'titular', pessoa: 'Carla' }).ok).toBe(true);
+    expect(pedir({ op: 'equipe_incluir', contratacao: 'c1', papel: 'administrativo', funcao: 'suplente', pessoa: 'Ana' }).ok).toBe(true);
+    expect(ativos().map((e: { papel: string }) => e.papel)).toEqual(['administrativo', 'administrativo']);
+  });
+
   it('confere papel, função, pessoa da lista e repetição', () => {
     const { pedir } = ambiente();
     const base = { op: 'equipe_incluir', contratacao: 'c1', papel: 'requisitante', funcao: 'titular', pessoa: 'Carla' };
-    expect(pedir({ ...base, papel: 'administrativo' }).ok).toBe(false); // o Administrativo fica na ficha
+    expect(pedir({ ...base, papel: 'chefe' }).ok).toBe(false);
     expect(pedir({ ...base, funcao: 'chefe' }).ok).toBe(false);
     expect(pedir({ ...base, pessoa: 'Desconhecido' }).erro).toMatch(/lista/);
     expect(pedir({ ...base, contratacao: 'x' }).ok).toBe(false);

@@ -28,6 +28,7 @@ Situações possíveis:
 | F14 | Visão de visitante (sem login): só Painéis CCA e Calendário de Contratações; serve também à gestão superior | Implementada em 07/12/2026; Painéis CCA no lugar de Painéis externos e Painel (09/12/2026); sem painéis próprios da gestão superior (10/12/2026) |
 | F15 | Rodapé "Uso do sistema" na tela Início (acessos de hoje, 7 dias, média por dia útil, total e visitantes) | Implementada em 09/12/2026 |
 | F16 | Botão "Iniciar Abertura" na ficha da demanda (Status 0 com Processo de contratação) | Implementada em 09/12/2026 (aprovada pelo usuário em 10/12/2026) |
+| F17 | Equipe de planejamento: papel Administrativo para pessoas de fora da CCA e nome completo na lista de pessoas | Implementada em 10/12/2026 |
 
 ---
 
@@ -599,3 +600,21 @@ _Pedida em 09/12/2026 (texto trazido do chat Dúvidas e informações)._
   - `app/src/ui/paineis/PainelDemanda.tsx`: o botão e a função `iniciarAbertura`; as conferências do Salvar viraram
     `fichasParaSalvar` (usada pelo Salvar e pelo botão). A Abertura usa `registrarNaLinha` (`app/src/ui/acoes/linha.ts`).
   - Estilo `.iniciar-abertura` em `app/src/estilos/formularios.css`. Testes em `app/src/dominio/fichas.test.ts`.
+
+## F17 — Equipe de planejamento: Administrativo de fora da CCA e nome completo na lista
+_Pedida em 10/12/2026._
+
+- **O que o usuário pediu:** "só é possível escolher entre Demandante, Técnico e Requisitante. Ocorre que, em algumas
+  situações nenhum dos membros é da equipe CCA (demandas de engenharia, por exemplo). Então é necessário adicionar a
+  função Administrativo também. Além disso, verifique a possibilidade de acrescentar ao lado do vocativo, na lista
+  suspensa, o nome completo entre parênteses pois há muitos homônimos na Unilab."
+- **Decidido pelo usuário (10/12/2026):** Administrativo como 4º papel da equipe (qualquer pessoa, titular ou suplente);
+  o integrante Administrativo da ficha continua igual. Nome completo entre parênteses na lista, sabendo que ele chega ao
+  aparelho de todos os usuários.
+- **O que foi feito (10/12/2026):**
+  - Servidor: `PAPEIS_EQUIPE` com `administrativo` em `backend/linha_nucleo.js`; nova função `opcoesPessoasNomes` em
+    `backend/acesso_nucleo.js` (lista `pessoas_nomes`: "vocativo<TAB>nome completo"); `atualizarIntegrantes` em
+    `backend/acesso.js` grava essa lista e passa a notar mudança de nome completo.
+  - App: `PAPEIS_EQUIPE` em `app/src/dominio/tipos.ts`; em `app/src/ui/paineis/BlocoEquipe.tsx`, nova função
+    `nomesCompletos`, a linha "Administrativo" junta ficha e equipe, e a lista mostra "Vocativo (Nome completo)".
+  - Testes: `app/src/sync/equipe.test.ts` e `app/src/dominio/cadastros.test.ts`.

@@ -12,6 +12,18 @@ import { useUsuario } from '../sessao';
 import { usePedido } from './usePedido';
 
 const PAPEIS = Object.entries(PAPEIS_EQUIPE) as [PapelEquipe, string][];
+// A linha "Administrativo" da lista junta o integrante da ficha e os de fora da CCA incluídos na equipe (10/12/2026)
+const PAPEIS_DA_LISTA = PAPEIS.filter(([chave]) => chave !== 'administrativo');
+
+/** "pessoas_nomes": "vocativo<TAB>nome completo" → mapa vocativo → nome completo (10/12/2026, homônimos). */
+export function nomesCompletos(valores: string[]): Map<string, string> {
+  const mapa = new Map<string, string>();
+  for (const v of valores) {
+    const [vocativo, completo] = v.split('\t');
+    if (vocativo && completo && completo !== vocativo) mapa.set(vocativo, completo);
+  }
+  return mapa;
+}
 const FUNCOES: { valor: IntegranteEquipe['funcao']; rotulo: string }[] = [
   { valor: 'titular', rotulo: 'Titular' },
   { valor: 'suplente', rotulo: 'Suplente' },
@@ -23,7 +35,9 @@ export function BlocoEquipe({ id, ficha }: { id: string; ficha: Ficha }) {
   const equipe = useEntidade('equipes')
     .filter((e) => e.contratacao === id && e.situacao === 'ativo')
     .sort((a, b) => Number(a.funcao === 'suplente') - Number(b.funcao === 'suplente') || a.pessoa.localeCompare(b.pessoa, 'pt-BR'));
-  const pessoas = useEntidade('opcoes').find((o) => o.id === 'pessoas')?.valores ?? [];
+  const opcoes = useEntidade('opcoes');
+  const pessoas = opcoes.find((o) => o.id === 'pessoas')?.valores ?? [];
+  const completos = nomesCompletos(opcoes.find((o) => o.id === 'pessoas_nomes')?.valores ?? []);
   const { erro, ocupado, executar } = usePedido();
   const [papel, setPapel] = useState<PapelEquipe>('demandante');
   const [funcao, setFuncao] = useState<IntegranteEquipe['funcao']>('titular');
@@ -45,6 +59,18 @@ export function BlocoEquipe({ id, ficha }: { id: string; ficha: Ficha }) {
   }
 
   const resumo = equipe.length + (ficha.integrante_titular ? 1 : 0) + (ficha.integrante_suplente ? 1 : 0);
+  const pessoaNaLista = (e: IntegranteEquipe) => (
+    <span key={e.id} class="linha">
+      {e.pessoa} ({e.funcao})
+      {pode && (
+        <button type="button" class="link-inline" disabled={ocupado} onClick={() => void retirar(e)}>
+          tirar
+        </button>
+      )}
+    </span>
+  );
+  const administrativosDeFora = equipe.filter((e) => e.papel === 'administrativo');
+  const daFicha = [ficha.integrante_titular && `${ficha.integrante_titular} (titular)`, ficha.integrante_suplente && `${ficha.integrante_suplente} (suplente)`].filter(Boolean).join(' · ');
   return (
     <details class="outra-etapa bloco-dapc" open={equipe.length > 0}>
       <summary>
@@ -53,26 +79,19 @@ export function BlocoEquipe({ id, ficha }: { id: string; ficha: Ficha }) {
       <ul class="info-lista">
         <li>
           <span>Administrativo</span>
-          <strong>{[ficha.integrante_titular && `${ficha.integrante_titular} (titular)`, ficha.integrante_suplente && `${ficha.integrante_suplente} (suplente)`].filter(Boolean).join(' · ') || '—'}</strong>
+          <strong>
+            {daFicha && <span class="linha">{daFicha}</span>}
+            {administrativosDeFora.map(pessoaNaLista)}
+            {!daFicha && !administrativosDeFora.length && '—'}
+          </strong>
         </li>
-        {PAPEIS.map(([chave, rotulo]) => {
+        {PAPEIS_DA_LISTA.map(([chave, rotulo]) => {
           const doPapel = equipe.filter((e) => e.papel === chave);
           return (
             <li key={chave}>
               <span>{rotulo}</span>
               <strong>
-                {doPapel.length
-                  ? doPapel.map((e) => (
-                      <span key={e.id} class="linha">
-                        {e.pessoa} ({e.funcao})
-                        {pode && (
-                          <button type="button" class="link-inline" disabled={ocupado} onClick={() => void retirar(e)}>
-                            tirar
-                          </button>
-                        )}
-                      </span>
-                    ))
-                  : '—'}
+                {doPapel.length ? doPapel.map(pessoaNaLista) : '—'}
               </strong>
             </li>
           );
@@ -105,7 +124,9 @@ export function BlocoEquipe({ id, ficha }: { id: string; ficha: Ficha }) {
             <select class="campo" value={pessoa} disabled={ocupado} onChange={(e) => setPessoa(e.currentTarget.value)}>
               <option value="">Escolha…</option>
               {escolhiveis.map((p) => (
-                <option key={p}>{p}</option>
+                <option key={p} value={p}>
+                  {completos.has(p) ? `${p} (${completos.get(p)})` : p}
+                </option>
               ))}
             </select>
             {!pessoas.length && <small>A lista vem da tela Usuários (Administração). Peça ao administrador para cadastrar as pessoas.</small>}

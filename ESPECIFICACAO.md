@@ -1066,6 +1066,12 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
   **Técnico** e **Requisitante** (outras unidades; raramente a DAPC é Demandante), cada um com **vários titulares e suplentes**.
 - As pessoas vêm da lista **pessoas** (todas as ativas da tela Usuários). **Coordenação e DAPC** incluem e tiram; todos veem.
   Tirar não apaga: o registro fica como "retirado". Mudar o vocativo de alguém atualiza as equipes.
+- **10/12/2026 (pedido do usuário):** **Administrativo também na equipe**, para pessoas de **fora da CCA** (ex.: demandas
+  de engenharia, em que ninguém da equipe é da CCA), com titulares e suplentes. A linha "Administrativo" mostra o
+  integrante da ficha e os incluídos na equipe; o integrante da ficha continua igual (Início, Agenda, PCA). Na lista de
+  pessoas aparece o **nome completo entre parênteses** ao lado do vocativo ("Ana (Ana Maria de Souza)"), por causa dos
+  homônimos; grava-se o vocativo. Lista `pessoas_nomes` (`opcoesPessoasNomes`, `backend/acesso_nucleo.js`) — o nome
+  completo chega ao aparelho de todos os usuários (aprovado pelo usuário).
 - Aba **Equipes** (só o servidor grava; ação "linha", operações `equipe_incluir` e `equipe_retirar`, em
   `backend/linha_nucleo.js`). Tela: `app/src/ui/paineis/BlocoEquipe.tsx`. Testes: `app/src/sync/equipe.test.ts`.
 

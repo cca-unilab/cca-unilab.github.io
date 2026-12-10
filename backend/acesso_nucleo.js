@@ -483,6 +483,21 @@ function opcoesPessoas(ctx, atual) {
 }
 
 /**
+ * Lista "pessoas_nomes" (10/12/2026): "vocativo<TAB>nome completo" de cada pessoa ativa que tem o nome completo, para a
+ * lista da equipe de planejamento mostrar "Ana (Ana Maria de Souza)" — há muitos homônimos na Unilab. O que se grava na
+ * equipe continua sendo o vocativo (lista "pessoas"). Os nomes não têm TAB (cadastroDaPessoa troca espaços por um só).
+ * Aprovado pelo usuário: o nome completo chega ao aparelho de todos os usuários (nome de servidor não é dado sensível).
+ */
+function opcoesPessoasNomes(ctx, atual) {
+  const valores = todosUsuarios(ctx)
+    .filter(function (u) { return u.ativo && u.nome_completo; })
+    .map(function (u) { return u.nome + '\t' + u.nome_completo; })
+    .sort(function (a, b) { return a.localeCompare(b); });
+  if (atual && JSON.stringify(atual.valores) === JSON.stringify(valores)) return null;
+  return { id: 'pessoas_nomes', valores: valores, criado_em: atual ? atual.criado_em : ctx.agora, atualizado_em: ctx.agora };
+}
+
+/**
  * Confere e limpa os dados de cadastro da pessoa (F10). Devolve { erro } ou os campos prontos. Campo que não veio no
  * pedido mantém o valor atual (ex.: o CPF, que só o Administrador vê e envia).
  */
@@ -925,6 +940,6 @@ if (typeof module !== 'undefined') {
     usuarioPublico: usuarioPublico, poderes: poderes, SEM_PRAZO: SEM_PRAZO,
     definirSenhaAdmin: definirSenhaAdmin, entrarModoAdmin: entrarModoAdmin, sairModoAdmin: sairModoAdmin,
     definirSubstituto: definirSubstituto, delegarAdministrador: delegarAdministrador,
-    aniversarioDe: aniversarioDe, opcoesIntegrantes: opcoesIntegrantes, opcoesPessoas: opcoesPessoas, pessoaDaLista: pessoaDaLista, cpfValido: cpfValido, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
+    aniversarioDe: aniversarioDe, opcoesIntegrantes: opcoesIntegrantes, opcoesPessoas: opcoesPessoas, opcoesPessoasNomes: opcoesPessoasNomes, pessoaDaLista: pessoaDaLista, cpfValido: cpfValido, usuariosParaCadastro: usuariosParaCadastro, nomeDoUsuario: nomeDoUsuario, listarAuditoria: listarAuditoria, registrarVerComo: registrarVerComo,
   };
 }

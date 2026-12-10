@@ -408,8 +408,9 @@ function marcarListaPeloChecklist(ctx, contratacao, ligar) {
 const DO_HISTORICO_LINHA = ['hist_editar', 'hist_retirar', 'hist_anotar'];
 // Não precisam de a demanda estar na linha (cada uma confere quem pede)
 const SEM_LINHA = ['registrar', 'dados_dapc', 'equipe_incluir', 'equipe_retirar'].concat(DO_HISTORICO_LINHA);
-// F10: papéis da equipe de planejamento (o Administrativo fica na ficha)
-const PAPEIS_EQUIPE = ['demandante', 'tecnico', 'requisitante'];
+// F10: papéis da equipe de planejamento. O Administrativo da CCA/DAPC continua na ficha; 10/12/2026: "administrativo"
+// também na equipe, para pessoas de fora da CCA (ex.: demandas de engenharia, em que ninguém da equipe é da CCA).
+const PAPEIS_EQUIPE = ['demandante', 'tecnico', 'requisitante', 'administrativo'];
 const FUNCOES_EQUIPE = ['titular', 'suplente'];
 const SO_COORDENACAO_LINHA = ['pular', 'caminho', 'corrigir_data', 'corrigir_etapa', 'acertar_status'];
 
@@ -725,7 +726,7 @@ const OPERACOES_LINHA = {
     if (!atuaNaLinha(ctx, ['DAPC'])) return erroLinha('Quem monta a equipe é a Coordenação ou a DAPC.', 403);
     const c = acharLinhaPor(ctx, 'contratacoes', req.contratacao);
     if (!c) return erroLinha('Demanda não encontrada.');
-    if (PAPEIS_EQUIPE.indexOf(String(req.papel)) === -1) return erroLinha('Escolha o papel (Demandante, Técnico ou Requisitante).');
+    if (PAPEIS_EQUIPE.indexOf(String(req.papel)) === -1) return erroLinha('Escolha o papel (Demandante, Técnico, Requisitante ou Administrativo).');
     if (FUNCOES_EQUIPE.indexOf(String(req.funcao)) === -1) return erroLinha('Escolha titular ou suplente.');
     const pessoa = textoLinha(req.pessoa);
     const lista = acharLinhaPor(ctx, 'opcoes', 'pessoas');

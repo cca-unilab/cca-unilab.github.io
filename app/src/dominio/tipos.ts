@@ -314,8 +314,11 @@ export interface PcaMantido extends Registro {
   usuario: string;
 }
 
-/** F10: papéis da equipe de planejamento (o integrante Administrativo fica na ficha). */
-export const PAPEIS_EQUIPE = { demandante: 'Demandante', tecnico: 'Técnico', requisitante: 'Requisitante' } as const;
+/**
+ * F10: papéis da equipe de planejamento. O Administrativo da CCA/DAPC fica na ficha; 10/12/2026: "Administrativo" também
+ * na equipe, para pessoas de fora da CCA (demandas de engenharia, por exemplo).
+ */
+export const PAPEIS_EQUIPE = { demandante: 'Demandante', tecnico: 'Técnico', requisitante: 'Requisitante', administrativo: 'Administrativo' } as const;
 export type PapelEquipe = keyof typeof PAPEIS_EQUIPE;
 
 /** F10: uma pessoa na equipe de planejamento da demanda. Só o servidor grava (equipe_incluir / equipe_retirar). */
