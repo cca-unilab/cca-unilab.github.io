@@ -173,12 +173,15 @@ export function PainelCaminhoLinha({ id, copia }: { id: string; copia?: string }
   const [descricao, setDescricao] = useState('');
   const [etapas, setEtapas] = useState<Etapas>({});
   const [ativo, setAtivo] = useState(true);
+  /** Etapas abertas no painel: começam todas recolhidas, só com o interruptor à vista (pedido de 11/12/2026). */
+  const [abertas, setAbertas] = useState<ReadonlySet<number>>(new Set());
   useEffect(() => {
     setNome(salvo?.rotulo ?? (origem ? `${origem.rotulo} (cópia)` : ''));
     setDescricao(salvo?.descricao ?? origem?.descricao ?? '');
     setEtapas(id ? copiaDasEtapas(chave) : copia ? copiaDasEtapas(copia) : etapasMinimas());
     setAtivo(salvo?.ativo ?? true);
   }, [id, copia, salvo?.rotulo, salvo?.ativo]);
+  useEffect(() => setAbertas(new Set()), [id, copia]);
   const usados = useMemo(() => new Set(Object.values(etapas).flat().map((x) => x.chave)), [etapas]);
   if (id && !salvo) return <p class="dica">Caminho não encontrado.</p>;
   if (chave === 'a_definir') return <p class="dica">O caminho “A definir” vale só até a modalidade ser definida e não se altera.</p>;
@@ -195,6 +198,13 @@ export function PainelCaminhoLinha({ id, copia }: { id: string; copia?: string }
     if (ligar) r[e] = [];
     else delete r[e];
     setEtapas(r);
+    abrirEtapa(e, ligar);
+  };
+  const abrirEtapa = (e: number, abrir: boolean) => {
+    const n = new Set(abertas);
+    if (abrir) n.add(e);
+    else n.delete(e);
+    setAbertas(n);
   };
   const mover = (e: number, i: number, d: -1 | 1) => {
     const lista = [...etapas[e]];
@@ -242,15 +252,22 @@ export function PainelCaminhoLinha({ id, copia }: { id: string; copia?: string }
       {COLUNAS.map((e) => {
         const ligada = e in etapas;
         const fixa = ETAPAS_FIXAS.includes(e);
+        const aberta = abertas.has(e);
         return (
           <section key={e} class={`etapa-caminho${ligada ? '' : ' desligada'}`} aria-label={ETAPAS[e].rotulo}>
-            <label class="interruptor">
-              <span>
-                {e} · {ETAPAS[e].rotulo} <small> — {rotuloAreas(ETAPAS[e].areas)}{fixa ? ' · todo caminho passa por ela' : ''}</small>
-              </span>
-              <input type="checkbox" aria-label={`${ETAPAS[e].rotulo} neste caminho`} checked={ligada} disabled={travado || fixa} onChange={(ev) => ligarEtapa(e, ev.currentTarget.checked)} />
-            </label>
-            {ligada && (
+            <div class="cabeca-etapa">
+              <button type="button" class="abrir-etapa" aria-expanded={ligada && aberta} disabled={!ligada} onClick={() => abrirEtapa(e, !aberta)}>
+                <span class="seta" aria-hidden="true">{ligada ? (aberta ? '▾' : '▸') : ''}</span>
+                <span>
+                  {e} · {ETAPAS[e].rotulo}
+                  <small> {ligada ? `· ${etapas[e].length} ${etapas[e].length === 1 ? 'item' : 'itens'}` : '· não passa por ela'}</small>
+                </span>
+              </button>
+              <label class="interruptor" title={fixa ? 'Todo caminho passa por ela' : undefined}>
+                <input type="checkbox" aria-label={`${ETAPAS[e].rotulo} neste caminho`} checked={ligada} disabled={travado || fixa} onChange={(ev) => ligarEtapa(e, ev.currentTarget.checked)} />
+              </label>
+            </div>
+            {ligada && aberta && (
               <>
                 <ul class="itens-caminho">
                   {etapas[e].map((x, i) => {

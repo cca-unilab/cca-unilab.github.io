@@ -108,3 +108,29 @@ a.link { text-decoration: none; }
 .item-etapa[data-situacao='na'] .sinal-item, .item-etapa.marcado[data-situacao='na'] summary { color: var(--texto-2); }
 .item-etapa .detalhe-item { display: flex; flex-direction: column; gap: 2px; padding: 0 0 10px 34px; }
 .item-etapa .acoes-item { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+/* ---- Mapa dos caminhos (11/12/2026) ---- */
+.mapa-caminho { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.trilho-caminho { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 12px; }
+.etapa-mapa { border-top: 3px solid var(--primaria); padding-top: 8px; min-width: 0; }
+.etapa-mapa h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.etapa-mapa > small { color: var(--texto-2); font-size: 13px; }
+.etapa-mapa ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.etapa-mapa ul li { display: flex; gap: 7px; align-items: baseline; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.etapa-mapa .link { margin-top: 6px; font-size: 13.5px; }
+.bolinha { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; transform: translateY(1px); }
+.bolinha.essencial { background: var(--texto); }
+.bolinha.obrigatorio { border: 1.5px solid var(--texto); }
+.bolinha.opcional { border: 1.5px dashed var(--texto-2); }
+.legenda-mapa { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 20px 0 0; color: var(--texto-2); font-size: 13.5px; }
+.legenda-mapa > span { display: inline-flex; align-items: center; gap: 6px; }
+.comparacao-caminhos { margin-top: 16px; overflow-x: auto; }
+.linha-comparacao { display: grid; grid-template-columns: minmax(150px, 2fr) repeat(8, minmax(44px, 1fr)); gap: 4px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borda); min-width: 560px; }
+.linha-comparacao.cabeca { font-size: 13px; color: var(--texto-2); }
+.linha-comparacao.cabeca span { display: flex; flex-direction: column; text-align: center; }
+.linha-comparacao.cabeca span:first-child { text-align: left; }
+.linha-comparacao.cabeca small { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-comparacao strong { font-weight: 600; }
+.linha-comparacao .passa, .linha-comparacao .nao-passa { text-align: center; border-radius: var(--raio); padding: 4px 0; font-size: 14px; }
+.linha-comparacao .passa { background: var(--superficie-2); font-weight: 600; }
+.linha-comparacao .nao-passa { color: var(--texto-2); }

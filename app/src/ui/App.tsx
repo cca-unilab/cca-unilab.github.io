@@ -12,6 +12,7 @@ import { TelaPlano } from './telas/TelaPlano';
 import { TelaDemandas } from './telas/TelaDemandas';
 import { TelaPrazos } from './telas/TelaPrazos';
 import { TelaLinha } from './telas/TelaLinha';
+import { TelaMapaCaminhos } from './telas/TelaMapaCaminhos';
 import { TelaAtencao } from './telas/TelaAtencao';
 import { TelaAcompanhamento } from './telas/TelaAcompanhamento';
 import { TelaChecklist } from './telas/TelaChecklist';
@@ -56,6 +57,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   plano: TelaPlano,
   prazos: TelaPrazos,
   linha: TelaLinha,
+  caminhos: TelaMapaCaminhos,
   atencao: TelaAtencao,
   cadastros: TelaCadastros,
   virada: TelaVirada,

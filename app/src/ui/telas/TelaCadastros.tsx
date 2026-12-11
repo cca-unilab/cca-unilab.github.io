@@ -22,7 +22,7 @@ const ABAS: { id: Aba; rotulo: string; novo: string }[] = [
 ];
 
 export function TelaCadastros() {
-  const { abrirPainel } = useEstado();
+  const { abrirPainel, fecharPainel } = useEstado();
   const coord = editaTudo(useUsuario());
   const [aba, setAba] = useState<Aba>('unidade');
   return (
@@ -41,7 +41,7 @@ export function TelaCadastros() {
         <div class="filtros">
           <div class="segmentado" role="radiogroup" aria-label="Cadastro">
             {ABAS.map((a) => (
-              <button key={a.id} role="radio" aria-checked={aba === a.id} onClick={() => setAba(a.id)}>
+              <button key={a.id} role="radio" aria-checked={aba === a.id} onClick={() => { if (a.id !== aba) fecharPainel(); setAba(a.id); }}>
                 {a.rotulo}
               </button>
             ))}

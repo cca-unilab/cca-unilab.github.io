@@ -1203,6 +1203,24 @@ do SEI, da DAPC e do CheckList leem dele; a tela monta o mesmo catálogo sempre 
   `app/src/ui/paineis/PainelCaminhos.tsx` (`PainelItemLinha`, `PainelCaminhoLinha`, `caminhosDoItem`),
   `app/src/ui/telas/TelaCadastros.tsx` (`AbaItens`, `AbaCaminhos`), `app/src/ui/acoes/cadastros.ts` (`salvarItemLinha`,
   `salvarCaminhoLinha`). Testes: `app/src/sync/caminhos.test.ts`.
+- **Ajustes de 11/12/2026 (pedido do usuário):** ao trocar de aba em Cadastros, o painel lateral aberto **fecha**. No painel
+  do caminho, as etapas ficam **recolhidas** ao abrir, cada uma só com o nome, a quantidade de itens e o interruptor; um toque
+  no nome abre a etapa (ligar uma etapa já a abre).
+- **Cadastrados no sistema real (11/12/2026):** itens "Aceite do órgão gerenciador" e "Aceite do fornecedor" (CCA, também
+  DCCA); caminho **Adesão a ata** (Abertura → Planejamento, com o TR final → Preparação: minuta do contrato e os dois aceites,
+  obrigatórios → Empenho → Formalização: "Contrato assinado"; sem Análise Jurídica, como no 88/2026). A modalidade "Adesão a
+  Ata Vigente" aponta para ele. O 88/2026 (van) trocou de caminho e foi corrigido para a Preparação, aguardando a minuta.
+  **Pendentes:** a Adesão a IRP (ainda em Registro de preços) e a outra ficha de "Adesão a Ata Vigente".
+
+#### Tela Mapa dos caminhos — decidida e construída em 11/12/2026
+Menu Acompanhamento, logo depois da Linha de produção; **só leitura, para todos** (não mexe nas telas existentes).
+- Botões no topo escolhem o caminho (os ativos). Para o escolhido: as **etapas em sequência**, cada uma com a área e, embaixo,
+  os documentos e marcos, **com o nível** — bolinha cheia = essencial, contorno = obrigatório, tracejada = opcional
+  (essenciais primeiro). Etapa com mais de 5 itens mostra 4 e "+ N itens". Embaixo: "Não passa por: …" e as modalidades
+  que apontam para o caminho.
+- **Comparar todos**: uma linha por caminho e uma coluna por etapa, com o número de itens ou "–" quando não passa.
+- Arquivos: `app/src/ui/telas/TelaMapaCaminhos.tsx` (`TelaMapaCaminhos`, `MapaDoCaminho`, `Comparacao`, `Legenda`),
+  `app/src/ui/rotas.ts` (tela `caminhos`), `app/src/ui/App.tsx`, `app/src/estilos/linha.css`.
 
 ### Do sistema atual
 - **Saem**: Avaliação GUT (substituída pela prioridade) e Reconciliar Planilha (a sincronização automática a torna

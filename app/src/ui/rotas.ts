@@ -17,7 +17,7 @@ const soAdministrador = (u: Usuario | null) => ehAdministrador(u);
 
 export const TELAS = [
   'inicio',
-  'linha', 'calendario', 'atencao',
+  'linha', 'caminhos', 'calendario', 'atencao',
   'demandas', 'plano', 'prazos', 'agenda', 'cadastros', 'virada', 'externos',
   'dapc-acompanhamento', 'dapc-checklist', 'dapc-relatorios', 'dapc-painel',
   'dilic-licitacoes', 'dilic-editais', 'dilic-resultados',
@@ -72,6 +72,9 @@ export const GRUPOS: GrupoMenu[] = [
         descricao: 'Calendário de Contratações do ano: demandas em andamento (com a etapa), previstas (na ordem de processamento) e concluídas.' },
       { tela: 'linha', rotulo: 'Linha de produção', Icone: IconeFluxo, origem: 'linha',
         descricao: 'Os processos em colunas, uma por etapa (da Abertura à Formalização), com o que falta, de qual área e o prazo de cada um.' },
+      // 11/12/2026: só leitura, para todos; os caminhos se alteram em Cadastros → Caminhos
+      { tela: 'caminhos', rotulo: 'Mapa dos caminhos', Icone: IconeFluxo, origem: 'linha',
+        descricao: 'Cada caminho da Linha de produção numa linha só: as etapas e os documentos e marcos de cada uma, com o nível.' },
       { tela: 'agenda', rotulo: 'Agenda', Icone: IconeCalendario,
         descricao: 'Férias, recessos, ausências e aniversários. Cada pessoa registra os seus; o Chefe de Divisão, os da sua área; a Coordenação, todos.' },
       // 09/12/2026: a tela "Painel" saiu; ficou só esta, renomeada de "Painéis externos" (equipe e visitante)
