@@ -1098,7 +1098,7 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 - **Privacidade**: os registros ficam numa aba **só do servidor** (Ausencias) e não vão para os aparelhos pela sincronização;
   cada pessoa recebe só o que pode ver (precisa de internet, como a tela Usuários).
 
-#### Calendário de Contratações — decidido e construído em 07/12/2026
+#### Calendário de Contratações — decidido e construído em 07/12/2026; aprovado pelo usuário em 11/12/2026
 **Decidido pelo usuário:** o Calendário segue o **padrão do sistema antigo** (lista, não grade de dias), em três grupos:
 **Demandas em andamento**, **Demandas previstas** e **Demandas concluídas**. Prazos, feriados e ausências **não entram**
 (ficam nas telas Prazos e Agenda; a regra de quem vê as ausências não muda).
