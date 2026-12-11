@@ -22,6 +22,7 @@ import { TelaCalendario } from './telas/TelaCalendario';
 import { TelaPaineis } from './telas/TelaPaineis';
 import { PainelAusencia } from './paineis/PainelAusencia';
 import { PainelCadastro } from './paineis/PainelCadastros';
+import { PainelCaminhoLinha, PainelItemLinha } from './paineis/PainelCaminhos';
 import { TelaAjustes } from './telas/TelaAjustes';
 import { TelaUsuarios } from './telas/TelaUsuarios';
 import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
@@ -46,7 +47,7 @@ import { PainelLinha } from './paineis/PainelLinha';
 import { PainelPca } from './paineis/PainelPca';
 import { PainelFeriados } from './paineis/PainelFeriados';
 import { buscar } from '../dados/repositorio';
-import { useConsulta } from '../dados/ganchos';
+import { useCatalogoLinha, useConsulta } from '../dados/ganchos';
 
 /** ► Nova tela: acrescente aqui (e em TELAS/GRUPOS, em rotas.ts). As que faltam mostram "Em construção". */
 const TELA: Partial<Record<Tela, () => JSX.Element>> = {
@@ -80,6 +81,8 @@ function TituloPainel({ painel }: { painel: Painel }) {
   if (painel.tipo === 'feriados') return <>Feriados</>;
   if (painel.tipo === 'pca') return <>Atualizar pelo PCA</>;
   if (painel.tipo === 'ausencia') return <>{painel.id ? 'Férias, recesso ou ausência' : 'Registrar férias, recesso ou ausência'}</>;
+  if (painel.tipo === 'item_linha') return <>{painel.id ? 'Documento ou marco' : 'Novo documento ou marco'}</>;
+  if (painel.tipo === 'caminho_linha') return <>{painel.id ? 'Caminho' : painel.copia ? 'Cópia de caminho' : 'Novo caminho'}</>;
   if (painel.tipo === 'unidade' || painel.tipo === 'modalidade') return <>{painel.id ? '' : 'Nova '}{painel.tipo === 'unidade' ? (painel.id ? 'Unidade' : 'unidade') : painel.id ? 'Modalidade' : 'modalidade'}</>;
   return <TituloContratacao id={painel.id} />;
 }
@@ -137,6 +140,10 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
     case 'unidade':
     case 'modalidade':
       return <PainelCadastro key={painel.tipo + painel.id} tipo={painel.tipo} id={painel.id} />;
+    case 'item_linha':
+      return <PainelItemLinha key={painel.id} id={painel.id} />;
+    case 'caminho_linha':
+      return <PainelCaminhoLinha key={painel.id + (painel.copia ?? '')} id={painel.id} copia={painel.copia} />;
     case 'pca':
       return <PainelPca />;
     case 'feriados':
@@ -149,6 +156,7 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
 }
 
 function Estrutura() {
+  useCatalogoLinha();
   const tela = useTela();
   const usuario = useUsuario();
   const { painel, fecharPainel } = useEstado();

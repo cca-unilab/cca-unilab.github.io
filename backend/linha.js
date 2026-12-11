@@ -7,8 +7,11 @@ function atenderLinha(tabelas, ctx, u, req) {
 
 /** O que as regras da linha precisam: banco, quem pede, datas e renumeração das fichas. */
 function contextoLinha(tabelas, ctx, u) {
+  const banco = bancoDeTabelas(tabelas, ctx.agora);
+  // Os caminhos e os itens cadastrados (Cadastros → Caminhos e Documentos e marcos) valem a cada pedido
+  aplicarCatalogoLinha(banco.listar('cadastros'));
   return {
-    banco: bancoDeTabelas(tabelas, ctx.agora),
+    banco: banco,
     coordena: camposPermitidos(u, 'fichas') === '*',
     areas: u.areas || [],
     usuario: u.nome,

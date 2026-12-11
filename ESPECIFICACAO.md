@@ -270,6 +270,9 @@ prorrogações, vigência) é assunto da DCCA, fora da linha da demanda (ver 5.9
   ou a Coordenação** define a **modalidade** (item do Planejamento, obrigatório) e o caminho vem junto; em dispensa (demais)
   e inexigibilidade escolhe-se com contrato ou só com empenho. Da Preparação em diante, o caminho é obrigatório.
 - O sistema **sugere** o caminho pela modalidade; a Coordenação confirma e pode trocá-lo no meio (caso 40/2026), com motivo.
+- **Caminhos editáveis** (decidido e construído em 11/12/2026): os caminhos acima são o **padrão** e passam a ser
+  cadastrados em **Cadastros → Caminhos** (ver "Tela Cadastros", seção 6). A Coordenação altera os 5 e cria outros
+  (ex.: Adesão a ata, Adesão a IRP). As regras e os nomes dos itens acima continuam valendo como padrão.
 
 ### 5.3 Etapas e Status
 O **Status (0 a 6)** continua o mesmo do sistema atual, como **resumo**; a **etapa** é o detalhe dentro dele.
@@ -1141,7 +1144,7 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 #### Tela Cadastros — decidido e construído em 30/11/2026
 - **Integrantes**: em 03/12/2026 (F10) passaram para a tela **Usuários** (cadastro das pessoas, SIAPE e CPF, "pode ser
   integrante", nomes das fichas sem usuário). O botão "Trazer SIAPE e CPF do PCA" saiu (a importação já foi feita).
-  Cadastros ficou com Unidades e Modalidades.
+  Cadastros ficou com Unidades e Modalidades; em 11/12/2026 ganhou "Documentos e marcos" e "Caminhos" (abaixo).
 - **Unidades** e **Modalidades**: começam com a lista do PCA (uma vez; depois o PCA não as muda). Nada é apagado: o item fica
   **inativo**, sai das listas e continua nas fichas. **Renomear** atualiza as fichas, com aviso de quantas. Cada modalidade tem o(s)
   **caminho(s)** da Linha de produção; mudar o caminho não mexe nos processos que já têm um.
@@ -1151,6 +1154,55 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
   `nomeDoUsuario`), `backend/linha_nucleo.js` (`caminhosCadastrados`), `app/src/dominio/cadastros.ts`, `app/src/dominio/linha.ts`
   (`caminhosCadastrados`, `caminhoInicial`), `app/src/ui/acoes/cadastros.ts`, `app/src/ui/telas/TelaCadastros.tsx`,
   `app/src/ui/paineis/PainelCadastros.tsx`. Testes: `app/src/dominio/cadastros.test.ts`.
+
+#### Cadastros → "Documentos e marcos" e "Caminhos" — decidido e construído em 11/12/2026
+**Por quê:** a Adesão a ata e a Adesão a IRP não tinham caminho. O processo 88/2026 (van com acessibilidade, "Adesão a Ata
+Vigente") ficou no caminho Registro de preços: na Preparação, edital e "Minuta da ata" eram "não se aplica" e a única coisa
+feita, a minuta do contrato, é **opcional** nesse caminho. Sem nenhum item obrigatório feito, a etapa não concluía, e foi
+pulada pela Coordenação.
+
+**Decisões do usuário (11/12/2026):**
+- O **caminho é a peça central**: cada caminho tem as suas etapas e, em cada etapa, os seus itens; cada **modalidade aponta
+  para um ou mais caminhos** (em Modalidades, como antes). Botão **Duplicar** para criar um caminho parecido.
+- Nomes das abas: **"Documentos e marcos"** (há itens que não são documentos: "Sessão realizada", "Modalidade definida") e
+  **"Caminhos"**.
+- A mudança num caminho **vale na hora** para todos os processos dele, com estas proteções:
+  - as marcações já feitas **nunca se apagam** (ficam guardadas pela chave do item);
+  - etapa já concluída **não reabre** sozinha, e nenhuma etapa conclui sozinha por causa da mudança;
+  - se a **etapa atual sair do caminho**, o processo vai para a **etapa seguinte** dele (registro "pulada", motivo "A etapa
+    saiu do caminho"); o Status acompanha só nas demandas em andamento (1 a 4); suspensas e canceladas guardam a etapa nova;
+  - item obrigatório novo na etapa atual: a etapa **espera** por ele. Antes de salvar, a tela avisa quantos processos mudam de etapa.
+- Começa com os **5 caminhos de 5.2 idênticos** (um teste compara item por item, e as pistas do SEI, com as regras fixas de antes).
+
+**Documentos e marcos** (cada item): nome; área responsável e "também podem marcar"; documentos do SEI que o reconhecem
+(entre os que o SEI já reconhece, seção 7); quais valem (qualquer momento, antes ou depois do parecer); "preencher sozinho ao
+conferir no SEI" (desligado = só sugere); ativo ou inativo, sem apagar. A **chave** nasce do nome e não muda mais.
+- **Itens do sistema** (os 26 do padrão: portaria, ETP, TR final, parecer, homologação, nota, fecho, modalidade, valor, lista…):
+  outras telas usam a chave (DAPC, Relatórios, CheckList, Prazos, Status, SEI). Mudam de nome e de etapa, **não se desativam**.
+- Item novo não se desativa enquanto estiver em algum caminho ativo.
+- Nomes que mudaram só no cadastro (na Linha continuam iguais): "Minuta do contrato (registro de preços)" e "Fecho: contrato,
+  ata ou extrato" (cada caminho dá o nome do seu fecho).
+
+**Caminhos** (cada um): nome, descrição, etapas (1 a 8) e, em cada etapa, os itens com o nível — **essencial** (não aceita
+"não se aplica"), **obrigatório** (feito ou "não se aplica", com motivo) ou **opcional** (não faz falta). O fecho tem o nome
+próprio em cada caminho. Caminho inativo sai das escolhas; os processos que já o seguem continuam nele. O "A definir" não se altera.
+
+**Regras fixas** (o servidor confere): todo caminho passa pela **Abertura, Planejamento e Formalização**; o Planejamento tem
+"Modalidade definida" (essencial); a Formalização tem o fecho (essencial) e não se pula; a Análise Jurídica, se houver, tem o
+parecer ou atestado (essencial); cada etapa tem ao menos um item não opcional e só conclui com ao menos um item feito; um item
+fica em uma etapa só. Só a Coordenação altera; todos veem. Sem o TR final, a tela avisa (os Relatórios da DAPC o contam).
+
+**Como funciona:** os registros ficam na entidade `cadastros` (tipos `item_linha`, id "item:chave", e `caminho_linha`, id
+"caminho:chave"; coluna nova `dados`). O servidor monta o catálogo a cada pedido (padrão + cadastrados) e as regras da Linha,
+do SEI, da DAPC e do CheckList leem dele; a tela monta o mesmo catálogo sempre que os cadastros mudam.
+- Arquivos: `backend/linha_nucleo.js` (`ITENS_PADRAO_LINHA`, `caminhosPadraoLinha`, `aplicarCatalogoLinha`, `caminhosAtivosLinha`,
+  `salvarItemLinha`, `salvarCaminhoLinha`, `problemaDoCaminhoLinha`, `ajustarLinhasAoCaminho`), `backend/linha.js` (catálogo em
+  `contextoLinha`), `backend/cadastros.js` e `backend/cadastros_nucleo.js` (operações `item_linha` e `caminho_linha`),
+  `backend/pca.js`, `backend/nucleo.js` (coluna `dados`); `app/src/dominio/linha.ts` (`ITENS_PADRAO`, `caminhosPadrao`,
+  `aplicarCatalogo`), `app/src/dominio/pistas.ts` (`regraDoItem`), `app/src/dados/ganchos.ts` (`useCatalogoLinha`),
+  `app/src/ui/paineis/PainelCaminhos.tsx` (`PainelItemLinha`, `PainelCaminhoLinha`, `caminhosDoItem`),
+  `app/src/ui/telas/TelaCadastros.tsx` (`AbaItens`, `AbaCaminhos`), `app/src/ui/acoes/cadastros.ts` (`salvarItemLinha`,
+  `salvarCaminhoLinha`). Testes: `app/src/sync/caminhos.test.ts`.
 
 ### Do sistema atual
 - **Saem**: Avaliação GUT (substituída pela prioridade) e Reconciliar Planilha (a sincronização automática a torna

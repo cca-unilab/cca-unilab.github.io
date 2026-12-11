@@ -11,6 +11,7 @@ function atenderPca(planilha, ctx, u, req) {
   }
   if (req.op !== 'atualizar' && req.op !== 'aceitar') return { ok: false, erro: 'Operação desconhecida.' };
 
+  aplicarCatalogoLinha(lerRegistros(planilha, 'cadastros')); // caminhos e itens cadastrados (linha_nucleo.js)
   const regras = { ETAPAS_LINHA: ETAPAS_LINHA, CAMINHOS_LINHA: CAMINHOS_LINHA, itensDaEtapa: itensDaEtapa, fichaVazia: fichaVazia, reposicionar: reposicionarFichas };
   const abas = lerAbasPca(req.op === 'aceitar' ? ABAS_PCA : ABAS_PCA.concat(['DAPC_Entregas', 'DAPC_Observacoes', 'Integrantes']));
   const principais = ABAS_PCA.map(function (n) { return abas[n]; }).filter(Boolean);

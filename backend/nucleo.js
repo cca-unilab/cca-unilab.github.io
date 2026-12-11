@@ -159,13 +159,17 @@ const ESQUEMA = {
     somenteServidor: true,
     campos: [['id', 's'], ['valor_pca', 's'], ['usuario', 's'], ['criado_em', 's'], ['atualizado_em', 's']],
   },
-  // Tela Cadastros: unidades e modalidades (gravadas só pelo servidor, pela ação "cadastro"). caminhos: só nas modalidades.
+  // Tela Cadastros: unidades, modalidades e, desde 11/12/2026, os documentos e marcos (tipo item_linha, id "item:chave") e os
+  // caminhos (tipo caminho_linha, id "caminho:chave") da Linha de produção. Gravados só pelo servidor, pela ação "cadastro".
+  // caminhos: só nas modalidades. dados: só nos itens e caminhos.
   cadastros: {
     aba: 'Cadastros',
     somenteServidor: true,
     campos: [
       ['id', 's'], ['tipo', 's'], ['nome', 's'], ['descricao', 's'], ['caminhos', 'j'], ['situacao', 's'], ['usuario', 's'],
       ['criado_em', 's'], ['atualizado_em', 's'],
+      // 11/12/2026: roteiros da Linha de produção (tipos item_linha e caminho_linha; linha_nucleo.js, aplicarCatalogoLinha)
+      ['dados', 'j'],
     ],
   },
   // Listas de opções: modalidades e unidades vêm do cadastro (antes dele, do PCA atual); integrantes, dos usuários. Só o servidor grava.

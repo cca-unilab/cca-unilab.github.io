@@ -227,7 +227,9 @@ export interface Feriado extends Registro {
 
 /** 1 Abertura · 2 Planejamento · 3 Preparação · 4 Análise Jurídica · 5 Ajustes finais · 6 Seleção · 7 Empenho · 8 Formalização · 9 Concluída. */
 export type NumeroEtapa = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-export type Caminho = 'a_definir' | 'licitacao' | 'srp' | 'dispensa_eletronica' | 'direta' | 'empenho';
+/** Chave do caminho: 'a_definir', os 5 de 5.2 (licitacao, srp, dispensa_eletronica, direta, empenho) ou um cadastrado
+ * em Cadastros → Caminhos (11/12/2026). */
+export type Caminho = string;
 
 export interface MarcacaoItem {
   situacao: 'feito' | 'na';
@@ -299,13 +301,16 @@ export interface DadosDapc extends Registro {
 
 /** Tela Cadastros: unidade ou modalidade (gravadas só pelo servidor, ação "cadastro"). Nada é apagado: fica inativo. */
 export interface Cadastro extends Registro {
-  tipo: 'unidade' | 'modalidade';
+  /** item_linha e caminho_linha (11/12/2026): abas "Documentos e marcos" e "Caminhos" (id "item:chave" e "caminho:chave"). */
+  tipo: 'unidade' | 'modalidade' | 'item_linha' | 'caminho_linha';
   nome: string;
   descricao: string;
   /** Só nas modalidades: os caminhos possíveis (com um só, ele vem junto). */
   caminhos: Caminho[];
   situacao: 'ativo' | 'inativo';
   usuario: string;
+  /** Só nos itens e caminhos da Linha de produção (dominio/linha.ts, aplicarCatalogo). */
+  dados?: unknown;
 }
 
 /** "Atualizar pelo PCA": diferença em que se preferiu o valor daqui (id = contratação|campo). Só o servidor grava. */

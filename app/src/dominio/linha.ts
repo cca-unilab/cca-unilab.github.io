@@ -32,22 +32,216 @@ export const ETAPAS: Record<NumeroEtapa, DefinicaoEtapa> = {
 
 export const COLUNAS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
-export interface DefinicaoCaminho {
+/* ---------------- Caminhos e itens: Cadastros → "Documentos e marcos" e "Caminhos" (11/12/2026) ----------------
+ * Iguais a backend/linha_nucleo.js (um teste garante): os padrões são os 5 caminhos de 5.2; o que a Coordenação cadastra
+ * (cadastros dos tipos item_linha e caminho_linha) vale por cima. aplicarCatalogo monta ITENS e CAMINHOS; a tela o chama
+ * sempre que os cadastros mudam (useCatalogoLinha, em ui/App.tsx).
+ */
+
+export const AREAS_LINHA: Area[] = ['CCA', 'DAPC', 'DILIC', 'SAD', 'DCCA'];
+export type NivelItem = 'essencial' | 'obrigatorio' | 'opcional';
+export const NIVEIS: { id: NivelItem; rotulo: string; ajuda: string }[] = [
+  { id: 'essencial', rotulo: 'Essencial', ajuda: 'não aceita “não se aplica”' },
+  { id: 'obrigatorio', rotulo: 'Obrigatório', ajuda: 'feito ou “não se aplica”, com motivo' },
+  { id: 'opcional', rotulo: 'Opcional', ajuda: 'não faz falta para concluir' },
+];
+/** Documentos que o SEI reconhece (REGRAS_PISTAS_SEI, em backend/sei_nucleo.js), na ordem do processo. */
+export const PISTAS_LINHA = [
+  'dfd', 'portaria', 'etp', 'mapa', 'pesquisa', 'dotacao', 'tr', 'lista', 'autoriza_etp_tr', 'autoriza_contratacao', 'minuta_edital',
+  'minuta_ata', 'minuta_contrato', 'parecer', 'manifestacao', 'publicado', 'sessao', 'homologacao', 'publicacao', 'nota', 'extrato',
+  'contrato', 'ata',
+];
+
+/** Um documento ou marco (aba "Documentos e marcos"). */
+export interface DefinicaoItem {
   rotulo: string;
-  etapas: number[];
-  disputa: boolean;
+  areas: Area[];
+  tambem: Area[];
+  /** Documentos do SEI que o reconhecem ([] = o SEI não ajuda). */
+  pistas: string[];
+  /** Só documentos antes/depois do parecer. */
+  quando: '' | 'antes' | 'depois';
+  /** Só sugere; sem dúvida, o servidor preenche sozinho ao conferir no SEI. */
+  duvida: boolean;
+  semPrimeira?: boolean;
+  dispensavel?: boolean;
+  /** Usado por outras telas: renomeia-se, não se desativa. */
+  sistema: boolean;
+  ativo: boolean;
 }
 
-export const CAMINHOS: Record<Caminho, DefinicaoCaminho> = {
-  a_definir: { rotulo: 'A definir', etapas: [1, 2], disputa: false },
-  licitacao: { rotulo: 'Licitação com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: true },
-  srp: { rotulo: 'Registro de preços', etapas: [1, 2, 3, 4, 5, 6, 8], disputa: true },
-  dispensa_eletronica: { rotulo: 'Dispensa eletrônica por valor', etapas: [1, 2, 3, 6, 7, 8], disputa: true },
-  direta: { rotulo: 'Contratação direta sem disputa, com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: false },
-  empenho: { rotulo: 'Só com empenho', etapas: [1, 2, 6, 7, 8], disputa: false },
+/** Item numa etapa de um caminho. rotulo e pistas: só neste caminho (ex.: "Minuta da ata" no registro de preços). */
+export interface EntradaCaminho {
+  chave: string;
+  nivel: NivelItem;
+  rotulo?: string;
+  pistas?: string[];
+}
+
+export interface DefinicaoCaminho {
+  rotulo: string;
+  descricao: string;
+  etapas: number[];
+  itens: Record<number, EntradaCaminho[]>;
+  ativo: boolean;
+  /** Um dos 5 caminhos de 5.2. */
+  sistema: boolean;
+}
+
+const itemPadrao = (rotulo: string, areas: Area[], pistas: string[], quando: DefinicaoItem['quando'], duvida: boolean, extras: Partial<DefinicaoItem> = {}): DefinicaoItem =>
+  ({ rotulo, areas, tambem: [], pistas, quando, duvida, sistema: true, ativo: true, ...extras });
+
+export const ITENS_PADRAO: Record<string, DefinicaoItem> = {
+  dfd: itemPadrao('DFD', ['CCA'], ['dfd'], '', false, { tambem: ['DAPC'] }),
+  portaria: itemPadrao('Portaria da equipe de planejamento publicada', ['CCA'], ['portaria'], '', true, { tambem: ['DAPC'] }),
+  etp: itemPadrao('ETP', ['DAPC'], ['etp'], 'antes', false),
+  modalidade: itemPadrao('Modalidade definida', ['CCA', 'DAPC'], [], '', false),
+  mapa: itemPadrao('Mapa de riscos', ['DAPC'], ['mapa'], 'antes', false),
+  pesquisa: itemPadrao('Pesquisa de preços', ['DAPC'], ['pesquisa'], 'antes', false),
+  dotacao: itemPadrao('Dotação orçamentária', ['DAPC'], ['dotacao'], 'antes', false),
+  tr: itemPadrao('TR minuta (com as marcações da AGU)', ['DAPC'], ['tr'], 'antes', false),
+  analise: itemPadrao('Análise da instrução', ['DAPC'], [], '', false, { dispensavel: true }),
+  tr_final: itemPadrao('TR final (sem marcações)', ['DAPC'], ['tr'], 'depois', true, { semPrimeira: true }),
+  lista: itemPadrao('Lista de verificação', ['DAPC'], ['lista'], 'antes', true),
+  autoriza_etp_tr: itemPadrao('Autorização do ETP/TR', ['DAPC'], ['autoriza_etp_tr'], 'antes', false),
+  autoriza_contratacao: itemPadrao('Autorização da contratação (PROADI ou Reitoria)', ['DAPC'], ['autoriza_contratacao'], 'antes', true),
+  minuta_edital: itemPadrao('Minuta do edital ou aviso', DILIC_SAD, ['minuta_edital'], 'antes', false),
+  minuta_contrato: itemPadrao('Minuta do contrato', ['DCCA'], ['minuta_contrato'], 'antes', false),
+  contrato_srp: itemPadrao('Minuta do contrato (registro de preços)', ['DCCA'], ['minuta_contrato'], 'antes', false),
+  parecer: itemPadrao('Parecer da AGU ou Atestado de Conformidade', ['CCA'], ['parecer'], '', false),
+  manifestacao: itemPadrao('Manifestação da CCA sobre os ajustes', ['CCA'], ['manifestacao'], 'depois', false),
+  minutas_revistas: itemPadrao('Minutas revistas', ['DCCA'], ['minuta_contrato', 'minuta_ata'], 'depois', false),
+  publicado: itemPadrao('Edital ou aviso publicado', DILIC_SAD, ['publicado'], '', true),
+  sessao: itemPadrao('Sessão realizada', DILIC_SAD, ['sessao'], '', true),
+  homologacao: itemPadrao('Homologação com item vencedor', DILIC_SAD, ['homologacao'], '', true),
+  valor: itemPadrao('Valor homologado lançado na ficha', DILIC_SAD, [], '', false),
+  publicacao: itemPadrao('Autorização publicada no PNCP', DILIC_SAD, ['publicacao'], '', true),
+  nota: itemPadrao('Nota de empenho emitida', ['DCCA'], ['nota'], '', false),
+  fecho: itemPadrao('Fecho: contrato, ata ou extrato', ['DCCA'], ['contrato'], '', true),
 };
-/** Os caminhos que se escolhem (sem o "A definir"). */
-export const LISTA_CAMINHOS: Caminho[] = (Object.keys(CAMINHOS) as Caminho[]).filter((c) => c !== 'a_definir');
+
+/** Os caminhos de 5.2 (iguais a caminhosPadraoLinha, no servidor). */
+export function caminhosPadrao(): Record<string, { rotulo: string; etapas: Record<number, EntradaCaminho[]> }> {
+  const e = (chave: string, nivel: NivelItem = 'obrigatorio', extras: Partial<EntradaCaminho> = {}): EntradaCaminho => ({ chave, nivel, ...extras });
+  const planejamento = (semDotacao: boolean, comTrFinal: boolean) => [
+    e('etp'), e('modalidade', 'essencial'), e('mapa'), e('pesquisa'), ...(semDotacao ? [] : [e('dotacao')]), e('tr'), e('analise'),
+    ...(comTrFinal ? [e('tr_final', 'essencial')] : []), e('lista'), e('autoriza_etp_tr'), e('autoriza_contratacao'),
+  ];
+  const abertura = () => [e('dfd', 'opcional'), e('portaria', 'essencial')];
+  const juridica = () => [e('parecer', 'essencial')];
+  const ajustes = () => [e('manifestacao'), e('tr_final', 'essencial'), e('minutas_revistas')];
+  const disputa = () => [e('publicado'), e('sessao'), e('homologacao', 'essencial'), e('valor')];
+  const semDisputa = () => [e('publicacao', 'essencial')];
+  const empenho = () => [e('nota', 'essencial')];
+  const fecho = (rotulo: string, pistas?: string[]) => [e('fecho', 'essencial', pistas ? { rotulo, pistas } : { rotulo })];
+  return {
+    a_definir: { rotulo: 'A definir', etapas: { 1: abertura(), 2: planejamento(false, false) } },
+    licitacao: {
+      rotulo: 'Licitação com contrato',
+      etapas: { 1: abertura(), 2: planejamento(false, false), 3: [e('minuta_edital'), e('minuta_contrato')], 4: juridica(), 5: ajustes(), 6: disputa(), 7: empenho(), 8: fecho('Contrato assinado') },
+    },
+    srp: {
+      rotulo: 'Registro de preços',
+      etapas: {
+        1: abertura(), 2: planejamento(true, false),
+        3: [e('minuta_edital'), e('minuta_contrato', 'obrigatorio', { rotulo: 'Minuta da ata', pistas: ['minuta_ata'] }), e('contrato_srp', 'opcional', { rotulo: 'Minuta do contrato' })],
+        4: juridica(), 5: ajustes(), 6: disputa(), 8: fecho('Ata assinada', ['ata']),
+      },
+    },
+    dispensa_eletronica: {
+      rotulo: 'Dispensa eletrônica por valor',
+      etapas: {
+        1: abertura(), 2: planejamento(false, true), 3: [e('minuta_edital'), e('minuta_contrato')], 6: disputa(), 7: empenho(),
+        8: fecho('Contrato assinado ou, só com empenho, extrato publicado', ['contrato', 'extrato']),
+      },
+    },
+    direta: {
+      rotulo: 'Contratação direta sem disputa, com contrato',
+      etapas: { 1: abertura(), 2: planejamento(false, false), 3: [e('minuta_contrato')], 4: juridica(), 5: ajustes(), 6: semDisputa(), 7: empenho(), 8: fecho('Contrato assinado') },
+    },
+    empenho: {
+      rotulo: 'Só com empenho',
+      etapas: { 1: abertura(), 2: planejamento(false, true), 6: semDisputa(), 7: empenho(), 8: fecho('Extrato do empenho publicado', ['extrato']) },
+    },
+  };
+}
+
+/** Itens em uso (padrão + cadastrados). */
+export const ITENS: Record<string, DefinicaoItem> = {};
+/** Caminhos em uso (padrão + cadastrados). */
+export const CAMINHOS: Record<Caminho, DefinicaoCaminho> = {};
+/** Os caminhos que se escolhem: os ativos, sem o "A definir". */
+export const LISTA_CAMINHOS: Caminho[] = [];
+
+const soValidos = <T extends string>(v: unknown, validos: readonly T[]): T[] =>
+  (Array.isArray(v) ? v : []).filter((x, i, l): x is T => validos.includes(x as T) && l.indexOf(x) === i);
+
+function etapasLimpas(etapas: unknown): Record<number, EntradaCaminho[]> {
+  const r: Record<number, EntradaCaminho[]> = {};
+  if (!etapas || typeof etapas !== 'object') return r;
+  for (const [k, lista] of Object.entries(etapas as Record<string, unknown>)) {
+    const n = Number(k);
+    if (!(n >= 1 && n <= 8 && Number.isInteger(n)) || !Array.isArray(lista)) continue;
+    r[n] = lista
+      .filter((x): x is EntradaCaminho => !!x && typeof x.chave === 'string' && NIVEIS.some((v) => v.id === x.nivel))
+      .map((x) => ({ chave: x.chave, nivel: x.nivel, ...(x.rotulo ? { rotulo: String(x.rotulo) } : {}), ...(Array.isArray(x.pistas) && x.pistas.length ? { pistas: soValidos(x.pistas, PISTAS_LINHA) } : {}) }));
+  }
+  return r;
+}
+
+const trocarConteudo = <T>(alvo: Record<string, T>, novo: Record<string, T>) => {
+  for (const k of Object.keys(alvo)) delete alvo[k];
+  Object.assign(alvo, novo);
+};
+
+let assinaturaCatalogo = '';
+
+/** Monta ITENS, CAMINHOS e LISTA_CAMINHOS (igual a aplicarCatalogoLinha, no servidor). Devolve true se mudou algo. */
+export function aplicarCatalogo(cadastros: Cadastro[]): boolean {
+  const relevantes = cadastros.filter((r) => r.tipo === 'item_linha' || r.tipo === 'caminho_linha');
+  const assinatura = JSON.stringify(relevantes.map((r) => [r.id, r.atualizado_em, r.nome, r.situacao]));
+  if (assinatura === assinaturaCatalogo) return false;
+  assinaturaCatalogo = assinatura;
+  const itens: Record<string, DefinicaoItem> = {};
+  for (const [k, v] of Object.entries(ITENS_PADRAO)) itens[k] = { ...v };
+  for (const r of relevantes) {
+    const d = r.tipo === 'item_linha' ? (r.dados as Partial<DefinicaoItem> & { chave?: string } | undefined) : undefined;
+    if (!d || typeof d.chave !== 'string' || !d.chave) continue;
+    const base = ITENS_PADRAO[d.chave];
+    const areas = soValidos(d.areas, AREAS_LINHA);
+    itens[d.chave] = {
+      ...(base ?? { sistema: false }),
+      rotulo: r.nome.trim() || (base ? base.rotulo : d.chave),
+      areas: areas.length ? areas : base ? base.areas : ['CCA'],
+      tambem: soValidos(d.tambem, AREAS_LINHA).filter((a) => !areas.includes(a)),
+      pistas: soValidos(d.pistas, PISTAS_LINHA),
+      quando: d.quando === 'antes' || d.quando === 'depois' ? d.quando : '',
+      duvida: d.duvida !== false,
+      ativo: !!base || r.situacao !== 'inativo',
+    } as DefinicaoItem;
+  }
+  const montar = (rotulo: string, descricao: string, etapas: Record<number, EntradaCaminho[]>, ativo: boolean, sistema: boolean): DefinicaoCaminho => {
+    const numeros = Object.keys(etapas).map(Number).filter((n) => etapas[n].length).sort((a, b) => a - b);
+    return { rotulo, descricao, etapas: numeros, itens: Object.fromEntries(numeros.map((n) => [n, etapas[n]])), ativo, sistema };
+  };
+  const padrao = caminhosPadrao();
+  const caminhos: Record<string, DefinicaoCaminho> = {};
+  for (const [k, v] of Object.entries(padrao)) caminhos[k] = montar(v.rotulo, '', v.etapas, true, true);
+  for (const r of relevantes) {
+    const d = r.tipo === 'caminho_linha' ? (r.dados as { chave?: string; etapas?: unknown } | undefined) : undefined;
+    if (!d || typeof d.chave !== 'string' || !d.chave || d.chave === 'a_definir') continue;
+    const etapas = etapasLimpas(d.etapas);
+    if (!Object.keys(etapas).length) continue;
+    caminhos[d.chave] = montar(r.nome.trim() || d.chave, (r.descricao ?? '').trim(), etapas, r.situacao !== 'inativo', d.chave in padrao);
+  }
+  trocarConteudo(ITENS, itens);
+  trocarConteudo(CAMINHOS, caminhos);
+  LISTA_CAMINHOS.length = 0;
+  LISTA_CAMINHOS.push(...Object.keys(CAMINHOS).filter((c) => c !== 'a_definir' && CAMINHOS[c].ativo));
+  return true;
+}
+
+aplicarCatalogo([]);
 
 export interface ItemEtapa {
   chave: string;
@@ -63,74 +257,20 @@ export interface ItemEtapa {
   tambem?: Area[];
 }
 
-const FECHO: Record<Caminho, string> = {
-  a_definir: '',
-  licitacao: 'Contrato assinado',
-  direta: 'Contrato assinado',
-  srp: 'Ata assinada',
-  empenho: 'Extrato do empenho publicado',
-  dispensa_eletronica: 'Contrato assinado ou, só com empenho, extrato publicado',
-};
-
-const item = (chave: string, rotulo: string, areas: Area[], essencial = false, extras: Partial<ItemEtapa> = {}): ItemEtapa => ({ chave, rotulo, areas, essencial, ...extras });
-/** Encerra o planejamento em qualquer caminho: sem Ajustes finais, é do Planejamento. */
-const TR_FINAL = item('tr_final', 'TR final (sem marcações)', ['DAPC'], true);
+function itemDoCaminho(x: EntradaCaminho): ItemEtapa | null {
+  const d = ITENS[x.chave];
+  if (!d || !d.ativo) return null;
+  return {
+    chave: x.chave, rotulo: x.rotulo || d.rotulo, areas: [...d.areas], essencial: x.nivel === 'essencial',
+    ...(x.nivel === 'opcional' ? { opcional: true } : {}), ...(d.dispensavel ? { dispensavel: true } : {}), ...(d.tambem.length ? { tambem: [...d.tambem] } : {}),
+  };
+}
 
 /** A lista do obrigatório de uma etapa, conforme o caminho (coluna "Sai quando" de 5.1). */
 export function itensDaEtapa(caminho: Caminho, etapa: number): ItemEtapa[] {
-  const { disputa, etapas } = CAMINHOS[caminho];
-  switch (etapa) {
-    case 1:
-      return [
-        item('dfd', 'DFD', ['CCA'], false, { opcional: true, tambem: ['DAPC'] }),
-        item('portaria', 'Portaria da equipe de planejamento publicada', ['CCA'], true, { tambem: ['DAPC'] }),
-      ];
-    case 2:
-      return [
-        item('etp', 'ETP', ['DAPC']),
-        item('modalidade', 'Modalidade definida', ['CCA', 'DAPC'], true),
-        item('mapa', 'Mapa de riscos', ['DAPC']),
-        item('pesquisa', 'Pesquisa de preços', ['DAPC']),
-        item('dotacao', 'Dotação orçamentária', ['DAPC']),
-        item('tr', 'TR minuta (com as marcações da AGU)', ['DAPC']),
-        item('analise', 'Análise da instrução', ['DAPC'], false, { dispensavel: true }),
-        ...(etapas.includes(5) || caminho === 'a_definir' ? [] : [TR_FINAL]),
-        item('lista', 'Lista de verificação', ['DAPC']),
-        item('autoriza_etp_tr', 'Autorização do ETP/TR', ['DAPC']),
-        item('autoriza_contratacao', 'Autorização da contratação (PROADI ou Reitoria)', ['DAPC']),
-        // Registro de preços não tem dotação orçamentária (29/11/2026)
-      ].filter((i) => i.chave !== 'dotacao' || caminho !== 'srp');
-    case 3:
-      // No registro de preços, a chave minuta_contrato é a minuta da ATA; a do contrato é opcional (02/12/2026)
-      return [
-        ...(disputa ? [item('minuta_edital', 'Minuta do edital ou aviso', DILIC_SAD)] : []),
-        item('minuta_contrato', caminho === 'srp' ? 'Minuta da ata' : 'Minuta do contrato', ['DCCA']),
-        ...(caminho === 'srp' ? [item('contrato_srp', 'Minuta do contrato', ['DCCA'], false, { opcional: true })] : []),
-      ];
-    case 4:
-      return [item('parecer', 'Parecer da AGU ou Atestado de Conformidade', ['CCA'], true)];
-    case 5:
-      return [
-        item('manifestacao', 'Manifestação da CCA sobre os ajustes', ['CCA']),
-        TR_FINAL,
-        item('minutas_revistas', 'Minutas revistas', ['DCCA']),
-      ];
-    case 6:
-      return disputa
-        ? [
-            item('publicado', 'Edital ou aviso publicado', DILIC_SAD),
-            item('sessao', 'Sessão realizada', DILIC_SAD),
-            item('homologacao', 'Homologação com item vencedor', DILIC_SAD, true),
-            item('valor', 'Valor homologado lançado na ficha', DILIC_SAD),
-          ]
-        : [item('publicacao', 'Autorização publicada no PNCP', DILIC_SAD, true)];
-    case 7:
-      return [item('nota', 'Nota de empenho emitida', ['DCCA'], true)];
-    case 8:
-      return [item('fecho', FECHO[caminho], ['DCCA'], true)];
-    default:
-      return [];
-  }
+  const c = CAMINHOS[caminho];
+  if (!c) return [];
+  return (c.itens[etapa] ?? []).map(itemDoCaminho).filter((i): i is ItemEtapa => !!i);
 }
 
 /** Nome do item pela chave (para o histórico, qualquer que seja o caminho). */
@@ -141,7 +281,7 @@ export function rotuloItem(chave: string, caminho: Caminho): string {
       if (achado) return achado.rotulo;
     }
   }
-  return chave;
+  return ITENS[chave]?.rotulo ?? chave;
 }
 
 /** Igual ao mínimo do servidor. */
@@ -167,8 +307,8 @@ export function marcaDoItem(l: LinhaProducao, chave: string): MarcacaoItem | nul
 /** Caminhos possíveis de uma modalidade (igual ao servidor); com um só, vem junto. */
 export function caminhosDaModalidade(modalidade: string): Caminho[] {
   const c = caminhoSugerido(modalidade);
-  if (!c) return LISTA_CAMINHOS;
-  return c === 'direta' ? ['direta', 'empenho'] : [c];
+  const r = (!c ? [] : c === 'direta' ? ['direta', 'empenho'] : [c]).filter((k) => LISTA_CAMINHOS.includes(k));
+  return r.length ? r : [...LISTA_CAMINHOS];
 }
 
 /** Caminhos de uma modalidade: os da tela Cadastros ou, se ela não estiver lá, pelo texto (igual ao servidor). */

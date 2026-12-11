@@ -69,7 +69,8 @@ function renomearIntegrante(ctx, de, para) {
 }
 
 /**
- * Ação "cadastro" { op, … }. ctx: { banco, coordena, usuario (nome), agora, novoId(), lerPca(), caminhosValidos, caminhosPadrao(nome) }.
+ * Ação "cadastro" { op, … }. ctx: { banco, coordena, usuario (nome), agora, novoId(), lerPca(), caminhosValidos, caminhosPadrao(nome),
+ * salvarItemLinha(req), salvarCaminhoLinha(req) }.
  */
 function executarCadastro(ctx, req) {
   if (!ctx.coordena) return erroCadastro('Só a Coordenação altera os cadastros.', 403);
@@ -126,6 +127,16 @@ const OPERACOES_CADASTRO = {
     const fichas = antes ? trocarNasFichas(ctx, [TIPOS_CADASTRO[tipo].campo], antes.nome, nome) : 0;
     atualizarOpcoesDoCadastro(ctx, tipo);
     return { ok: true, fichas: fichas };
+  },
+
+  /** Linha de produção (11/12/2026): aba "Documentos e marcos" (salvarItemLinha, em linha_nucleo.js). */
+  item_linha: function (ctx, req) {
+    return ctx.salvarItemLinha(req);
+  },
+
+  /** Linha de produção (11/12/2026): aba "Caminhos" (salvarCaminhoLinha, em linha_nucleo.js). */
+  caminho_linha: function (ctx, req) {
+    return ctx.salvarCaminhoLinha(req);
   },
 
   /** Nome das fichas que não é de nenhum usuário: passa a ser o de um integrante da lista. */

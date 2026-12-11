@@ -355,15 +355,18 @@ function atender(req) {
   if (integrantes) bIntegrantes.gravar('opcoes', integrantes);
   const pessoas = acesso.opcoesPessoas(ctx, bIntegrantes.listar('opcoes').find((o) => o.id === 'pessoas'));
   if (pessoas) bIntegrantes.gravar('opcoes', pessoas);
+  // Caminhos e itens cadastrados (Cadastros → Caminhos e Documentos e marcos), como em contextoLinha (backend/linha.js)
+  linha.aplicarCatalogoLinha(bIntegrantes.listar('cadastros'));
   if (req.acao === 'cadastro') {
-    return cadastros.executarCadastro(
-      {
-        banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora, novoId: () => randomUUID(),
-        lerPca: (tipo) => (tipo === 'unidade' ? [{ nome: 'PROAD', descricao: 'Pró-Reitoria de Administração' }, { nome: 'SGP', descricao: 'Superintendência de Gestão de Pessoas' }] : ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)'].map((nome) => ({ nome }))),
-        caminhosValidos: Object.keys(linha.CAMINHOS_LINHA).filter((c) => c !== 'a_definir'), caminhosPadrao: linha.caminhosDaModalidade,
-      },
-      req,
-    );
+    const c = {
+      banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: acesso.camposPermitidos(u, 'fichas') === '*', areas: u.areas || [], usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje,
+      novoId: () => randomUUID(), reposicionar: reposicionarFichas,
+      lerPca: (tipo) => (tipo === 'unidade' ? [{ nome: 'PROAD', descricao: 'Pró-Reitoria de Administração' }, { nome: 'SGP', descricao: 'Superintendência de Gestão de Pessoas' }] : ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)', 'Adesão a Ata Vigente'].map((nome) => ({ nome }))),
+      caminhosValidos: linha.caminhosAtivosLinha(), caminhosPadrao: linha.caminhosDaModalidade,
+    };
+    c.salvarItemLinha = (r) => linha.salvarItemLinha(c, r);
+    c.salvarCaminhoLinha = (r) => linha.salvarCaminhoLinha(c, r);
+    return cadastros.executarCadastro(c, req);
   }
   if (req.acao === 'partes') {
     const c = { coordena: acesso.camposPermitidos(u, 'fichas') === '*', usuario: u.nome, agora: ctx.agora };

@@ -314,5 +314,6 @@ if (typeof module !== 'undefined') {
     leituraSei: leituraSei,
     seiVazio: seiVazio,
     seiComTeste: seiComTeste,
+    REGRAS_PISTAS_SEI: REGRAS_PISTAS_SEI,
   };
 }

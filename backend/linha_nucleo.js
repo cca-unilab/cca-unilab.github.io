@@ -21,24 +21,204 @@ const ETAPAS_LINHA = {
   9: { rotulo: 'Concluída', areas: [], status: '4 - Concluído' },
 };
 
-/** Caminhos de 5.2: as etapas por onde o processo passa. */
-const CAMINHOS_LINHA = {
-  a_definir: { rotulo: 'A definir', etapas: [1, 2], disputa: false },
-  licitacao: { rotulo: 'Licitação com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: true },
-  srp: { rotulo: 'Registro de preços', etapas: [1, 2, 3, 4, 5, 6, 8], disputa: true },
-  dispensa_eletronica: { rotulo: 'Dispensa eletrônica por valor', etapas: [1, 2, 3, 6, 7, 8], disputa: true },
-  direta: { rotulo: 'Contratação direta sem disputa, com contrato', etapas: [1, 2, 3, 4, 5, 6, 7, 8], disputa: false },
-  empenho: { rotulo: 'Só com empenho', etapas: [1, 2, 6, 7, 8], disputa: false },
+/* ---------------- Caminhos e itens: Cadastros → "Documentos e marcos" e "Caminhos" (11/12/2026) ----------------
+ * Os padrões abaixo são os 5 caminhos de 5.2, idênticos às regras fixas de antes (um teste compara). O que a Coordenação
+ * cadastra (entidade "cadastros", tipos item_linha e caminho_linha) substitui o padrão da mesma chave: aplicarCatalogoLinha
+ * monta ITENS_LINHA e CAMINHOS_LINHA a cada pedido. A mudança vale na hora para todos os processos (decidido 11/12/2026):
+ * as marcações nunca se apagam; a etapa que sair do caminho manda o processo para a seguinte (ajustarLinhasAoCaminho).
+ */
+
+const AREAS_LINHA = ['CCA', 'DAPC', 'DILIC', 'SAD', 'DCCA'];
+const NIVEIS_LINHA = ['essencial', 'obrigatorio', 'opcional'];
+/** Documentos que o SEI reconhece (REGRAS_PISTAS_SEI, em sei_nucleo.js), na ordem do processo. */
+const PISTAS_LINHA = [
+  'dfd', 'portaria', 'etp', 'mapa', 'pesquisa', 'dotacao', 'tr', 'lista', 'autoriza_etp_tr', 'autoriza_contratacao', 'minuta_edital',
+  'minuta_ata', 'minuta_contrato', 'parecer', 'manifestacao', 'publicado', 'sessao', 'homologacao', 'publicacao', 'nota', 'extrato',
+  'contrato', 'ata',
+];
+const MAX_NOME_ITEM_LINHA = 120;
+const MAX_NOME_CAMINHO_LINHA = 80;
+const MAX_DESCRICAO_CAMINHO_LINHA = 160;
+
+/**
+ * Documentos e marcos padrão. Todos são "do sistema": outras telas (DAPC, Relatórios, CheckList, Prazos, Status e SEI)
+ * usam a chave; podem ser renomeados e mudados de etapa, mas não desativados.
+ * pistas/quando/duvida/semPrimeira: como o SEI reconhece o item (regraDoItemSei). dispensavel: "não se aplica" sem motivo.
+ */
+function itemPadraoLinha(rotulo, areas, pistas, quando, duvida, extras) {
+  return copiaComLinha({ rotulo: rotulo, areas: areas, tambem: [], pistas: pistas, quando: quando, duvida: duvida, sistema: true, ativo: true }, extras || {});
+}
+
+const ITENS_PADRAO_LINHA = {
+  dfd: itemPadraoLinha('DFD', ['CCA'], ['dfd'], '', false, { tambem: ['DAPC'] }),
+  portaria: itemPadraoLinha('Portaria da equipe de planejamento publicada', ['CCA'], ['portaria'], '', true, { tambem: ['DAPC'] }),
+  etp: itemPadraoLinha('ETP', ['DAPC'], ['etp'], 'antes', false),
+  modalidade: itemPadraoLinha('Modalidade definida', ['CCA', 'DAPC'], [], '', false),
+  mapa: itemPadraoLinha('Mapa de riscos', ['DAPC'], ['mapa'], 'antes', false),
+  pesquisa: itemPadraoLinha('Pesquisa de preços', ['DAPC'], ['pesquisa'], 'antes', false),
+  dotacao: itemPadraoLinha('Dotação orçamentária', ['DAPC'], ['dotacao'], 'antes', false),
+  tr: itemPadraoLinha('TR minuta (com as marcações da AGU)', ['DAPC'], ['tr'], 'antes', false),
+  analise: itemPadraoLinha('Análise da instrução', ['DAPC'], [], '', false, { dispensavel: true }),
+  // O TR final encerra o planejamento: sem Ajustes finais, é do Planejamento (29/11/2026). O 1º TR é a minuta (semPrimeira).
+  tr_final: itemPadraoLinha('TR final (sem marcações)', ['DAPC'], ['tr'], 'depois', true, { semPrimeira: true }),
+  lista: itemPadraoLinha('Lista de verificação', ['DAPC'], ['lista'], 'antes', true), // há várias listas: só uma pessoa sabe qual é
+  autoriza_etp_tr: itemPadraoLinha('Autorização do ETP/TR', ['DAPC'], ['autoriza_etp_tr'], 'antes', false),
+  autoriza_contratacao: itemPadraoLinha('Autorização da contratação (PROADI ou Reitoria)', ['DAPC'], ['autoriza_contratacao'], 'antes', true),
+  minuta_edital: itemPadraoLinha('Minuta do edital ou aviso', DILIC_SAD, ['minuta_edital'], 'antes', false),
+  // No registro de preços, a chave minuta_contrato é a minuta da ATA (o caminho troca o nome e a pista); a do contrato é contrato_srp
+  minuta_contrato: itemPadraoLinha('Minuta do contrato', ['DCCA'], ['minuta_contrato'], 'antes', false),
+  contrato_srp: itemPadraoLinha('Minuta do contrato (registro de preços)', ['DCCA'], ['minuta_contrato'], 'antes', false),
+  parecer: itemPadraoLinha('Parecer da AGU ou Atestado de Conformidade', ['CCA'], ['parecer'], '', false),
+  manifestacao: itemPadraoLinha('Manifestação da CCA sobre os ajustes', ['CCA'], ['manifestacao'], 'depois', false),
+  minutas_revistas: itemPadraoLinha('Minutas revistas', ['DCCA'], ['minuta_contrato', 'minuta_ata'], 'depois', false),
+  publicado: itemPadraoLinha('Edital ou aviso publicado', DILIC_SAD, ['publicado'], '', true),
+  sessao: itemPadraoLinha('Sessão realizada', DILIC_SAD, ['sessao'], '', true),
+  homologacao: itemPadraoLinha('Homologação com item vencedor', DILIC_SAD, ['homologacao'], '', true),
+  valor: itemPadraoLinha('Valor homologado lançado na ficha', DILIC_SAD, [], '', false),
+  publicacao: itemPadraoLinha('Autorização publicada no PNCP', DILIC_SAD, ['publicacao'], '', true),
+  nota: itemPadraoLinha('Nota de empenho emitida', ['DCCA'], ['nota'], '', false),
+  // O nome e as pistas do fecho são do caminho (contrato, ata ou extrato)
+  fecho: itemPadraoLinha('Fecho: contrato, ata ou extrato', ['DCCA'], ['contrato'], '', true),
 };
 
-const FECHO_LINHA = {
-  a_definir: '',
-  licitacao: 'Contrato assinado',
-  direta: 'Contrato assinado',
-  srp: 'Ata assinada',
-  empenho: 'Extrato do empenho publicado',
-  dispensa_eletronica: 'Contrato assinado ou, só com empenho, extrato publicado',
-};
+/** Os caminhos de 5.2. Em cada etapa, os itens: { chave, nivel, rotulo? e pistas? (só neste caminho) }. */
+function caminhosPadraoLinha() {
+  const e = function (chave, nivel, extras) { return copiaComLinha({ chave: chave, nivel: nivel || 'obrigatorio' }, extras || {}); };
+  const planejamento = function (semDotacao, comTrFinal) {
+    return [e('etp'), e('modalidade', 'essencial'), e('mapa'), e('pesquisa')].concat(
+      semDotacao ? [] : [e('dotacao')], // Registro de preços não tem dotação orçamentária (29/11/2026)
+      [e('tr'), e('analise')],
+      comTrFinal ? [e('tr_final', 'essencial')] : [],
+      [e('lista'), e('autoriza_etp_tr'), e('autoriza_contratacao')]
+    );
+  };
+  const abertura = function () { return [e('dfd', 'opcional'), e('portaria', 'essencial')]; };
+  const juridica = function () { return [e('parecer', 'essencial')]; };
+  const ajustes = function () { return [e('manifestacao'), e('tr_final', 'essencial'), e('minutas_revistas')]; };
+  const disputa = function () { return [e('publicado'), e('sessao'), e('homologacao', 'essencial'), e('valor')]; };
+  const semDisputa = function () { return [e('publicacao', 'essencial')]; };
+  const empenho = function () { return [e('nota', 'essencial')]; };
+  const fecho = function (rotulo, pistas) { return [e('fecho', 'essencial', pistas ? { rotulo: rotulo, pistas: pistas } : { rotulo: rotulo })]; };
+  return {
+    a_definir: { rotulo: 'A definir', etapas: { 1: abertura(), 2: planejamento(false, false) } },
+    licitacao: {
+      rotulo: 'Licitação com contrato',
+      etapas: { 1: abertura(), 2: planejamento(false, false), 3: [e('minuta_edital'), e('minuta_contrato')], 4: juridica(), 5: ajustes(), 6: disputa(), 7: empenho(), 8: fecho('Contrato assinado') },
+    },
+    srp: {
+      rotulo: 'Registro de preços',
+      etapas: {
+        1: abertura(), 2: planejamento(true, false),
+        // A minuta do contrato é opcional no registro de preços (02/12/2026)
+        3: [e('minuta_edital'), e('minuta_contrato', 'obrigatorio', { rotulo: 'Minuta da ata', pistas: ['minuta_ata'] }), e('contrato_srp', 'opcional', { rotulo: 'Minuta do contrato' })],
+        4: juridica(), 5: ajustes(), 6: disputa(), 8: fecho('Ata assinada', ['ata']),
+      },
+    },
+    dispensa_eletronica: {
+      rotulo: 'Dispensa eletrônica por valor',
+      etapas: {
+        1: abertura(), 2: planejamento(false, true), 3: [e('minuta_edital'), e('minuta_contrato')], 6: disputa(), 7: empenho(),
+        8: fecho('Contrato assinado ou, só com empenho, extrato publicado', ['contrato', 'extrato']),
+      },
+    },
+    direta: {
+      rotulo: 'Contratação direta sem disputa, com contrato',
+      etapas: { 1: abertura(), 2: planejamento(false, false), 3: [e('minuta_contrato')], 4: juridica(), 5: ajustes(), 6: semDisputa(), 7: empenho(), 8: fecho('Contrato assinado') },
+    },
+    empenho: {
+      rotulo: 'Só com empenho',
+      etapas: { 1: abertura(), 2: planejamento(false, true), 6: semDisputa(), 7: empenho(), 8: fecho('Extrato do empenho publicado', ['extrato']) },
+    },
+  };
+}
+
+/** Itens em uso (padrão + cadastrados). chave → { rotulo, areas, tambem, pistas, quando, duvida, sistema, ativo, … }. */
+const ITENS_LINHA = {};
+/** Caminhos em uso. chave → { rotulo, descricao, etapas: [números], itens: { etapa: [{ chave, nivel, rotulo?, pistas? }] }, ativo, sistema }. */
+const CAMINHOS_LINHA = {};
+
+function listaDeTextosLinha(v, validos) {
+  return (Array.isArray(v) ? v : []).filter(function (x, i, l) { return validos.indexOf(x) !== -1 && l.indexOf(x) === i; });
+}
+
+/** Etapas guardadas → { etapa: [entradas] } limpas (ignora o que não serve). */
+function etapasLimpasLinha(etapas) {
+  const r = {};
+  Object.keys(etapas || {}).forEach(function (k) {
+    const n = Number(k);
+    if (!(n >= 1 && n <= 8 && Math.floor(n) === n) || !Array.isArray(etapas[k])) return;
+    r[n] = etapas[k].filter(function (x) { return x && typeof x.chave === 'string' && NIVEIS_LINHA.indexOf(x.nivel) !== -1; }).map(function (x) {
+      const entrada = { chave: x.chave, nivel: x.nivel };
+      if (x.rotulo) entrada.rotulo = String(x.rotulo);
+      if (Array.isArray(x.pistas) && x.pistas.length) entrada.pistas = listaDeTextosLinha(x.pistas, PISTAS_LINHA);
+      return entrada;
+    });
+  });
+  return r;
+}
+
+function trocarConteudoLinha(alvo, novo) {
+  Object.keys(alvo).forEach(function (k) { delete alvo[k]; });
+  Object.keys(novo).forEach(function (k) { alvo[k] = novo[k]; });
+}
+
+/** Monta ITENS_LINHA e CAMINHOS_LINHA: o padrão, com o que está cadastrado por cima. cadastros: registros da entidade "cadastros". */
+function aplicarCatalogoLinha(cadastros) {
+  const lista = Array.isArray(cadastros) ? cadastros : [];
+  const itens = {};
+  Object.keys(ITENS_PADRAO_LINHA).forEach(function (k) { itens[k] = copiaComLinha(ITENS_PADRAO_LINHA[k], {}); });
+  lista.forEach(function (r) {
+    const d = r && r.tipo === 'item_linha' ? r.dados || {} : null;
+    if (!d || typeof d.chave !== 'string' || !d.chave) return;
+    const base = ITENS_PADRAO_LINHA[d.chave];
+    const areas = listaDeTextosLinha(d.areas, AREAS_LINHA);
+    itens[d.chave] = copiaComLinha(base || { sistema: false }, {
+      rotulo: textoLinha(r.nome) || (base ? base.rotulo : d.chave),
+      areas: areas.length ? areas : base ? base.areas : ['CCA'],
+      tambem: listaDeTextosLinha(d.tambem, AREAS_LINHA).filter(function (a) { return areas.indexOf(a) === -1; }),
+      pistas: listaDeTextosLinha(d.pistas, PISTAS_LINHA),
+      quando: ['antes', 'depois'].indexOf(d.quando) !== -1 ? d.quando : '',
+      duvida: d.duvida !== false,
+      ativo: !!base || r.situacao !== 'inativo',
+    });
+  });
+  const caminhos = {};
+  const padrao = caminhosPadraoLinha();
+  const montar = function (rotulo, descricao, etapas, ativo, sistema) {
+    const numeros = Object.keys(etapas).map(Number).filter(function (n) { return etapas[n].length; }).sort(function (a, b) { return a - b; });
+    const porEtapa = {};
+    numeros.forEach(function (n) { porEtapa[n] = etapas[n]; });
+    return { rotulo: rotulo, descricao: descricao, etapas: numeros, itens: porEtapa, ativo: ativo, sistema: sistema };
+  };
+  Object.keys(padrao).forEach(function (k) { caminhos[k] = montar(padrao[k].rotulo, '', padrao[k].etapas, true, true); });
+  lista.forEach(function (r) {
+    const d = r && r.tipo === 'caminho_linha' ? r.dados || {} : null;
+    if (!d || typeof d.chave !== 'string' || !d.chave || d.chave === 'a_definir') return;
+    const etapas = etapasLimpasLinha(d.etapas);
+    if (!Object.keys(etapas).length) return;
+    caminhos[d.chave] = montar(textoLinha(r.nome) || d.chave, textoLinha(r.descricao), etapas, r.situacao !== 'inativo', !!padrao[d.chave]);
+  });
+  trocarConteudoLinha(ITENS_LINHA, itens);
+  trocarConteudoLinha(CAMINHOS_LINHA, caminhos);
+}
+
+aplicarCatalogoLinha([]);
+
+/** Caminhos que se escolhem: os ativos, sem o "A definir". */
+function caminhosAtivosLinha() {
+  return Object.keys(CAMINHOS_LINHA).filter(function (k) { return k !== 'a_definir' && CAMINHOS_LINHA[k].ativo; });
+}
+
+/** Item de uma etapa, como as telas e as regras o usam: { chave, rotulo, areas, essencial, opcional?, dispensavel?, tambem? }. */
+function itemDoCaminhoLinha(x) {
+  const d = ITENS_LINHA[x.chave];
+  if (!d || !d.ativo) return null;
+  const r = { chave: x.chave, rotulo: x.rotulo || d.rotulo, areas: d.areas.slice(), essencial: x.nivel === 'essencial' };
+  if (x.nivel === 'opcional') r.opcional = true;
+  if (d.dispensavel) r.dispensavel = true;
+  if (d.tambem.length) r.tambem = d.tambem.slice();
+  return r;
+}
 
 /**
  * A lista do obrigatório de uma etapa, conforme o caminho (coluna "Sai quando" de 5.1).
@@ -49,130 +229,181 @@ const FECHO_LINHA = {
 function itensDaEtapa(caminho, etapa) {
   const c = CAMINHOS_LINHA[caminho];
   if (!c) return [];
-  const item = function (chave, rotulo, areas, essencial, extras) {
-    return copiaComLinha({ chave: chave, rotulo: rotulo, areas: areas, essencial: !!essencial }, extras || {});
-  };
-  // O TR final encerra o planejamento em qualquer caminho: sem Ajustes finais, é do Planejamento (29/11/2026)
-  const trFinal = item('tr_final', 'TR final (sem marcações)', ['DAPC'], true);
-  const temAjustes = c.etapas.indexOf(5) !== -1;
-  switch (etapa) {
-    case 1:
-      return [
-        item('dfd', 'DFD', ['CCA'], false, { opcional: true, tambem: ['DAPC'] }),
-        item('portaria', 'Portaria da equipe de planejamento publicada', ['CCA'], true, { tambem: ['DAPC'] }),
-      ];
-    case 2:
-      return [
-        item('etp', 'ETP', ['DAPC']),
-        item('modalidade', 'Modalidade definida', ['CCA', 'DAPC'], true),
-        item('mapa', 'Mapa de riscos', ['DAPC']),
-        item('pesquisa', 'Pesquisa de preços', ['DAPC']),
-        item('dotacao', 'Dotação orçamentária', ['DAPC']),
-        item('tr', 'TR minuta (com as marcações da AGU)', ['DAPC']),
-        item('analise', 'Análise da instrução', ['DAPC'], false, { dispensavel: true }),
-      ].concat(temAjustes || caminho === 'a_definir' ? [] : [trFinal], [
-        item('lista', 'Lista de verificação', ['DAPC']),
-        item('autoriza_etp_tr', 'Autorização do ETP/TR', ['DAPC']),
-        item('autoriza_contratacao', 'Autorização da contratação (PROADI ou Reitoria)', ['DAPC']),
-        // Registro de preços não tem dotação orçamentária (29/11/2026)
-      ]).filter(function (i) { return i.chave !== 'dotacao' || caminho !== 'srp'; });
-    case 3:
-      // No registro de preços, a chave minuta_contrato é a minuta da ATA; a do contrato é opcional (02/12/2026)
-      return (c.disputa ? [item('minuta_edital', 'Minuta do edital ou aviso', DILIC_SAD)] : []).concat([
-        item('minuta_contrato', caminho === 'srp' ? 'Minuta da ata' : 'Minuta do contrato', ['DCCA']),
-      ], caminho === 'srp' ? [item('contrato_srp', 'Minuta do contrato', ['DCCA'], false, { opcional: true })] : []);
-    case 4:
-      return [item('parecer', 'Parecer da AGU ou Atestado de Conformidade', ['CCA'], true)];
-    case 5:
-      return [
-        item('manifestacao', 'Manifestação da CCA sobre os ajustes', ['CCA']),
-        trFinal,
-        item('minutas_revistas', 'Minutas revistas', ['DCCA']),
-      ];
-    case 6:
-      return c.disputa
-        ? [
-            item('publicado', 'Edital ou aviso publicado', DILIC_SAD),
-            item('sessao', 'Sessão realizada', DILIC_SAD),
-            item('homologacao', 'Homologação com item vencedor', DILIC_SAD, true),
-            item('valor', 'Valor homologado lançado na ficha', DILIC_SAD),
-          ]
-        : [item('publicacao', 'Autorização publicada no PNCP', DILIC_SAD, true)];
-    case 7:
-      return [item('nota', 'Nota de empenho emitida', ['DCCA'], true)];
-    case 8:
-      return [item('fecho', FECHO_LINHA[caminho], ['DCCA'], true)];
-    default:
-      return [];
-  }
+  return (c.itens[etapa] || []).map(itemDoCaminhoLinha).filter(Boolean);
 }
 
 /**
  * Modalidade (texto da lista) → caminhos possíveis. Com um só, o caminho vem junto; com mais de um, a pessoa escolhe.
- * Modalidade desconhecida: qualquer um.
+ * Modalidade desconhecida: qualquer um (só os ativos).
  */
 function caminhosDaModalidade(modalidade) {
   const m = String(modalidade || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  if (/srp|registro de preco/.test(m)) return ['srp'];
-  if (/pregao|concorrencia|^pe\b/.test(m)) return ['licitacao'];
-  if (/dispensa/.test(m) && /valor/.test(m)) return ['dispensa_eletronica'];
-  if (/dispensa|inexigibilidade/.test(m)) return ['direta', 'empenho'];
-  return ['licitacao', 'srp', 'dispensa_eletronica', 'direta', 'empenho'];
+  const ativos = caminhosAtivosLinha();
+  let r = [];
+  if (/srp|registro de preco/.test(m)) r = ['srp'];
+  else if (/pregao|concorrencia|^pe\b/.test(m)) r = ['licitacao'];
+  else if (/dispensa/.test(m) && /valor/.test(m)) r = ['dispensa_eletronica'];
+  else if (/dispensa|inexigibilidade/.test(m)) r = ['direta', 'empenho'];
+  r = r.filter(function (k) { return ativos.indexOf(k) !== -1; });
+  return r.length ? r : ativos;
 }
 
 /** Caminhos de uma modalidade: os da tela Cadastros ou, se ela não estiver lá, pelo texto. */
 function caminhosCadastrados(ctx, modalidade) {
   const c = ctx.banco.listar('cadastros').filter(function (x) { return x.tipo === 'modalidade' && x.nome === modalidade; })[0];
-  const validos = c ? c.caminhos.filter(function (k) { return k !== 'a_definir' && Object.prototype.hasOwnProperty.call(CAMINHOS_LINHA, k); }) : [];
+  const ativos = caminhosAtivosLinha();
+  const validos = c ? c.caminhos.filter(function (k) { return ativos.indexOf(k) !== -1; }) : [];
   return validos.length ? validos : caminhosDaModalidade(modalidade);
 }
 
 /**
  * Item da lista → pistas do SEI (ver sei_nucleo.js). quando: só documentos antes/depois do parecer (nos caminhos sem
  * análise jurídica, não importa). duvida: só sugere; os demais são preenchidos sozinhos ao conferir (decidido 29/11/2026).
+ * O caminho pode trocar as pistas do item (ex.: no registro de preços, a minuta é a da ata).
  */
 function regraDoItemSei(chave, caminho) {
-  switch (chave) {
-    case 'etp':
-    case 'mapa':
-    case 'pesquisa':
-    case 'dotacao':
-    case 'autoriza_etp_tr':
-    case 'tr':
-    case 'minuta_edital':
-      return { pistas: [chave], quando: 'antes', duvida: false };
-    case 'lista': // há várias listas de verificação: só uma pessoa sabe qual é (29/11/2026)
-      return { pistas: ['lista'], quando: 'antes', duvida: true };
-    case 'dfd':
-      return { pistas: ['dfd'], quando: '', duvida: false };
-    case 'minuta_contrato':
-      return { pistas: [caminho === 'srp' ? 'minuta_ata' : 'minuta_contrato'], quando: 'antes', duvida: false };
-    case 'contrato_srp':
-      return { pistas: ['minuta_contrato'], quando: 'antes', duvida: false };
-    case 'parecer':
-    case 'nota':
-      return { pistas: [chave], quando: '', duvida: false };
-    case 'manifestacao':
-      return { pistas: ['manifestacao'], quando: 'depois', duvida: false };
-    case 'minutas_revistas':
-      return { pistas: ['minuta_contrato', 'minuta_ata'], quando: 'depois', duvida: false };
-    case 'tr_final':
-      return { pistas: ['tr'], quando: 'depois', duvida: true, semPrimeira: true };
-    case 'autoriza_contratacao':
-      return { pistas: ['autoriza_contratacao'], quando: 'antes', duvida: true };
-    case 'portaria':
-    case 'publicado':
-    case 'sessao':
-    case 'homologacao':
-    case 'publicacao':
-      return { pistas: [chave], quando: '', duvida: true };
-    case 'fecho':
-      if (caminho === 'srp') return { pistas: ['ata'], quando: '', duvida: true };
-      if (caminho === 'empenho') return { pistas: ['extrato'], quando: '', duvida: true };
-      return { pistas: caminho === 'dispensa_eletronica' ? ['contrato', 'extrato'] : ['contrato'], quando: '', duvida: true };
-    default:
-      return null;
+  const d = ITENS_LINHA[chave];
+  if (!d) return null;
+  let pistas = d.pistas;
+  const c = CAMINHOS_LINHA[caminho];
+  if (c) {
+    c.etapas.forEach(function (e) {
+      c.itens[e].forEach(function (x) { if (x.chave === chave && x.pistas) pistas = x.pistas; });
+    });
   }
+  if (!pistas.length) return null;
+  const r = { pistas: pistas.slice(), quando: d.quando, duvida: d.duvida };
+  if (d.semPrimeira) r.semPrimeira = true;
+  return r;
+}
+
+/* ---------------- Cadastro dos itens e dos caminhos (só a Coordenação; ação "cadastro") ---------------- */
+
+function comparavelLinha(t) {
+  return textoLinha(t).replace(/\s+/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/** Chave nova a partir do nome: "Adesão a ata" → "adesao_a_ata" (sem repetir as que existem). */
+function chaveNovaLinha(nome, existentes) {
+  const base = comparavelLinha(nome).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'item';
+  let chave = base;
+  for (let n = 2; Object.prototype.hasOwnProperty.call(existentes, chave) || chave === 'a_definir'; n++) chave = base + '_' + n;
+  return chave;
+}
+
+/** Nomes dos caminhos ativos que usam o item. */
+function caminhosComItemLinha(chave) {
+  return caminhosAtivosLinha().filter(function (k) {
+    return CAMINHOS_LINHA[k].etapas.some(function (e) { return CAMINHOS_LINHA[k].itens[e].some(function (x) { return x.chave === chave; }); });
+  }).map(function (k) { return CAMINHOS_LINHA[k].rotulo; });
+}
+
+/**
+ * Aba "Documentos e marcos": inclui (sem id) ou altera um item. { id: 'item:chave' | '', nome, areas, tambem, pistas, quando,
+ * duvida, situacao }. A chave nasce do nome e não muda mais (as marcações dos processos são guardadas por ela).
+ */
+function salvarItemLinha(ctx, req) {
+  if (!ctx.coordena) return erroLinha('Só a Coordenação altera os cadastros.', 403);
+  const id = textoLinha(req.id);
+  let chave = id.replace(/^item:/, '');
+  if (id && (id.indexOf('item:') !== 0 || !ITENS_LINHA[chave])) return erroLinha('Item não encontrado.');
+  const antes = id ? ITENS_LINHA[chave] : null;
+  const nome = textoLinha(req.nome).replace(/\s+/g, ' ');
+  if (nome.length < 2 || nome.length > MAX_NOME_ITEM_LINHA) return erroLinha('Informe o nome (até ' + MAX_NOME_ITEM_LINHA + ' letras).');
+  const repetido = Object.keys(ITENS_LINHA).filter(function (k) { return k !== chave && comparavelLinha(ITENS_LINHA[k].rotulo) === comparavelLinha(nome); })[0];
+  if (repetido) return erroLinha('Já existe "' + ITENS_LINHA[repetido].rotulo + '".');
+  const areas = listaDeTextosLinha(req.areas, AREAS_LINHA);
+  if (!areas.length) return erroLinha('Escolha a área responsável.');
+  const situacao = req.situacao === 'inativo' ? 'inativo' : 'ativo';
+  if (situacao === 'inativo' && antes && antes.sistema) return erroLinha('Este item é usado por outras telas e não pode ser desativado. Se for o caso, tire-o dos caminhos.');
+  const usado = situacao === 'inativo' && antes ? caminhosComItemLinha(chave) : [];
+  if (usado.length) return erroLinha('Tire o item destes caminhos antes de desativá-lo: ' + usado.join('; ') + '.');
+  if (!chave) chave = chaveNovaLinha(nome, ITENS_LINHA);
+  const existente = ctx.banco.listar('cadastros').filter(function (r) { return r.id === 'item:' + chave; })[0];
+  ctx.banco.gravar('cadastros', {
+    id: 'item:' + chave, tipo: 'item_linha', nome: nome, descricao: '', caminhos: [], situacao: situacao, usuario: ctx.usuario,
+    criado_em: existente ? existente.criado_em : ctx.agora, atualizado_em: ctx.agora,
+    dados: {
+      chave: chave, areas: areas, tambem: listaDeTextosLinha(req.tambem, AREAS_LINHA).filter(function (a) { return areas.indexOf(a) === -1; }),
+      pistas: listaDeTextosLinha(req.pistas, PISTAS_LINHA), quando: ['antes', 'depois'].indexOf(req.quando) !== -1 ? req.quando : '',
+      duvida: req.duvida !== false,
+    },
+  });
+  aplicarCatalogoLinha(ctx.banco.listar('cadastros'));
+  return { ok: true, chave: chave };
+}
+
+/** Regras fixas de um caminho (decididas em 11/12/2026). '' se está tudo certo. */
+function problemaDoCaminhoLinha(etapas) {
+  const numeros = Object.keys(etapas).map(Number);
+  if ([1, 2, 8].some(function (n) { return numeros.indexOf(n) === -1; })) return 'Todo caminho passa pela Abertura, pelo Planejamento e pela Formalização.';
+  const vistos = {};
+  for (let k = 0; k < numeros.length; k++) {
+    const n = numeros[k];
+    const rotulo = ETAPAS_LINHA[n].rotulo;
+    for (let j = 0; j < etapas[n].length; j++) {
+      const x = etapas[n][j];
+      const d = ITENS_LINHA[x.chave];
+      if (!d || !d.ativo) return 'Item desconhecido ou desativado em ' + rotulo + '.';
+      if (vistos[x.chave]) return '"' + d.rotulo + '" aparece em mais de uma etapa.';
+      vistos[x.chave] = n;
+    }
+    if (!etapas[n].some(function (x) { return x.nivel !== 'opcional'; })) return 'A etapa ' + rotulo + ' precisa de pelo menos um item que não seja opcional.';
+  }
+  const exige = function (chave, etapa, nome) {
+    const x = etapas[etapa] ? etapas[etapa].filter(function (i) { return i.chave === chave; })[0] : null;
+    return x && x.nivel === 'essencial' ? '' : nome;
+  };
+  return exige('modalidade', 2, 'O Planejamento precisa de "' + ITENS_LINHA.modalidade.rotulo + '", como essencial.') ||
+    exige('fecho', 8, 'A Formalização precisa do fecho (contrato, ata ou extrato), como essencial.') ||
+    (etapas[4] ? exige('parecer', 4, 'A Análise Jurídica precisa do parecer ou atestado, como essencial.') : '');
+}
+
+/**
+ * Aba "Caminhos": inclui (sem id) ou altera um caminho. { id: 'caminho:chave' | '', nome, descricao, etapas: { n: [{ chave,
+ * nivel, rotulo?, pistas? }] }, situacao }. Vale na hora para os processos do caminho (ajustarLinhasAoCaminho).
+ */
+function salvarCaminhoLinha(ctx, req) {
+  if (!ctx.coordena) return erroLinha('Só a Coordenação altera os cadastros.', 403);
+  const id = textoLinha(req.id);
+  let chave = id.replace(/^caminho:/, '');
+  if (id && (id.indexOf('caminho:') !== 0 || !CAMINHOS_LINHA[chave])) return erroLinha('Caminho não encontrado.');
+  if (chave === 'a_definir') return erroLinha('O caminho "A definir" não se altera.');
+  const nome = textoLinha(req.nome).replace(/\s+/g, ' ');
+  if (nome.length < 3 || nome.length > MAX_NOME_CAMINHO_LINHA) return erroLinha('Informe o nome (até ' + MAX_NOME_CAMINHO_LINHA + ' letras).');
+  const descricao = textoLinha(req.descricao).replace(/\s+/g, ' ');
+  if (descricao.length > MAX_DESCRICAO_CAMINHO_LINHA) return erroLinha('Descrição longa demais (até ' + MAX_DESCRICAO_CAMINHO_LINHA + ' letras).');
+  const repetido = Object.keys(CAMINHOS_LINHA).filter(function (k) { return k !== chave && comparavelLinha(CAMINHOS_LINHA[k].rotulo) === comparavelLinha(nome); })[0];
+  if (repetido) return erroLinha('Já existe o caminho "' + CAMINHOS_LINHA[repetido].rotulo + '".');
+  const etapas = {};
+  const pedido = req.etapas && typeof req.etapas === 'object' ? req.etapas : {};
+  for (let n = 1; n <= 8; n++) {
+    const lista = pedido[n];
+    if (!Array.isArray(lista) || !lista.length) continue;
+    etapas[n] = [];
+    for (let k = 0; k < lista.length; k++) {
+      const x = lista[k] || {};
+      if (NIVEIS_LINHA.indexOf(x.nivel) === -1) return erroLinha('Escolha se cada item é essencial, obrigatório ou opcional.');
+      const d = ITENS_LINHA[x.chave];
+      const entrada = { chave: String(x.chave), nivel: x.nivel };
+      const rotulo = textoLinha(x.rotulo).replace(/\s+/g, ' ');
+      if (rotulo.length > MAX_NOME_ITEM_LINHA) return erroLinha('Nome do item longo demais (até ' + MAX_NOME_ITEM_LINHA + ' letras).');
+      if (rotulo && d && rotulo !== d.rotulo) entrada.rotulo = rotulo;
+      const pistas = listaDeTextosLinha(x.pistas, PISTAS_LINHA);
+      if (pistas.length && d && pistas.join() !== d.pistas.join()) entrada.pistas = pistas;
+      etapas[n].push(entrada);
+    }
+  }
+  const problema = problemaDoCaminhoLinha(etapas);
+  if (problema) return erroLinha(problema);
+  if (!chave) chave = chaveNovaLinha(nome, CAMINHOS_LINHA);
+  const existente = ctx.banco.listar('cadastros').filter(function (r) { return r.id === 'caminho:' + chave; })[0];
+  ctx.banco.gravar('cadastros', {
+    id: 'caminho:' + chave, tipo: 'caminho_linha', nome: nome, descricao: descricao, caminhos: [], situacao: req.situacao === 'inativo' ? 'inativo' : 'ativo',
+    usuario: ctx.usuario, criado_em: existente ? existente.criado_em : ctx.agora, atualizado_em: ctx.agora, dados: { chave: chave, etapas: etapas },
+  });
+  aplicarCatalogoLinha(ctx.banco.listar('cadastros'));
+  return { ok: true, chave: chave, movidos: ajustarLinhasAoCaminho(ctx, chave) };
 }
 
 const MIN_MOTIVO_LINHA = 10;
@@ -313,6 +544,31 @@ function mudarEtapaLinha(ctx, l, para, tipo, dia, mudancas, historico) {
   registrarHistoricoLinha(ctx, novo, tipo, copiaComLinha({ etapa_de: l.etapa, etapa_para: para, dia: dia }, historico));
   aplicarStatusDaLinha(ctx, novo);
   return { ok: true, linha: novo };
+}
+
+const MOTIVO_ETAPA_RETIRADA = 'A etapa saiu do caminho (Cadastros → Caminhos)';
+
+/**
+ * Caminho alterado em Cadastros (vale na hora, decidido em 11/12/2026): o processo cuja etapa atual saiu do caminho vai para
+ * a seguinte dele. As marcações ficam guardadas; nenhuma etapa conclui nem reabre sozinha. O Status só acompanha nas
+ * demandas em andamento (1 a 4): suspensas, canceladas e sem processo guardam a etapa nova para quando forem retomadas.
+ * Devolve quantos processos mudaram de etapa.
+ */
+function ajustarLinhasAoCaminho(ctx, caminho) {
+  const c = CAMINHOS_LINHA[caminho];
+  if (!c) return 0;
+  let movidos = 0;
+  ctx.banco.listar('linhas').forEach(function (l) {
+    if (l.caminho !== caminho || l.etapa === ETAPA_CONCLUIDA || c.etapas.indexOf(l.etapa) !== -1) return;
+    const para = proximaEtapaLinha(caminho, l.etapa);
+    const novo = copiaDaLinha(ctx, l, { etapa: para, desde: ctx.hoje, aguardando_limite: false });
+    ctx.banco.gravar('linhas', novo);
+    registrarHistoricoLinha(ctx, novo, 'pulo', { etapa_de: l.etapa, etapa_para: para, dia: ctx.hoje, motivo: MOTIVO_ETAPA_RETIRADA });
+    const n = numeroStatusLinha(acharLinhaPor(ctx, 'fichas', l.contratacao));
+    if (n >= 1 && n <= 4) aplicarStatusDaLinha(ctx, novo);
+    movidos++;
+  });
+  return movidos;
 }
 
 /* ---------------- Conclusão da etapa (à mão e sozinha) ---------------- */
@@ -761,6 +1017,7 @@ const OPERACOES_LINHA = {
     const linha = req.linha === undefined ? 1 : Number(req.linha);
     if (!(linha >= 1 && linha <= 99 && Math.floor(linha) === linha)) return erroLinha('Linha inválida.');
     if (!Object.prototype.hasOwnProperty.call(CAMINHOS_LINHA, String(req.caminho))) return erroLinha('Escolha o caminho.');
+    if (req.caminho !== 'a_definir' && !CAMINHOS_LINHA[req.caminho].ativo) return erroLinha('Este caminho está desativado.');
     const etapa = Number(req.etapa);
     if (CAMINHOS_LINHA[req.caminho].etapas.indexOf(etapa) === -1) return erroLinha('Escolha uma etapa do caminho.');
     const problema = problemaDataLinha(ctx, req.desde, '');
@@ -919,6 +1176,7 @@ const OPERACOES_LINHA = {
     if (l.etapa === ETAPA_CONCLUIDA) return erroLinha('O processo já está concluído.');
     if (!Object.prototype.hasOwnProperty.call(CAMINHOS_LINHA, String(req.caminho))) return erroLinha('Escolha o caminho.');
     if (req.caminho === 'a_definir') return erroLinha('Escolha o caminho.');
+    if (!CAMINHOS_LINHA[req.caminho].ativo) return erroLinha('Este caminho está desativado.');
     if (req.caminho === l.caminho) return erroLinha('O processo já está neste caminho.');
     const motivo = textoLinha(req.motivo);
     const problema = problemaMotivoLinha(motivo);
@@ -984,5 +1242,13 @@ if (typeof module !== 'undefined') {
     etapaPelaLeitura: etapaPelaLeitura,
     executarLinha: executarLinha,
     marcarListaPeloChecklist: marcarListaPeloChecklist,
+    ITENS_LINHA: ITENS_LINHA,
+    ITENS_PADRAO_LINHA: ITENS_PADRAO_LINHA,
+    PISTAS_LINHA: PISTAS_LINHA,
+    aplicarCatalogoLinha: aplicarCatalogoLinha,
+    caminhosAtivosLinha: caminhosAtivosLinha,
+    salvarItemLinha: salvarItemLinha,
+    salvarCaminhoLinha: salvarCaminhoLinha,
+    ajustarLinhasAoCaminho: ajustarLinhasAoCaminho,
   };
 }

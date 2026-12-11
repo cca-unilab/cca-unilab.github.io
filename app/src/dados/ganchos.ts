@@ -4,6 +4,7 @@ import { aoMudarDados, lerConfig, listarTodos, type MapaEntidades } from './repo
 import type { Config, Entidade } from '../dominio/tipos';
 import { CONFIG_PADRAO } from '../dominio/tipos';
 import { anoEmUso } from '../dominio/virada';
+import { aplicarCatalogo } from '../dominio/linha';
 
 /** Executa a consulta e repete sempre que qualquer dado local mudar. */
 export function useConsulta<T>(consulta: () => Promise<T>, inicial: T, deps: unknown[] = []): T {
@@ -28,6 +29,14 @@ export function useEntidade<E extends Entidade>(entidade: E): MapaEntidades[E][]
 /** Ano em que as telas abrem (o da última virada do ano; dominio/virada.ts). */
 export function useAnoEmUso(): number {
   return anoEmUso(useEntidade('viradas'));
+}
+
+/**
+ * Os caminhos e os documentos e marcos cadastrados (Cadastros, 11/12/2026) passam a valer nas regras da tela
+ * (dominio/linha.ts, aplicarCatalogo). Chamado no topo da estrutura (ui/App.tsx), antes das telas e painéis.
+ */
+export function useCatalogoLinha(): void {
+  aplicarCatalogo(useEntidade('cadastros'));
 }
 
 export function useConfig(): Config {

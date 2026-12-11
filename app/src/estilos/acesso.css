@@ -131,3 +131,18 @@ legend small { font-weight: 500; text-transform: none; letter-spacing: 0; }
 /* Tela Planilha e backups: fileira de botões dentro de um cartão */
 .acoes-linha { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .acoes-linha a.botao { text-decoration: none; }
+
+/* ---- Cadastros → Caminhos (11/12/2026): as etapas de um caminho e os itens de cada uma ---- */
+.etapa-caminho { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.etapa-caminho.desligada { background: var(--superficie-2); }
+.etapa-caminho.desligada .interruptor span { color: var(--texto-2); }
+.itens-caminho { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.itens-caminho li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--borda); }
+.itens-caminho li:last-child { border-bottom: none; padding-bottom: 0; }
+.itens-caminho .nome-item { flex: 1 1 100%; display: flex; flex-direction: column; min-width: 0; }
+.itens-caminho .nome-item strong { font-weight: 600; overflow-wrap: anywhere; }
+.itens-caminho .nome-item small { color: var(--texto-2); }
+.itens-caminho select.campo { flex: 1 1 10em; width: auto; max-width: 16em; }
+.itens-caminho .botoes-item { display: flex; gap: 2px; margin-left: auto; }
+.itens-caminho .botoes-item .botao-icone { width: 36px; height: 36px; font-size: 18px; }
+.itens-caminho li > input.campo { flex: 1 1 100%; }

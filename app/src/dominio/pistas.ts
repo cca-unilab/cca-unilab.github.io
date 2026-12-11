@@ -1,7 +1,7 @@
 // Conferir no SEI: o que as pistas (documentos reconhecidos pelo servidor) sugerem para cada item e para a etapa.
 // ESPECIFICACAO.md, 5.6: é sempre SUGESTÃO; quem confirma é uma pessoa. Funções puras, com testes (sync/pistas.test.ts).
 import type { Caminho, DocumentoSei, LeituraSei, NumeroEtapa } from './tipos';
-import { CAMINHOS, caminhoSugerido, itensDaEtapa, proximaEtapa } from './linha';
+import { CAMINHOS, caminhoSugerido, ITENS, itensDaEtapa, proximaEtapa } from './linha';
 
 const PREFIXO_DOCUMENTO = 'https://sei.unilab.edu.br/sei/modulos/pesquisa/md_pesq_documento_consulta_externa.php?';
 
@@ -41,46 +41,18 @@ const CONFIRA: Record<string, string> = {
   fecho: 'veja se está assinado e se é desta contratação.',
 };
 
-/** Item da lista do obrigatório → pistas (igual a regraDoItemSei, no servidor; um teste garante). */
+/**
+ * Item da lista do obrigatório → pistas (igual a regraDoItemSei, no servidor; um teste garante). Vêm do item (Cadastros →
+ * Documentos e marcos); o caminho pode trocar as pistas (ex.: no registro de preços, a minuta é a da ata).
+ */
 export function regraDoItem(chave: string, caminho: Caminho): RegraItem | null {
-  const regra = (pistas: string[], quando: RegraItem['quando'] = ''): RegraItem => ({ pistas, quando, duvida: chave in CONFIRA });
-  switch (chave) {
-    case 'etp':
-    case 'mapa':
-    case 'pesquisa':
-    case 'dotacao':
-    case 'lista':
-    case 'autoriza_etp_tr':
-    case 'tr':
-    case 'minuta_edital':
-    case 'autoriza_contratacao':
-      return regra([chave], 'antes');
-    case 'minuta_contrato':
-      return regra([caminho === 'srp' ? 'minuta_ata' : 'minuta_contrato'], 'antes');
-    case 'contrato_srp':
-      return regra(['minuta_contrato'], 'antes');
-    case 'manifestacao':
-      return regra([chave], 'depois');
-    case 'minutas_revistas':
-      return regra(['minuta_contrato', 'minuta_ata'], 'depois');
-    case 'tr_final':
-      return { ...regra(['tr'], 'depois'), semPrimeira: true };
-    case 'dfd':
-    case 'parecer':
-    case 'nota':
-    case 'portaria':
-    case 'publicado':
-    case 'sessao':
-    case 'homologacao':
-    case 'publicacao':
-      return regra([chave]);
-    case 'fecho':
-      if (caminho === 'srp') return regra(['ata']);
-      if (caminho === 'empenho') return regra(['extrato']);
-      return regra(caminho === 'dispensa_eletronica' ? ['contrato', 'extrato'] : ['contrato']);
-    default:
-      return null;
-  }
+  const d = ITENS[chave];
+  if (!d) return null;
+  let pistas = d.pistas;
+  const c = CAMINHOS[caminho];
+  if (c) for (const e of c.etapas) for (const x of c.itens[e]) if (x.chave === chave && x.pistas) pistas = x.pistas;
+  if (!pistas.length) return null;
+  return { pistas: [...pistas], quando: d.quando, duvida: d.duvida, ...(d.semPrimeira ? { semPrimeira: true } : {}) };
 }
 
 /** Documentos que parecem ser o item (mais recente primeiro; até 3) e o cuidado a tomar. */
