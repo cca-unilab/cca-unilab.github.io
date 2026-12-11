@@ -1,4 +1,5 @@
 import { useRegisterSW } from 'virtual:pwa-register/preact';
+import { useCalendarioAvulso, useVisitante } from '../visitante/visitante';
 
 /** Mostra "Nova versão disponível" quando uma atualização do app foi baixada. */
 export function AvisoAtualizacao() {
@@ -12,7 +13,12 @@ export function AvisoAtualizacao() {
     },
   });
 
-  if (!precisaAtualizar) return null;
+  // 11/12/2026: o público (visitante e Calendário avulso) não vê o aviso. A versão nova fica esperando e passa a valer
+  // sozinha quando todas as abas do sistema forem fechadas — nunca recarrega a tela, nem outra aba com login.
+  const visitante = useVisitante();
+  const avulso = useCalendarioAvulso();
+
+  if (!precisaAtualizar || visitante || avulso) return null;
 
   return (
     <div class="aviso" role="status">

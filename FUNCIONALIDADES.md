@@ -29,6 +29,7 @@ Situações possíveis:
 | F15 | Rodapé "Uso do sistema" na tela Início (acessos de hoje, 7 dias, média por dia útil, total e visitantes) | Implementada em 09/12/2026 |
 | F16 | Botão "Iniciar Abertura" na ficha da demanda (Status 0 com Processo de contratação) | Implementada em 09/12/2026 (aprovada pelo usuário em 10/12/2026) |
 | F17 | Equipe de planejamento: papel Administrativo para pessoas de fora da CCA e nome completo na lista de pessoas | Implementada em 10/12/2026 |
+| F18 | Atualização sem botão para o público (visitante e Calendário avulso) | Implementada em 11/12/2026 |
 
 ---
 
@@ -618,3 +619,14 @@ _Pedida em 10/12/2026._
   - App: `PAPEIS_EQUIPE` em `app/src/dominio/tipos.ts`; em `app/src/ui/paineis/BlocoEquipe.tsx`, nova função
     `nomesCompletos`, a linha "Administrativo" junta ficha e equipe, e a lista mostra "Vocativo (Nome completo)".
   - Testes: `app/src/sync/equipe.test.ts` e `app/src/dominio/cadastros.test.ts`.
+
+## F18 — Atualização sem botão para o público
+_Pedida em 11/12/2026._
+
+- **O que o usuário pediu:** no modo visitante e no Calendário de Contratações avulso, não mostrar o aviso "Nova versão
+  disponível"; a versão nova é aplicada sozinha na próxima vez que a pessoa abrir o link, sem recarregar a tela enquanto
+  ela olha. Para quem entra com usuário e senha, o aviso com o botão "Atualizar" continua. Uma aba com login aberta no
+  mesmo navegador nunca pode ser recarregada.
+- **O que foi feito (11/12/2026):** `app/src/ui/layout/AvisoAtualizacao.tsx` não mostra o aviso quando `useVisitante()`
+  ou `useCalendarioAvulso()` estão ligados (nenhuma função nova). Nada força a atualização: a versão nova passa a valer
+  quando todas as abas do sistema forem fechadas (ou quando alguém logado tocar em "Atualizar").
