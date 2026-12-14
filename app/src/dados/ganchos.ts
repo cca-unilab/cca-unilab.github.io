@@ -22,8 +22,20 @@ export function useConsulta<T>(consulta: () => Promise<T>, inicial: T, deps: unk
   return valor;
 }
 
+/**
+ * Lê uma entidade para a tela. Os processos da Linha de produção dependem dos caminhos cadastrados: o catálogo é lido e
+ * aplicado ANTES de entregá-los. Sem isso, logo depois do login um processo num caminho novo (ex.: Adesão a ata) chegava à
+ * tela antes do caminho, a tela quebrava no meio do desenho e ficava uma cópia "fantasma" dela (14/12/2026).
+ */
+export async function lerParaATela<E extends Entidade>(entidade: E): Promise<MapaEntidades[E][]> {
+  if (entidade === 'linhas') aplicarCatalogo(await listarTodos('cadastros'));
+  const lista = await listarTodos(entidade);
+  if (entidade === 'cadastros') aplicarCatalogo(lista as MapaEntidades['cadastros'][]);
+  return lista;
+}
+
 export function useEntidade<E extends Entidade>(entidade: E): MapaEntidades[E][] {
-  return useConsulta(() => listarTodos(entidade), [] as MapaEntidades[E][], [entidade]);
+  return useConsulta(() => lerParaATela(entidade), [] as MapaEntidades[E][], [entidade]);
 }
 
 /** Ano em que as telas abrem (o da última virada do ano; dominio/virada.ts). */

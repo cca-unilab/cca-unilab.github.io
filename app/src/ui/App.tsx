@@ -6,6 +6,7 @@ import { PainelLateral } from './layout/PainelLateral';
 import { AvisoAtualizacao } from './layout/AvisoAtualizacao';
 import { AvisoDesfazer } from './componentes/AvisoDesfazer';
 import { Dialogo } from './componentes/Dialogo';
+import { LimiteDeErro } from './componentes/LimiteDeErro';
 import { ProvedorEstado, useEstado, type Painel } from './estado';
 import { TelaInicio } from './telas/TelaInicio';
 import { TelaPlano } from './telas/TelaPlano';
@@ -172,11 +173,13 @@ function Estrutura() {
       <MenuLateral atual={telaVisivel} prontas={PRONTAS} />
       <main class="principal">
         <FaixasTopo />
-        {Pronta ? <Pronta /> : <TelaEmConstrucao tela={telaVisivel} />}
+        <LimiteDeErro key={telaVisivel}>{Pronta ? <Pronta /> : <TelaEmConstrucao tela={telaVisivel} />}</LimiteDeErro>
       </main>
       {painel && (
         <PainelLateral titulo={<TituloPainel painel={painel} />} aoFechar={fecharPainel}>
-          <ConteudoPainel painel={painel} />
+          <LimiteDeErro key={painel.tipo + painel.id}>
+            <ConteudoPainel painel={painel} />
+          </LimiteDeErro>
         </PainelLateral>
       )}
     </div>

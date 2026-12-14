@@ -1,7 +1,7 @@
 // Conferir no SEI: o que as pistas (documentos reconhecidos pelo servidor) sugerem para cada item e para a etapa.
 // ESPECIFICACAO.md, 5.6: é sempre SUGESTÃO; quem confirma é uma pessoa. Funções puras, com testes (sync/pistas.test.ts).
 import type { Caminho, DocumentoSei, LeituraSei, NumeroEtapa } from './tipos';
-import { CAMINHOS, caminhoSugerido, ITENS, itensDaEtapa, proximaEtapa } from './linha';
+import { CAMINHOS, caminhoSugerido, etapasDoCaminho, ITENS, itensDaEtapa, proximaEtapa } from './linha';
 
 const PREFIXO_DOCUMENTO = 'https://sei.unilab.edu.br/sei/modulos/pesquisa/md_pesq_documento_consulta_externa.php?';
 
@@ -59,7 +59,7 @@ export function regraDoItem(chave: string, caminho: Caminho): RegraItem | null {
 export function docsDoItem(leitura: LeituraSei, chave: string, caminho: Caminho): { docs: DocumentoSei[]; confira: string } {
   const r = regraDoItem(chave, caminho);
   if (!r) return { docs: [], confira: '' };
-  const temJuridica = caminho === 'a_definir' || CAMINHOS[caminho].etapas.includes(4);
+  const temJuridica = caminho === 'a_definir' || etapasDoCaminho(caminho).includes(4);
   let docs = leitura.docs.filter((d) => r.pistas.includes(d.pista) && (!r.quando || !temJuridica || d.depois === (r.quando === 'depois')));
   if (r.semPrimeira && !temJuridica && docs.length) {
     const quando = (d: DocumentoSei) => d.inclusao || d.data;
@@ -97,7 +97,7 @@ export function nomeDocumento(d: DocumentoSei): string {
  * documento, sugere a seguinte. Nunca sugere a conclusão: contrato, ata ou extrato são conferidos por uma pessoa.
  */
 export function etapaSugerida(leitura: LeituraSei, caminho: Caminho): { etapa: NumeroEtapa; doc: DocumentoSei } | null {
-  for (const e of [...CAMINHOS[caminho].etapas].reverse()) {
+  for (const e of [...etapasDoCaminho(caminho)].reverse()) {
     const itens = itensDaEtapa(caminho, e).filter((i) => !i.opcional).map((i) => ({ i, docs: docsDoItem(leitura, i.chave, caminho).docs }));
     const achados = itens.flatMap((x) => x.docs);
     if (!achados.length) continue;

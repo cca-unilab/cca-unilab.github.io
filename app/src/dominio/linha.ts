@@ -291,11 +291,14 @@ export const DIAS_CHEGOU = 3;
 
 export const rotuloAreas = (areas: Area[]) => areas.map((a) => (a === 'SAD' && areas.includes('DILIC') ? '' : a === 'DILIC' ? 'DILIC/SAD' : a)).filter(Boolean).join(' + ');
 
+/** Etapas de um caminho; [] se ele não está no catálogo (14/12/2026: antes, um caminho desconhecido quebrava a tela). */
+export const etapasDoCaminho = (caminho: Caminho): number[] => CAMINHOS[caminho]?.etapas ?? [];
+
 /** Etapa seguinte no caminho (a Concluída, depois da última). */
-export const proximaEtapa = (caminho: Caminho, etapa: number): NumeroEtapa => (CAMINHOS[caminho].etapas.find((e) => e > etapa) ?? CONCLUIDA) as NumeroEtapa;
+export const proximaEtapa = (caminho: Caminho, etapa: number): NumeroEtapa => (etapasDoCaminho(caminho).find((e) => e > etapa) ?? CONCLUIDA) as NumeroEtapa;
 
 /** Para onde o processo vai se o caminho for trocado. */
-export const etapaNoCaminho = (caminho: Caminho, etapa: NumeroEtapa): NumeroEtapa => (CAMINHOS[caminho].etapas.includes(etapa) ? etapa : proximaEtapa(caminho, etapa));
+export const etapaNoCaminho = (caminho: Caminho, etapa: NumeroEtapa): NumeroEtapa => (!CAMINHOS[caminho] || etapasDoCaminho(caminho).includes(etapa) ? etapa : proximaEtapa(caminho, etapa));
 
 /* ---------------- Situação de um processo ---------------- */
 

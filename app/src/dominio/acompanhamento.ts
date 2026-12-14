@@ -3,7 +3,7 @@
 import type { HistoricoLinha, LinhaProducao } from './tipos';
 import type { Demanda } from './fichas';
 import { normalizar, numeroPgc } from './contratacoes';
-import { CAMINHOS, CONCLUIDA, itensDaLinha, itensQueFaltam, rotuloItem, rotuloMarca } from './linha';
+import { CONCLUIDA, etapasDoCaminho, itensDaLinha, itensQueFaltam, rotuloItem, rotuloMarca } from './linha';
 
 export type SecaoAcomp = 'planejamento' | 'outra_area' | 'ajustes' | 'encerrado' | 'suspensas';
 
@@ -98,7 +98,7 @@ export function montarAcompanhamento(demandas: Demanda[], linhas: LinhaProducao[
 
 /** Já passou da etapa do TR final sem ele (processo antigo, etapa pulada): é o que falta para encerrar o planejamento. */
 const trFinalPassado = (l: LinhaProducao): string[] =>
-  CAMINHOS[l.caminho].etapas.filter((e) => e < l.etapa).flatMap((e) => itensDaLinha(l, e).filter((i) => i.chave === 'tr_final').map((i) => i.rotulo));
+  etapasDoCaminho(l.caminho).filter((e) => e < l.etapa).flatMap((e) => itensDaLinha(l, e).filter((i) => i.chave === 'tr_final').map((i) => i.rotulo));
 
 /** Data da última observação de cada demanda (as retiradas não contam). */
 export function ultimaObservacao(historico: HistoricoLinha[], retirados: ReadonlySet<string>): Map<string, string> {
