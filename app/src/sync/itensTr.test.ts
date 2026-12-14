@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fichaPadrao } from '../dominio/fichas';
-import { alertasDaLista, alertasDoItem, impedimentos, lerQuantidade, lerValor, ordenarItens, PAPEIS_LINK_TR, situacaoDaListaTr, tabelaDoTr, tabelaEmHtml, tabelaEmTexto, totalDoItem, totalDosItens } from '../dominio/itensTr';
+import { alertasDaLista, alertasDoItem, impedimentos, lerQuantidade, lerValor, ordenarItens, quemPreenche, SEM_NOME_TR, situacaoDaListaTr, tabelaDoTr, tabelaEmHtml, tabelaEmTexto, totalDoItem, totalDosItens } from '../dominio/itensTr';
 import type { Contratacao, HistoricoTr, ItemTr, ItemTrBase, ListaTr } from '../dominio/tipos';
 
 const require = createRequire(import.meta.url);
@@ -81,10 +81,13 @@ describe('link pessoal do demandante', () => {
     expect(a.link(chave, 'salvar_item', { item: item() }).erro).toMatch(/limite/);
   });
 
-  it('só para quem está na equipe de planejamento (não o administrativo)', () => {
-    expect(tr.PAPEIS_LINK_TR).toEqual([...PAPEIS_LINK_TR]);
-    expect(a.dapc('gerar_link', { pessoa: 'Adão' }).ok).toBe(false);
-    expect(a.dapc('gerar_link', { pessoa: 'Zé' }).ok).toBe(false);
+  it('não depende da equipe cadastrada: qualquer nome, ou nenhum', () => {
+    expect(tr.SEM_NOME_TR).toBe(SEM_NOME_TR);
+    expect(a.dapc('gerar_link', { pessoa: 'Zé' }).lista.link_pessoa).toBe('Zé');
+    const r = a.dapc('gerar_link', { contratacao: 'c2', pessoa: '  ' });
+    expect(r.lista.link_pessoa).toBe('Demandante');
+    expect(a.link(r.chave, 'abrir').pessoa).toBe('Demandante');
+    expect([quemPreenche('Demandante'), quemPreenche('Zé')]).toEqual(['o demandante', 'Zé']);
   });
 
   it('entrega só a demanda dele, sem dados da equipe', () => {

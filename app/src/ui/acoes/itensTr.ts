@@ -1,7 +1,7 @@
 // Ações da tela DAPC > Itens do TR (F20): tudo é pedido ao servidor (ação "itens_tr"), que confere quem pede e grava.
 // Sem espera (F09): a mudança aparece neste aparelho na hora; se o servidor recusar, volta ao que era.
 import { montarDocx, TIPO_DOCX } from '../../dominio/docx';
-import { tabelaDoTr, type CatalogoTr, type DadosItemTr } from '../../dominio/itensTr';
+import { quemPreenche, tabelaDoTr, type CatalogoTr, type DadosItemTr } from '../../dominio/itensTr';
 import type { Contratacao, Ficha, ItemTr, ListaTr, Registro } from '../../dominio/tipos';
 import { substituirLocais } from '../../dados/repositorio';
 import { chamarComSessao } from '../../sync/motor';
@@ -81,7 +81,7 @@ export function baixarWord(c: Contratacao, f: Ficha | undefined, l: ListaTr, ite
     titulo: 'ITENS DO TERMO DE REFERÊNCIA',
     identificacao: [`Demanda: PGC ${c.pgc}`, `Objeto: ${c.objeto}`, ...(processo ? [`Processo: ${processo}`] : [])],
     tabela: tabelaDoTr(itens),
-    rodape: [`${l.enviada_por ? `Preenchido por ${l.enviada_por} em ${diaHora(l.enviada_em)}. ` : ''}Validado por ${l.validada_por} em ${diaHora(l.validada_em)}. Sistema CCA.`],
+    rodape: [`${l.enviada_por ? `Preenchido por ${quemPreenche(l.enviada_por)} em ${diaHora(l.enviada_em)}. ` : ''}Validado por ${l.validada_por} em ${diaHora(l.validada_em)}. Sistema CCA.`],
   });
   const url = URL.createObjectURL(new Blob([bytes], { type: TIPO_DOCX }));
   const a = document.createElement('a');

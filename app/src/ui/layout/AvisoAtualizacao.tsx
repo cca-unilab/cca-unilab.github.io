@@ -1,4 +1,5 @@
 import { useRegisterSW } from 'virtual:pwa-register/preact';
+import { useChaveDoLink } from '../visitante/linkItens';
 import { useCalendarioAvulso, useVisitante } from '../visitante/visitante';
 
 /** Mostra "Nova versão disponível" quando uma atualização do app foi baixada. */
@@ -17,8 +18,10 @@ export function AvisoAtualizacao() {
   // sozinha quando todas as abas do sistema forem fechadas — nunca recarrega a tela, nem outra aba com login.
   const visitante = useVisitante();
   const avulso = useCalendarioAvulso();
+  // F20: no link do demandante também não (public/atualiza-link.js cuida da versão)
+  const link = useChaveDoLink();
 
-  if (!precisaAtualizar || visitante || avulso) return null;
+  if (!precisaAtualizar || visitante || avulso || link) return null;
 
   return (
     <div class="aviso" role="status">

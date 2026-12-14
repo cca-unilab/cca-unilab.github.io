@@ -16,7 +16,11 @@ export interface CatalogoTr {
 /** O que se preenche em cada item (o resto vem do catálogo). */
 export type DadosItemTr = Pick<ItemTrBase, 'id' | 'grupo' | 'tipo' | 'codigo' | 'descricao' | 'unidade' | 'quantidade' | 'valor_unitario'>;
 
-/** Quem pode receber o link (igual a PAPEIS_LINK_TR, no servidor). */
+/** Nome guardado quando o link é gerado sem dizer quem vai preencher (igual a SEM_NOME_TR, no servidor). */
+export const SEM_NOME_TR = 'Demandante';
+/** Para o meio de uma frase: "o demandante" ou o nome. */
+export const quemPreenche = (pessoa: string) => (!pessoa || pessoa === SEM_NOME_TR ? 'o demandante' : pessoa);
+/** Papéis da equipe sugeridos como quem vai preencher (só sugestão: 14/12/2026, o link não depende mais da equipe). */
 export const PAPEIS_LINK_TR: readonly PapelEquipe[] = ['demandante', 'tecnico', 'requisitante'];
 export const URL_CATALOGO = 'https://catalogo.compras.gov.br/cnbs-web/busca';
 export const nomeDoCodigo = (tipo: TipoItemTr) => (tipo === 'servico' ? 'CATSER' : 'CATMAT');

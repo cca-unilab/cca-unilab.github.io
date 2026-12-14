@@ -578,14 +578,18 @@ DAPC para a CCA._
   `importarRelatoriosDapcDoPca`, `htmlDoRelatorioDapc`, `relatorioDapcPdf`) e `backend/relatorios_dapc.js` (`atenderRelatorioDapc`,
   `atenderRelatorioDapcPdf`); testes do servidor em `app/src/sync/relatoriosDapc.test.ts`. Servidor @55.
 
-#### Tela Itens do TR da DAPC — decidida e construída em 14/12/2026 (F20), servidor @61
+#### Tela Itens do TR da DAPC — decidida e construída em 14/12/2026 (F20), servidor @62
 **Caminho:** a DAPC gera o link → o demandante preenche e envia → a DAPC confere (corrige, pede correção ou devolve) → valida → documento.
 Situações da lista: `preenchimento`, `enviada`, `devolvida`, `validada`. A DAPC também pode preencher sozinha, sem link.
 
 **Decidido pelo usuário:**
-- **Link pessoal**, para alguém da equipe de planejamento da demanda (menos o papel Administrativo); vale **15 dias**, renovável ou
-  cancelável. Gerar outro derruba o anterior. O sistema não envia e-mail: "Copiar link" e "Abrir e-mail". O link completo só aparece
-  na hora em que é gerado.
+- **Link pessoal**, que vale **15 dias**, renovável ou cancelável. Gerar outro derruba o anterior. **Não depende da equipe cadastrada**
+  (14/12/2026, depois do primeiro uso): o nome de quem vai preencher é opcional, com as pessoas da equipe como sugestão; sem nome, fica
+  "Demandante". O sistema não envia e-mail: "Copiar link" e "Copiar mensagem com o link" (o "Abrir e-mail" saiu: a Unilab não usa
+  Outlook). O link completo só aparece na hora em que é gerado.
+- **Versão guardada no navegador**: o endereço do link tem `?itens`, que faz a página carregar mesmo com o sistema aberto na aba. Quem
+  tinha uma versão antiga guardada passa sozinho para a nova (`app/public/atualiza-link.js`), só se não houver outra aba do sistema
+  aberta e só nos primeiros 15 segundos (nunca no meio do preenchimento).
 - **Tela do demandante**: sem login e sem menu, só com a demanda dele. Enviada, fica bloqueada até a DAPC devolver.
 - **A DAPC corrige direto** (o item mostra "Alterado por…" e o histórico guarda o antes e o depois) ou **pede correção** item a item.
 - **Entrega à SAD**: a definir.

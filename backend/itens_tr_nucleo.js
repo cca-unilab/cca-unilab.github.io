@@ -14,8 +14,8 @@ const MAX_OBSERVACAO_TR = 1000;
 const MAX_QUANTIDADE_TR = 1e9;
 const MAX_VALOR_TR = 1e9;
 const TAMANHO_CHAVE_TR = 40; // dígitos hexadecimais (160 bits)
-/** Papéis da equipe de planejamento que podem receber o link. */
-const PAPEIS_LINK_TR = ['demandante', 'tecnico', 'requisitante'];
+/** Nome guardado quando a DAPC gera o link sem dizer quem vai preencher (o link não depende da equipe cadastrada). */
+const SEM_NOME_TR = 'Demandante';
 /** Mesma resposta para link desconhecido, cancelado ou vencido: não conta nada a quem tenta adivinhar. */
 const ERRO_LINK_TR = 'Este link não está mais valendo. Peça um novo à DAPC.';
 
@@ -335,11 +335,7 @@ const OPERACOES_TR = {
   /** Cria (ou troca) o link da demanda. Devolve a chave uma única vez; o link anterior deixa de valer. */
   gerar_link: function (ctx, lista, req) {
     if (lista.situacao === 'validada') return erroTr('A lista já foi validada. Reabra antes de gerar um link.');
-    const pessoa = textoTr(req.pessoa, 120);
-    const naEquipe = ctx.banco.listar('equipes').some(function (e) {
-      return e.contratacao === lista.id && e.situacao !== 'retirado' && e.pessoa === pessoa && PAPEIS_LINK_TR.indexOf(e.papel) !== -1;
-    });
-    if (!pessoa || !naEquipe) return erroTr('Escolha uma pessoa da equipe de planejamento desta demanda.');
+    const pessoa = textoTr(req.pessoa, 120) || SEM_NOME_TR;
     const chave = ctx.aleatorio(TAMANHO_CHAVE_TR);
     const nova = gravarListaTr(ctx, lista, {
       link_hash: ctx.sha256(chave), link_pessoa: pessoa, link_validade: somarDiasTr(ctx.hoje, DIAS_LINK_TR), link_por: ctx.usuario, link_em: ctx.agora,
@@ -443,7 +439,7 @@ function executarItensTr(ctx, req, catalogo) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    DIAS_LINK_TR: DIAS_LINK_TR, MAX_ITENS_TR: MAX_ITENS_TR, CAMPOS_ITEM_LINK_TR: CAMPOS_ITEM_LINK_TR, ERRO_LINK_TR: ERRO_LINK_TR, PAPEIS_LINK_TR: PAPEIS_LINK_TR,
+    DIAS_LINK_TR: DIAS_LINK_TR, MAX_ITENS_TR: MAX_ITENS_TR, CAMPOS_ITEM_LINK_TR: CAMPOS_ITEM_LINK_TR, ERRO_LINK_TR: ERRO_LINK_TR, SEM_NOME_TR: SEM_NOME_TR,
     CATALOGO_NAO_CONFERIDO: CATALOGO_NAO_CONFERIDO, problemaDoCodigoTr: problemaDoCodigoTr, lerItemCatalogoTr: lerItemCatalogoTr, lerUnidadesCatalogoTr: lerUnidadesCatalogoTr,
     conferirItemTr: conferirItemTr, impedimentosTr: impedimentosTr, ordenarItensTr: ordenarItensTr, chaveValidaTr: chaveValidaTr, podeItensTr: podeItensTr, listaDoLinkTr: listaDoLinkTr, executarLinkTr: executarLinkTr, executarItensTr: executarItensTr,
   };

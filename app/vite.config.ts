@@ -79,6 +79,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: `${BASE}index.html`,
+        importScripts: ['atualiza-link.js'], // F20: link do demandante sempre na versão nova
+        globIgnores: ['atualiza-link.js'],
       },
     }),
   ],

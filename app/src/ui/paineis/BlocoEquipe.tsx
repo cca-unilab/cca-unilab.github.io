@@ -29,8 +29,7 @@ const FUNCOES: { valor: IntegranteEquipe['funcao']; rotulo: string }[] = [
   { valor: 'suplente', rotulo: 'Suplente' },
 ];
 
-/** aberta: se não vier, abre quando a equipe já tem alguém. */
-export function BlocoEquipe({ id, ficha, aberta }: { id: string; ficha: Ficha; aberta?: boolean }) {
+export function BlocoEquipe({ id, ficha }: { id: string; ficha: Ficha }) {
   const usuario = useUsuario();
   const { perguntar } = useEstado();
   const equipe = useEntidade('equipes')
@@ -73,7 +72,7 @@ export function BlocoEquipe({ id, ficha, aberta }: { id: string; ficha: Ficha; a
   const administrativosDeFora = equipe.filter((e) => e.papel === 'administrativo');
   const daFicha = [ficha.integrante_titular && `${ficha.integrante_titular} (titular)`, ficha.integrante_suplente && `${ficha.integrante_suplente} (suplente)`].filter(Boolean).join(' · ');
   return (
-    <details class="outra-etapa bloco-dapc" open={aberta ?? equipe.length > 0}>
+    <details class="outra-etapa bloco-dapc" open={equipe.length > 0}>
       <summary>
         Equipe de planejamento <small>{resumo ? `${resumo} ${resumo === 1 ? 'pessoa' : 'pessoas'}` : 'ninguém ainda'}</small>
       </summary>

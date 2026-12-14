@@ -6,7 +6,7 @@ import { anoPadrao, anosDisponiveis, dataBR, normalizar } from '../../dominio/co
 import { hojeISO } from '../../dominio/datas';
 import { demandasDaTela, type Demanda } from '../../dominio/fichas';
 import {
-  impedimentos, linkValendo, ordenarItens, PAPEIS_LINK_TR, podeItensTr, situacaoDaListaTr, tabelaDoTr, tabelaEmHtml, tabelaEmTexto, totalDosItens, valorBR, type SituacaoTr,
+  impedimentos, linkValendo, ordenarItens, PAPEIS_LINK_TR, podeItensTr, quemPreenche, SEM_NOME_TR, situacaoDaListaTr, tabelaDoTr, tabelaEmHtml, tabelaEmTexto, totalDosItens, valorBR, type SituacaoTr,
 } from '../../dominio/itensTr';
 import { PAPEIS_EQUIPE, type HistoricoTr, type ItemTr, type ListaTr } from '../../dominio/tipos';
 import { congelada } from '../../dominio/virada';
@@ -18,7 +18,6 @@ import { copiarTabela, copiarTexto } from '../copiar';
 import { useEstado } from '../estado';
 import { IconeLista } from '../icones';
 import { EditorItensTr } from '../itens/EditorItensTr';
-import { BlocoEquipe } from '../paineis/BlocoEquipe';
 import { usePedido } from '../paineis/usePedido';
 import { useUsuario } from '../sessao';
 import { enderecoDoLink } from '../visitante/linkItens';
@@ -203,10 +202,10 @@ function LinhaDaDemanda({ d, l, itens, sintese, aoAbrir }: { d: Demanda; l: List
 
 function textoDaSituacao(l: ListaTr, s: SituacaoTr): string {
   if (s === 'validada') return `Validada por ${l.validada_por} em ${diaLocal(l.validada_em)}`;
-  if (s === 'enviada') return l.enviada_por ? `Enviada por ${l.enviada_por} em ${diaLocal(l.enviada_em)}` : 'Em conferência pela DAPC';
+  if (s === 'enviada') return l.enviada_por ? `Enviada por ${quemPreenche(l.enviada_por)} em ${diaLocal(l.enviada_em)}` : 'Em conferência pela DAPC';
   const devolvida = l.situacao === 'devolvida' ? 'Devolvida. ' : '';
-  if (s === 'demandante') return `${devolvida}Com ${l.link_pessoa}; o link vale até ${dataBR(l.link_validade)}`;
-  return devolvida + (l.link_hash ? `O link de ${l.link_pessoa} venceu em ${dataBR(l.link_validade)}` : 'Sem link: a DAPC pode preencher ou gerar um link');
+  if (s === 'demandante') return `${devolvida}Com ${quemPreenche(l.link_pessoa)}; o link vale até ${dataBR(l.link_validade)}`;
+  return devolvida + (l.link_hash ? `O link para ${quemPreenche(l.link_pessoa)} venceu em ${dataBR(l.link_validade)}` : 'Sem link: a DAPC pode preencher ou gerar um link');
 }
 
 /* ---------------- Uma demanda ---------------- */
@@ -221,7 +220,6 @@ function ListaDaDemanda({ id, aoVoltar }: { id: string; aoVoltar: () => void }) 
   const f = useEntidade('fichas').find((x) => x.id === id);
   const l = useEntidade('listas_tr').find((x) => x.id === id);
   const todos = useEntidade('itens_tr');
-  const temQuemPreencha = useEntidade('equipes').some((e) => e.contratacao === id && e.situacao === 'ativo' && PAPEIS_LINK_TR.includes(e.papel));
   const historico = useEntidade('itens_tr_historico').filter((h) => h.contratacao === id);
   const { erro, ocupado, executar } = usePedido();
   const [devolvendo, setDevolvendo] = useState(false);
@@ -247,7 +245,7 @@ function ListaDaDemanda({ id, aoVoltar }: { id: string; aoVoltar: () => void }) 
 
   async function devolver() {
     if (!l) return;
-    if (await executar(() => devolverLista(l, recado.trim()), `Devolvida. Avise ${l.link_pessoa}: é o mesmo link, que agora vale mais 15 dias`)) {
+    if (await executar(() => devolverLista(l, recado.trim()), `Devolvida. Avise ${quemPreenche(l.link_pessoa)}: é o mesmo link, que agora vale mais 15 dias`)) {
       setDevolvendo(false);
       setRecado('');
     }
@@ -272,7 +270,6 @@ function ListaDaDemanda({ id, aoVoltar }: { id: string; aoVoltar: () => void }) 
           {l?.situacao === 'devolvida' && l.observacao && <p class="itr-correcao pedida"><strong>Recado ao devolver: </strong>{l.observacao}</p>}
 
           {pode && situacao !== 'validada' && <BlocoLink id={id} l={l} pgc={c.pgc} objeto={c.objeto} />}
-          {f && pode && situacao !== 'validada' && <BlocoEquipe id={id} ficha={f} aberta={!temQuemPreencha} />}
 
           {situacao === 'validada' && l && (
             <section class="cartao">
@@ -424,19 +421,21 @@ function BlocoLink({ id, l, pgc, objeto }: { id: string; l: ListaTr | undefined;
   const { erro, ocupado, executar } = usePedido();
   const equipe = useEntidade('equipes').filter((e) => e.contratacao === id && e.situacao === 'ativo' && PAPEIS_LINK_TR.includes(e.papel));
   const pessoas = [...new Map(equipe.map((e) => [e.pessoa, PAPEIS_EQUIPE[e.papel]]))];
-  const [escolhida, setEscolhida] = useState('');
+  /** null = ainda não mexeu: sugere quem já tinha o link ou a única pessoa da equipe. Pode ficar em branco. */
+  const [digitada, setDigitada] = useState<string | null>(null);
   const [endereco, setEndereco] = useState(linksDaVisita.get(id) ?? '');
-  const pessoa = escolhida || (l?.link_hash ? l.link_pessoa : '') || (pessoas.length === 1 ? pessoas[0][0] : '');
+  const anterior = l?.link_pessoa && l.link_pessoa !== SEM_NOME_TR ? l.link_pessoa : '';
+  const pessoa = digitada ?? (anterior || (pessoas.length === 1 ? pessoas[0][0] : ''));
   const vale = linkValendo(l, hojeISO());
 
   async function gerar() {
     if (l?.link_hash && vale) {
-      const ok = await perguntar('Gerar outro link?', [{ valor: 'sim', rotulo: 'Gerar outro' }], `O link enviado a ${l.link_pessoa} deixa de funcionar. O que já foi preenchido continua.`);
+      const ok = await perguntar('Gerar outro link?', [{ valor: 'sim', rotulo: 'Gerar outro' }], `O link enviado para ${quemPreenche(l.link_pessoa)} deixa de funcionar. O que já foi preenchido continua.`);
       if (!ok) return;
     }
     await executar(
       async () => {
-        const novo = enderecoDoLink((await gerarLink(id, pessoa)).chave);
+        const novo = enderecoDoLink((await gerarLink(id, pessoa.trim())).chave);
         linksDaVisita.set(id, novo);
         setEndereco(novo);
       },
@@ -446,7 +445,7 @@ function BlocoLink({ id, l, pgc, objeto }: { id: string; l: ListaTr | undefined;
 
   async function cancelar() {
     if (!l) return;
-    const ok = await perguntar('Cancelar o link?', [{ valor: 'sim', rotulo: 'Cancelar o link', estilo: 'perigo' }], `${l.link_pessoa} não conseguirá mais abrir a lista. O que já foi preenchido continua.`);
+    const ok = await perguntar('Cancelar o link?', [{ valor: 'sim', rotulo: 'Cancelar o link', estilo: 'perigo' }], `Quem tem o link não conseguirá mais abrir a lista. O que já foi preenchido continua.`);
     if (!ok) return;
     linksDaVisita.delete(id);
     setEndereco('');
@@ -454,7 +453,7 @@ function BlocoLink({ id, l, pgc, objeto }: { id: string; l: ListaTr | undefined;
   }
 
   const mensagem = [
-    `Olá, ${l?.link_pessoa ?? pessoa}!`,
+    anterior ? `Olá, ${anterior}!` : 'Olá!',
     '',
     `Precisamos dos itens do Termo de Referência da demanda PGC ${pgc} (${objeto}).`,
     'Preencha pelo link abaixo: grupos, código CATMAT/CATSER, descrição, unidade, quantidade e valor unitário. Tudo fica gravado a cada item, e você pode parar e continuar depois.',
@@ -463,14 +462,14 @@ function BlocoLink({ id, l, pgc, objeto }: { id: string; l: ListaTr | undefined;
     '',
     `O link é pessoal, não pede senha e vale até ${l ? dataBR(l.link_validade) : ''}. Ao terminar, use o botão "Enviar à DAPC".`,
   ].join('\n');
-  const copiar = async (texto: string, oque: string) => avisar({ texto: (await copiarTexto(texto)) ? `${oque} copiado` : 'Não consegui copiar. Selecione o link e copie.' });
+  const copiar = async (texto: string, oque: string) => avisar({ texto: (await copiarTexto(texto)) ? oque : 'Não consegui copiar. Selecione o link e copie.' });
 
   return (
     <section class="cartao">
       <h2>Link do demandante</h2>
       {l?.link_hash ? (
         <p class="dica">
-          Link de <strong>{l.link_pessoa}</strong>, gerado por {l.link_por} em {diaLocal(l.link_em)}. {vale ? 'Vale' : 'Venceu: valia'} até <strong>{dataBR(l.link_validade)}</strong>.
+          Link para <strong>{quemPreenche(l.link_pessoa)}</strong>, gerado por {l.link_por} em {diaLocal(l.link_em)}. {vale ? 'Vale' : 'Venceu: valia'} até <strong>{dataBR(l.link_validade)}</strong>.
         </p>
       ) : (
         <p class="dica">O demandante preenche os itens por um link pessoal, sem senha, que abre só esta demanda e vale 15 dias.</p>
@@ -479,38 +478,37 @@ function BlocoLink({ id, l, pgc, objeto }: { id: string; l: ListaTr | undefined;
         <div class="itr-link">
           <input class="campo" readOnly value={endereco} aria-label="Link do demandante" onFocus={(e) => e.currentTarget.select()} />
           <div class="linha">
-            <button class="botao primario" onClick={() => void copiar(endereco, 'Link')}>
+            <button class="botao primario" onClick={() => void copiar(endereco, 'Link copiado')}>
               Copiar link
             </button>
-            <a class="botao" href={`mailto:?subject=${encodeURIComponent(`Itens do Termo de Referência - PGC ${pgc}`)}&body=${encodeURIComponent(mensagem)}`}>
-              Abrir e-mail
-            </a>
-            <button class="botao fantasma" onClick={() => void copiar(mensagem, 'Texto do e-mail')}>
-              Copiar o texto do e-mail
+            <button class="botao fantasma" onClick={() => void copiar(mensagem, 'Mensagem copiada')}>
+              Copiar mensagem com o link
             </button>
           </div>
           <small>Por segurança, o link aparece só agora. Se perder, gere outro.</small>
         </div>
       ) : (
-        <>
-          {pessoas.length === 0 ? (
-            <p class="dica">Inclua o demandante, o técnico ou o requisitante na Equipe de planejamento (logo abaixo) para gerar o link.</p>
-          ) : (
-            <div class="linha">
-              <select class="campo" aria-label="Quem vai preencher" value={pessoa} onChange={(e) => setEscolhida(e.currentTarget.value)}>
-                <option value="">Quem vai preencher?</option>
-                {pessoas.map(([p, papel]) => (
-                  <option key={p} value={p}>
-                    {p} ({papel})
-                  </option>
-                ))}
-              </select>
-              <button class={`botao${l?.link_hash ? '' : ' primario'}`} disabled={ocupado || !pessoas.some(([p]) => p === pessoa)} onClick={() => void gerar()}>
-                {ocupado ? 'Gerando…' : l?.link_hash ? 'Gerar outro link' : 'Gerar link'}
-              </button>
-            </div>
-          )}
-        </>
+        <div class="linha">
+          <input
+            class="campo"
+            list="itr-pessoas"
+            maxLength={120}
+            placeholder="Quem vai preencher (opcional)"
+            aria-label="Quem vai preencher (opcional)"
+            value={pessoa}
+            onInput={(e) => setDigitada(e.currentTarget.value)}
+          />
+          <datalist id="itr-pessoas">
+            {pessoas.map(([p, papel]) => (
+              <option key={p} value={p}>
+                {papel}
+              </option>
+            ))}
+          </datalist>
+          <button class={`botao${l?.link_hash ? '' : ' primario'}`} disabled={ocupado} onClick={() => void gerar()}>
+            {ocupado ? 'Gerando…' : l?.link_hash ? 'Gerar outro link' : 'Gerar link'}
+          </button>
+        </div>
       )}
       {l?.link_hash && (
         <div class="linha">
