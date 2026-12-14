@@ -30,6 +30,7 @@ Situações possíveis:
 | F16 | Botão "Iniciar Abertura" na ficha da demanda (Status 0 com Processo de contratação) | Implementada em 09/12/2026 (aprovada pelo usuário em 10/12/2026) |
 | F17 | Equipe de planejamento: papel Administrativo para pessoas de fora da CCA e nome completo na lista de pessoas | Implementada em 10/12/2026 |
 | F18 | Atualização sem botão para o público (visitante e Calendário avulso) | Implementada em 11/12/2026 |
+| F19 | Proteções para o crescimento do sistema (saúde da planilha, células grandes, versões do servidor) | Guardada em 14/12/2026 para implementar depois |
 
 ---
 
@@ -630,3 +631,23 @@ _Pedida em 11/12/2026._
 - **O que foi feito (11/12/2026):** `app/src/ui/layout/AvisoAtualizacao.tsx` não mostra o aviso quando `useVisitante()`
   ou `useCalendarioAvulso()` estão ligados (nenhuma função nova). Nada força a atualização: a versão nova passa a valer
   quando todas as abas do sistema forem fechadas (ou quando alguém logado tocar em "Atualizar").
+
+---
+
+## F19 — Proteções para o crescimento do sistema
+_Estudo de 14/12/2026. O usuário pediu para guardar a ideia e implementar depois; nada foi programado._
+
+- **Situação (pelo código; as linhas reais da planilha não foram contadas):** o tamanho não é risco próximo. O Google aceita
+  20 milhões de células por planilha. LOG_SYNC e Auditoria já se limpam sozinhas (3.000 e 5.000 linhas) e a aba de sessões
+  reaproveita linhas. O primeiro sinal de crescimento será lentidão, porque a aba que muda é lida inteira.
+- **As três proteções:**
+  1. Quadro **"Saúde da planilha"** para o administrador: linhas por aba, uso do limite de células, maior célula e aviso
+     antecipado.
+  2. **Células grandes:** a célula aceita 50 mil letras. Os Relatórios da DAPC e a lista `outros` do SEI já têm limite; faltam o
+     CheckList (`documento`, `historico`) e os `docs` do SEI.
+  3. **Versões do servidor:** limite de 200 por projeto do Apps Script; 60 em 14/12/2026. Cada `update-deployment` cria uma.
+     Juntar mudanças numa publicação só e apagar as antigas no editor (Histórico do projeto → apagar versões em massa). A
+     versão em uso não pode ser apagada; a exclusão é definitiva e não existe pelo clasp nem pela API.
+- **Quando o quadro avisar:** levar os históricos de anos encerrados para uma planilha de arquivo; ler só o final das abas de
+  histórico.
+- **Se o uso crescer muito** (dezenas de pessoas gravando juntas): trocar a planilha por um banco de dados, com a TI.
