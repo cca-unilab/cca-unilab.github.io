@@ -266,9 +266,9 @@ export async function entrar(login: string, senha: string): Promise<Sessao> {
 }
 
 /** F14 (07/12/2026): pedido público ao servidor, sem sessão (visão de visitante). Exige internet. */
-export async function chamarPublico<T = Record<string, unknown>>(acao: string): Promise<T> {
+export async function chamarPublico<T = Record<string, unknown>>(acao: string, dados: object = {}): Promise<T> {
   if (semInternet()) throw new ErroApi('Sem internet: esta tela precisa de conexão.');
-  return (await chamar({ url: URL_BACKEND, token: '' }, { acao })) as unknown as T;
+  return (await chamar({ url: URL_BACKEND, token: '' }, { ...dados, acao })) as unknown as T;
 }
 
 /** Chamada de uma ação com a sessão atual (Usuários, troca de senha…). Exige internet. */

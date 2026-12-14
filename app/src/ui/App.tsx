@@ -17,6 +17,7 @@ import { TelaMapaCaminhos } from './telas/TelaMapaCaminhos';
 import { TelaAtencao } from './telas/TelaAtencao';
 import { TelaAcompanhamento } from './telas/TelaAcompanhamento';
 import { TelaChecklist } from './telas/TelaChecklist';
+import { TelaItensTr } from './telas/TelaItensTr';
 import { TelaRelatoriosDapc } from './telas/TelaRelatoriosDapc';
 import { TelaCadastros } from './telas/TelaCadastros';
 import { TelaAgenda } from './telas/TelaAgenda';
@@ -37,6 +38,8 @@ import { TelaVirada } from './telas/TelaVirada';
 import { FaixasTopo } from './layout/FaixasTopo';
 import { TelaCriarSenha, TelaLogin } from './telas/TelaLogin';
 import { CalendarioAvulso, EstruturaVisitante } from './visitante/EstruturaVisitante';
+import { useChaveDoLink } from './visitante/linkItens';
+import { TelaLinkItens } from './visitante/TelaLinkItens';
 import { desligarVisitante, useCalendarioAvulso, useVisitante } from './visitante/visitante';
 import { PainelUsuario } from './paineis/PainelUsuario';
 import { useSessao, useUsuario } from './sessao';
@@ -67,6 +70,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   externos: TelaPaineis,
   'dapc-acompanhamento': TelaAcompanhamento,
   'dapc-checklist': TelaChecklist,
+  'dapc-itens': TelaItensTr,
   'dapc-relatorios': TelaRelatoriosDapc,
   usuarios: TelaUsuarios,
   funcoes: TelaFuncoes,
@@ -191,6 +195,7 @@ function Portaria() {
   const sessao = useSessao();
   const visitante = useVisitante();
   const avulso = useCalendarioAvulso();
+  const chaveDoLink = useChaveDoLink();
   const { fecharPainel } = useEstado();
   // Trocou a pessoa (ou saiu): nada da tela anterior pode continuar aberto
   useEffect(() => fecharPainel(), [sessao?.usuario.id]);
@@ -199,6 +204,8 @@ function Portaria() {
   }, [sessao]);
   // 09/12/2026: link do Calendário de Contratações para a página da Unilab — sem login e sem menu, para todos
   if (avulso) return <CalendarioAvulso />;
+  // F20: link pessoal do demandante (itens do Termo de Referência) — sem login e sem menu, só a demanda do link
+  if (chaveDoLink) return <TelaLinkItens key={chaveDoLink} chave={chaveDoLink} />;
   if (sessao === undefined) return null;
   if (!sessao) return visitante ? <EstruturaVisitante /> : <TelaLogin />;
   if (sessao.trocar_senha) return <TelaCriarSenha />;

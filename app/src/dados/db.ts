@@ -3,7 +3,7 @@
 // ► Nova entidade? Acrescente a loja em AppDB e crie-a num bloco `if (versaoAntiga < N)`,
 //   aumentando VERSAO. Nunca altere blocos antigos (os aparelhos já instalados dependem deles).
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { AcaoPrazo, Cadastro, Checklist, Contratacao, DadosDapc, EdicaoLinha, EventoHistorico, Feriado, Ficha, HistoricoLinha, HistoricoPrazo, IntegranteEquipe, Item, ItemFila, ItemPncp, LeituraSei, LinhaProducao, Opcoes, PcaMantido, Prazo, RegistroSei, RelatorioDapc, Sincronizacao, Virada } from '../dominio/tipos';
+import type { AcaoPrazo, Cadastro, Checklist, Contratacao, DadosDapc, EdicaoLinha, EventoHistorico, Feriado, Ficha, HistoricoLinha, HistoricoPrazo, HistoricoTr, IntegranteEquipe, Item, ItemFila, ItemPncp, ItemTr, LeituraSei, LinhaProducao, ListaTr, Opcoes, PcaMantido, Prazo, RegistroSei, RelatorioDapc, Sincronizacao, Virada } from '../dominio/tipos';
 
 export interface AppDB extends DBSchema {
   itens: { key: string; value: Item };
@@ -29,6 +29,9 @@ export interface AppDB extends DBSchema {
   checklists: { key: string; value: Checklist };
   viradas: { key: string; value: Virada };
   relatorios_dapc: { key: string; value: RelatorioDapc };
+  listas_tr: { key: string; value: ListaTr };
+  itens_tr: { key: string; value: ItemTr };
+  itens_tr_historico: { key: string; value: HistoricoTr };
   fila_sync: { key: string; value: ItemFila; indexes: { registro_id: string } };
   config: { key: string; value: { chave: string; valor: unknown } };
 }
@@ -37,7 +40,7 @@ export interface AppDB extends DBSchema {
 // mesmo IndexedDB — com nomes iguais, um app leria/apagaria os dados do outro.
 // O criar-projeto.ps1 troca 'app' pelo nome da pasta do projeto. Nunca mude depois de publicado.
 export const NOME_BANCO = 'sistema cca';
-const VERSAO = 14;
+const VERSAO = 15;
 
 let conexao: Promise<IDBPDatabase<AppDB>> | null = null;
 
@@ -110,7 +113,13 @@ export function abrirBanco(): Promise<IDBPDatabase<AppDB>> {
         // Relatórios da DAPC (congelados)
         db.createObjectStore('relatorios_dapc', { keyPath: 'id' });
       }
-      // if (versaoAntiga < 15) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
+      if (versaoAntiga < 15) {
+        // Itens do Termo de Referência (F20)
+        db.createObjectStore('listas_tr', { keyPath: 'id' });
+        db.createObjectStore('itens_tr', { keyPath: 'id' });
+        db.createObjectStore('itens_tr_historico', { keyPath: 'id' });
+      }
+      // if (versaoAntiga < 16) { db.createObjectStore('minha_entidade', { keyPath: 'id' }); }
     },
   });
   return conexao;

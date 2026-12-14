@@ -31,6 +31,7 @@ Situações possíveis:
 | F17 | Equipe de planejamento: papel Administrativo para pessoas de fora da CCA e nome completo na lista de pessoas | Implementada em 10/12/2026 |
 | F18 | Atualização sem botão para o público (visitante e Calendário avulso) | Implementada em 11/12/2026 |
 | F19 | Proteções para o crescimento do sistema (saúde da planilha, células grandes, versões do servidor) | Guardada em 14/12/2026 para implementar depois |
+| F20 | DAPC: Itens do Termo de Referência, preenchidos pelo demandante por um link pessoal | Implementada em 14/12/2026 (servidor @61) |
 
 ---
 
@@ -651,3 +652,17 @@ _Estudo de 14/12/2026. O usuário pediu para guardar a ideia e implementar depoi
 - **Quando o quadro avisar:** levar os históricos de anos encerrados para uma planilha de arquivo; ler só o final das abas de
   histórico.
 - **Se o uso crescer muito** (dezenas de pessoas gravando juntas): trocar a planilha por um banco de dados, com a TI.
+
+---
+
+## F20 — DAPC: Itens do Termo de Referência
+_Pedida, construída e publicada em 14/12/2026 (servidor @61)._
+
+- **O que o usuário pediu:** a DAPC escolhe um processo e gera um link para o demandante preencher os itens do TR (grupo,
+  CATMAT/CATSER, descrição, unidade, quantidade e valor), numa tela simples, sem menu e só com aquele processo. Depois a DAPC
+  valida e copia a tabela inteira para o TR.
+- **Decidido pelo usuário (14/12/2026):** link de 15 dias, que a DAPC renova ou cancela; enviada, a lista fica bloqueada e só
+  volta ao demandante se a DAPC devolver; a DAPC pode corrigir direto (fica registrado quem mudou) ou pedir correção item a item.
+  Sem envio de e-mail pelo sistema: "Copiar link" e "Abrir e-mail".
+- **Para depois:** envio à SAD e os campos dela.
+- Regras, telas, arquivos e funções: `ESPECIFICACAO.md`, "Tela Itens do TR da DAPC". Segurança do link: `SEGURANCA.md`.

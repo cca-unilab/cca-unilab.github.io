@@ -578,6 +578,35 @@ DAPC para a CCA._
   `importarRelatoriosDapcDoPca`, `htmlDoRelatorioDapc`, `relatorioDapcPdf`) e `backend/relatorios_dapc.js` (`atenderRelatorioDapc`,
   `atenderRelatorioDapcPdf`); testes do servidor em `app/src/sync/relatoriosDapc.test.ts`. Servidor @55.
 
+#### Tela Itens do TR da DAPC — decidida e construída em 14/12/2026 (F20), servidor @61
+**Caminho:** a DAPC gera o link → o demandante preenche e envia → a DAPC confere (corrige, pede correção ou devolve) → valida → documento.
+Situações da lista: `preenchimento`, `enviada`, `devolvida`, `validada`. A DAPC também pode preencher sozinha, sem link.
+
+**Decidido pelo usuário:**
+- **Link pessoal**, para alguém da equipe de planejamento da demanda (menos o papel Administrativo); vale **15 dias**, renovável ou
+  cancelável. Gerar outro derruba o anterior. O sistema não envia e-mail: "Copiar link" e "Abrir e-mail". O link completo só aparece
+  na hora em que é gerado.
+- **Tela do demandante**: sem login e sem menu, só com a demanda dele. Enviada, fica bloqueada até a DAPC devolver.
+- **A DAPC corrige direto** (o item mostra "Alterado por…" e o histórico guarda o antes e o depois) ou **pede correção** item a item.
+- **Entrega à SAD**: a definir.
+
+**Regras:**
+- Código conferido no Compras.gov.br (dados abertos), que traz o texto oficial, a margem de preferência e as unidades para escolher.
+  Se o Compras.gov.br não responder, o item pode ser gravado como "não conferido".
+- Quantidade inteira; valor com até 2 casas. Totais calculados pelo sistema, exatos nos centavos.
+- **Impedem enviar e validar**: código inativo, grupo com um item só, campo faltando, correção pendente.
+- **Só avisam**: possível margem de preferência; grupo em que só parte dos itens tem margem; item sem informação de margem.
+- Ordem: grupos 1, 2, 3… e depois os itens sem grupo; numeração corrida. Até 300 itens por lista.
+- **Documento** (só depois de validada): "Baixar em Word" e "Copiar tabela", com subtotal por grupo e valor total.
+- Quem usa: DAPC e Coordenação. Virada do ano: lista, itens e histórico vão para o número novo, e o link passa a valer só nele.
+
+**Arquivos**: servidor em `backend/itens_tr_nucleo.js` (regras: `executarItensTr`, `executarLinkTr`, `conferirItemTr`, `impedimentosTr`,
+`listaDoLinkTr`…) e `backend/itens_tr.js` (`consultarCatalogoTr`, `itensTrForaDaTrava`, `atenderItensTr`, `atenderLinkTr`); ações `itens_tr` e
+`publico_tr`; abas novas `Listas_TR`, `Itens_TR` e `Itens_TR_Historico`, criadas sozinhas. App: `app/src/dominio/itensTr.ts` (contas, alertas e
+tabela), `app/src/dominio/docx.ts` (Word), `app/src/ui/acoes/itensTr.ts`, `app/src/ui/telas/TelaItensTr.tsx` (DAPC),
+`app/src/ui/visitante/TelaLinkItens.tsx` e `linkItens.ts` (demandante), `app/src/ui/itens/` (editor e formulário, usados pelas duas telas),
+`copiarTabela` em `app/src/ui/copiar.ts`. Banco local na versão 15. Testes: `app/src/sync/itensTr.test.ts` e `app/src/dominio/docx.test.ts`.
+
 #### Conclusão automática, documentos sem link e conexões — decidido e construído em 02/12/2026 (F02, F03, F05–F08)
 - **A etapa conclui sozinha** quando todos os itens obrigatórios estão atendidos (marcados ou "Não se aplica"), seja pela
   marcação de uma pessoa, pela definição da modalidade ou pela conferência no SEI. Os itens "com dúvida" do SEI só contam depois
@@ -1057,7 +1086,7 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 | — | **Início** ("minha mesa": pendências da área, meus prazos, avisos) |
 | Acompanhamento (todos) | Linha de produção · Calendário de Contratações · Pontos de atenção · Demandas · Agenda · Painéis CCA |
 | CCA · Coordenação (só quem coordena) | Plano (PNCP) · Prazos · Cadastros · Virada do ano |
-| DAPC | Acompanhamento · CheckList · Relatórios · Painel DAPC |
+| DAPC | Acompanhamento · CheckList · Itens do TR · Relatórios · Painel DAPC |
 | DILIC / SAD | Licitações · Editais e avisos · Resultados |
 | DCCA | Formalização · Vigências |
 | Administração | Usuários (Coordenação também) · Funções temporárias · Auditoria · Ver como… · Modo administrador · Planilha e backups |

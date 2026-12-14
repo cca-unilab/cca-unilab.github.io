@@ -221,6 +221,34 @@ const ESQUEMA = {
       ['corrigido_em', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
     ],
   },
+  // F20 (14/12/2026, itens_tr_nucleo.js): itens do Termo de Referência. Uma lista por demanda (id = código), com o link pessoal
+  // do demandante (só o hash da chave), e um registro por item. Só o servidor grava ("itens_tr" e "publico_tr").
+  listas_tr: {
+    aba: 'Listas_TR',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['ano', 'n'], ['situacao', 's'], ['observacao', 's'], ['enviada_por', 's'], ['enviada_em', 's'], ['validada_por', 's'],
+      ['validada_em', 's'], ['link_hash', 's'], ['link_pessoa', 's'], ['link_validade', 's'], ['link_por', 's'], ['link_em', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  itens_tr: {
+    aba: 'Itens_TR',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['ordem', 'n'], ['grupo', 's'], ['tipo', 's'], ['codigo', 's'], ['descricao_oficial', 's'],
+      ['descricao', 's'], ['unidade', 's'], ['quantidade', 'n'], ['valor_unitario', 'n'], ['ncm', 's'], ['margem', 's'], ['catalogo', 's'],
+      ['situacao', 's'], ['correcao', 's'], ['observacao', 's'], ['criado_por', 's'], ['alterado_por', 's'], ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
+  itens_tr_historico: {
+    aba: 'Itens_TR_Historico',
+    somenteServidor: true,
+    campos: [
+      ['id', 's'], ['contratacao', 's'], ['item', 's'], ['data', 's'], ['usuario', 's'], ['acao', 's'], ['detalhe', 's'],
+      ['criado_em', 's'], ['atualizado_em', 's'],
+    ],
+  },
 };
 
 const COLUNA_RECEBIDO = '_recebido_em';

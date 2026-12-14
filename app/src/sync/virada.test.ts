@@ -243,6 +243,8 @@ describe('virada do ano: virar', () => {
     const k = pronto();
     k.dados.equipes.push({ ...k.dados.equipes[0], id: 'q9', contratacao: k.c57.id });
     expect(v.planoDaVirada(k.dados, k.ctx).erro).toMatch(/105\/2026 → .*equipe/);
+    k.dados.equipes.pop();
+    expect(v.planoDaVirada({ ...k.dados, listas_tr: [{ id: k.c57.id }] }, k.ctx).erro).toMatch(/105\/2026 → .*itens do TR/);
   });
 
   it('depois da virada, a demanda antiga é só consulta (pedidos recusados) e sai das contagens', () => {

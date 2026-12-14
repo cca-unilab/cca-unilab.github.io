@@ -239,7 +239,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     return r;
   };
   // Demanda encerrada na virada do ano (Status 7 ou 8): só consulta (virada_nucleo.js)
-  if (['testar_sei', 'conferir_sei', 'prazo', 'linha', 'checklist'].indexOf(req.acao) !== -1) {
+  if (['testar_sei', 'conferir_sei', 'prazo', 'linha', 'checklist', 'itens_tr'].indexOf(req.acao) !== -1) {
     const congelada = problemaCongelada(bancoDeTabelas(tabelas, ctx.agora), req);
     if (congelada) return { ok: false, erro: congelada };
   }
@@ -255,6 +255,11 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   // DAPC → Relatórios (relatorios_dapc.js): congelar, corrigir os textos, trazer do PCA e o PDF
   if (req.acao === 'relatorio_dapc') return comAlterados(atenderRelatorioDapc(tabelas, ctx, u, req));
   if (req.acao === 'relatorio_dapc_pdf') return atenderRelatorioDapcPdf(tabelas, ctx, u, req);
+  // DAPC → Itens do TR (itens_tr.js). O catálogo do Compras.gov.br é consultado fora da trava
+  if (req.acao === 'itens_tr') {
+    if (req.op === 'catalogo' || req.op === 'salvar_item') return { foraDaTrava: function () { return itensTrForaDaTrava(planilha, ctx, u, req); } };
+    return comAlterados(atenderItensTr(tabelas, ctx, u, req));
+  }
   const filtro = filtroDePermissao(u, registroVazio, validarComVirada(tabelas), ajustarRegistro(tabelas), ctx.agora);
   const resposta = processar(tabelas, req, ctx.agora, filtro, abaSemMudancaDesde());
   marcarTempo('aplicar_e_ler_abas');

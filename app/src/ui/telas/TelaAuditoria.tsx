@@ -30,6 +30,9 @@ const ACOES: Record<string, string> = {
   delegacao_ligada: 'Delegou a função de administrador',
   delegacao_desligada: 'Desligou a delegação',
   ver_como: 'Usou o “Ver como…”',
+  itens_tr_gerar_link: 'Gerou link externo (itens do TR)',
+  itens_tr_renovar_link: 'Renovou link externo (itens do TR)',
+  itens_tr_cancelar_link: 'Cancelou link externo (itens do TR)',
   backup_criado: 'Fez uma cópia da planilha',
   backup_restaurado: 'Restaurou uma cópia da planilha',
 };

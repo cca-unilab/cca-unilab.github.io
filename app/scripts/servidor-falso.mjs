@@ -20,6 +20,7 @@ const agenda = require('../../backend/agenda_nucleo.js');
 const backup = require('../../backend/backup_nucleo.js');
 const virada = require('../../backend/virada_nucleo.js');
 const partes = require('../../backend/partes_nucleo.js');
+const itensTr = require('../../backend/itens_tr_nucleo.js');
 const relatoriosDapc = require('../../backend/relatorios_dapc_nucleo.js');
 const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
 const PORTA = Number(process.argv[2]) || 8787;
@@ -32,7 +33,7 @@ for (const [entidade, tabela] of Object.entries(tabelas)) {
   tabela.atualizar = (i, valores) => (gravados?.push({ entidade, valores }), atualizar(i, valores));
   tabela.anexar = (valores) => (gravados?.push({ entidade, valores }), anexar(valores));
 }
-const COM_ALTERADOS = new Set(['relatorio_dapc', 'virada', 'linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
+const COM_ALTERADOS = new Set(['itens_tr', 'relatorio_dapc', 'virada', 'linha', 'checklist', 'prazo', 'cadastro', 'conferir_sei', 'testar_sei']);
 const usuarios = nucleo.tabelaEmMemoria();
 const ausencias = nucleo.tabelaEmMemoria(); // F11: aba Ausencias (só do servidor)
 const sessoes = nucleo.tabelaEmMemoria();
@@ -289,7 +290,58 @@ async function conexoesFalso() {
   return { ok: true, tudo_ok: servicos.every((s) => s.ok), resumo: conexoes.resumoConexoes(servicos), servicos, verificado_em: new Date().toISOString(), duracao_ms: Date.now() - inicio };
 }
 
-function atender(req) {
+// F20: como backend/itens_tr.js (o catálogo é o do Compras.gov.br de verdade)
+const catalogoGuardado = new Map();
+async function buscarCatalogo(caminho) {
+  try {
+    const r = await fetch('https://dadosabertos.compras.gov.br' + caminho, { signal: AbortSignal.timeout(30000) });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+async function consultarCatalogo(tipo, codigo) {
+  const chave = tipo + codigo;
+  if (catalogoGuardado.has(chave)) return catalogoGuardado.get(chave);
+  const servico = tipo === 'servico';
+  const item = itensTr.lerItemCatalogoTr(tipo, codigo, await buscarCatalogo(servico
+    ? `/modulo-servico/6_consultarItemServico?pagina=1&tamanhoPagina=10&codigoServico=${codigo}`
+    : `/modulo-material/4_consultarItemMaterial?pagina=1&tamanhoPagina=10&codigoItem=${codigo}`));
+  if (item.situacao === 'ativo' || item.situacao === 'inativo') {
+    item.unidades = itensTr.lerUnidadesCatalogoTr(tipo, await buscarCatalogo(servico
+      ? `/modulo-servico/7_consultarUndMedidaServico?pagina=1&codigoServico=${codigo}`
+      : `/modulo-material/6_consultarMaterialUnidadeFornecimento?pagina=1&tamanhoPagina=500&codigoPdm=${item.pdm}`));
+  }
+  delete item.pdm;
+  if (item.situacao !== 'nao_conferido') catalogoGuardado.set(chave, item);
+  return item;
+}
+function contextoItensTr(ctx, u) {
+  return {
+    banco: nucleo.bancoDeTabelas(tabelas, ctx.agora), coordena: !!u && acesso.camposPermitidos(u, 'fichas') === '*', areas: u?.areas || [], usuario: u?.nome || '',
+    agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID(), sha256: ctx.cripto.sha256, aleatorio: ctx.cripto.aleatorioHex,
+  };
+}
+async function catalogoDoPedido(dados) {
+  const codigo = String(dados?.codigo || '').trim();
+  const problema = itensTr.problemaDoCodigoTr(dados?.tipo, codigo);
+  return problema ? { recusa: { ok: false, erro: problema } } : { catalogo: await consultarCatalogo(dados.tipo, codigo) };
+}
+async function atenderLinkTr(req) {
+  const ctx = contextoItensTr(contexto(), null);
+  let catalogo = null;
+  if (req.op === 'catalogo' || req.op === 'salvar_item') {
+    if (!itensTr.listaDoLinkTr(ctx, req.chave)) return { ok: false, erro: itensTr.ERRO_LINK_TR, codigo: 410 };
+    const consulta = await catalogoDoPedido(req.op === 'catalogo' ? req : req.item);
+    if (consulta.recusa) return consulta.recusa;
+    if (req.op === 'catalogo') return { ok: true, catalogo: consulta.catalogo };
+    catalogo = consulta.catalogo;
+  }
+  return itensTr.executarLinkTr(ctx, req, catalogo, (contratacao) => virada.problemaCongelada(ctx.banco, { contratacao }));
+}
+
+async function atender(req) {
+  if (req.acao === 'publico_tr') return atenderLinkTr(req);
   const ctx = contexto();
   if (req.acao === 'login') return acesso.entrar(ctx, req.usuario, req.senha);
   const sessao = acesso.validarSessao(ctx, req.token, req.ativo === true);
@@ -404,7 +456,7 @@ function atender(req) {
     }
     return { ok: false, erro: 'Operação desconhecida.' };
   }
-  if (['testar_sei', 'conferir_sei', 'prazo', 'linha', 'checklist'].includes(req.acao)) {
+  if (['testar_sei', 'conferir_sei', 'prazo', 'linha', 'checklist', 'itens_tr'].includes(req.acao)) {
     const congelada = virada.problemaCongelada(nucleo.bancoDeTabelas(tabelas, ctx.agora), req);
     if (congelada) return { ok: false, erro: congelada };
   }
@@ -433,6 +485,14 @@ function atender(req) {
     };
     c.marcarLista = (contratacao, ligar) => linha.marcarListaPeloChecklist(c, contratacao, ligar);
     return checklist.executarChecklist(c, req);
+  }
+  if (req.acao === 'itens_tr') {
+    const c = contextoItensTr(ctx, u);
+    if (req.op !== 'catalogo' && req.op !== 'salvar_item') return itensTr.executarItensTr(c, req, null);
+    if (!itensTr.podeItensTr(c)) return { ok: false, erro: 'Você não tem permissão para isso.', codigo: 403 };
+    const consulta = await catalogoDoPedido(req.op === 'catalogo' ? req : req.item);
+    if (consulta.recusa) return consulta.recusa;
+    return req.op === 'catalogo' ? { ok: true, catalogo: consulta.catalogo } : itensTr.executarItensTr(c, req, consulta.catalogo);
   }
   if (req.acao === 'relatorio_dapc' || req.acao === 'relatorio_dapc_pdf') {
     const c = {

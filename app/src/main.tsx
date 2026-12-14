@@ -14,6 +14,7 @@ import './estilos/linha.css';
 import './estilos/inicio.css';
 import './estilos/atencao.css';
 import './estilos/checklist.css';
+import './estilos/itensTr.css';
 import './estilos/calendario.css';
 import './estilos/visitante.css';
 import './estilos/agenda.css';

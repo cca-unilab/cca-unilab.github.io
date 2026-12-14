@@ -100,3 +100,18 @@ Mudanças para o servidor responder mais rápido (ESPECIFICACAO.md, seção 2, "
 - **Último uso da sessão** gravado a cada 5 min no máximo: a sessão pode terminar **até 5 min antes** das 2 h sem uso, nunca depois.
 - **Medição do tempo**: só nas Execuções do Apps Script (vistas só pela conta dona do script), sem senha nem corpo do pedido. O
   endereço público `…/exec?tempos=1`, usado para medir, foi **retirado em 09/12/2026** a pedido do usuário.
+
+## Link pessoal do demandante (F20, 14/12/2026)
+
+É o primeiro acesso **sem login que grava** na planilha (`publico_tr`). O que o protege:
+- **Chave** sorteada de 160 bits; a planilha guarda só o hash, e ela nunca aparece no histórico nem na auditoria. No endereço, vai depois
+  do `#`, que não é enviado ao servidor da página. Vale 15 dias; cancelar ou gerar outro derruba na hora.
+- **Alcance**: só a lista daquela demanda, só preencher e enviar. A resposta traz PGC, objeto, processo, o nome da pessoa do link e os
+  itens; nada da equipe, do histórico nem de outras demandas. Chave errada, vencida ou cancelada recebe a mesma resposta.
+- **Consulta ao Compras.gov.br**: só depois de a chave ser conferida; endereço fixo e código só com números; sem a trava do servidor.
+- **Limites**: 300 itens na lista e 1.000 registros por demanda, contando os excluídos; textos com tamanho máximo; proteção contra
+  fórmulas, como em todas as abas. Enviada, a lista não aceita mais nada pelo link.
+- Gerar, renovar e cancelar ficam na **Auditoria**.
+
+**Riscos aceitos:** quem receber o link repassado entra como a pessoa dele (cancelar e gerar outro resolve). Não há limite de pedidos
+por minuto (o Apps Script não permite bloquear por IP), como nos outros pedidos públicos.

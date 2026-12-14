@@ -13,7 +13,7 @@ const STATUS_LEVADA = '8 - Levada para o ano seguinte';
 const PALAVRA_VIRAR = 'VIRAR';
 
 /** Entidades copiadas na virada (cada uma com a sua regra em copiarTrabalho). */
-const ENTIDADES_VIRADA = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'sei', 'sei_leituras', 'equipes', 'checklists', 'pca_mantidos', 'viradas'];
+const ENTIDADES_VIRADA = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'sei', 'sei_leituras', 'equipes', 'checklists', 'pca_mantidos', 'viradas', 'listas_tr', 'itens_tr', 'itens_tr_historico'];
 
 function numeroStatusVirada(ficha) {
   const m = String(ficha ? ficha.status : '').match(/^(\d)/);
@@ -115,6 +115,7 @@ function problemaDoDestino(d, destino, anoDestino) {
   if (tem(d.prazos, 'contratacao', function (p) { return p.situacao === 'ativo'; })) return 'A demanda ' + c.pgc + ' já tem prazos.';
   if (tem(d.equipes, 'contratacao', function (e) { return e.situacao === 'ativo'; })) return 'A demanda ' + c.pgc + ' já tem equipe de planejamento.';
   if (d.checklists.some(function (x) { return x.id === destino; })) return 'A demanda ' + c.pgc + ' já tem CheckList.';
+  if (d.listas_tr.some(function (x) { return x.id === destino; })) return 'A demanda ' + c.pgc + ' já tem itens do TR.';
   return '';
 }
 
@@ -324,8 +325,18 @@ function copiarTrabalho(d, g, de, para, ano, ctx) {
   // Equipe de planejamento (também quem foi retirado: o registro conta a história)
   por('equipes', 'contratacao').forEach(function (e) { add('equipes', novo(e, { id: ctx.novoId(), contratacao: para })); });
 
+  // Itens do TR (F20) e o histórico deles; o link do demandante passa a valer para a demanda do ano novo (listaDoLinkTr)
+  const idsItem = {};
+  por('itens_tr', 'contratacao').forEach(function (i) {
+    idsItem[i.id] = ctx.novoId();
+    add('itens_tr', novo(i, { id: idsItem[i.id], contratacao: para }));
+  });
+  por('itens_tr_historico', 'contratacao').forEach(function (h) {
+    add('itens_tr_historico', novo(h, { id: ctx.novoId(), contratacao: para, item: idsItem[h.item] || h.item }));
+  });
+
   // Registros com id = código da contratação
-  ['prazos_acoes', 'dapc', 'checklists', 'sei_leituras'].forEach(function (e) {
+  ['prazos_acoes', 'dapc', 'checklists', 'sei_leituras', 'listas_tr'].forEach(function (e) {
     const r = porIdVirada(d[e])[de];
     if (r) add(e, novo(r, { id: para, ano: Number(ano) }));
   });

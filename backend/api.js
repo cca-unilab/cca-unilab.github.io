@@ -17,8 +17,12 @@ function doPost(e) {
     const req = JSON.parse(e.postData.contents);
     acao = req.acao;
     marcarTempo('carregar');
-    // F14 (07/12/2026): visão de visitante — pedidos públicos, sem sessão (só os campos liberados em publico_nucleo.js)
-    if (typeof req.acao === 'string' && req.acao.indexOf('publico_') === 0) {
+    if (req.acao === 'publico_tr') {
+      // F20 (14/12/2026): demandante pelo link pessoal, sem login; só a chave do link dá acesso (itens_tr.js)
+      resposta = atenderLinkTr(req);
+      marcarTempo('link_tr');
+    } else if (typeof req.acao === 'string' && req.acao.indexOf('publico_') === 0) {
+      // F14 (07/12/2026): visão de visitante — pedidos públicos, sem sessão (só os campos liberados em publico_nucleo.js)
       resposta = atenderPublico(req);
       if (req.acao === 'publico_calendario') contarVisitaPublica(); // rodapé "Uso do sistema" (uso.js)
       marcarTempo('publico');

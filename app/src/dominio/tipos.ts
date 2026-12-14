@@ -397,15 +397,74 @@ export interface RelatorioDapc extends Registro {
   corrigido_em: string;
 }
 
+/** Itens do Termo de Referência (F20): a lista de uma demanda (id = código) e o link pessoal do demandante. Só o servidor grava
+ * (ação "itens_tr", backend/itens_tr_nucleo.js). link_hash não abre o link: a chave só aparece ao gerar. */
+export interface ListaTr extends Registro {
+  ano: number;
+  situacao: 'preenchimento' | 'enviada' | 'devolvida' | 'validada';
+  /** Recado da DAPC ao devolver. */
+  observacao: string;
+  enviada_por: string;
+  enviada_em: string;
+  validada_por: string;
+  validada_em: string;
+  link_hash: string;
+  link_pessoa: string;
+  /** Último dia em que o link vale (AAAA-MM-DD). */
+  link_validade: string;
+  link_por: string;
+  link_em: string;
+}
+
+export type TipoItemTr = 'material' | 'servico';
+
+/** Um item da lista, como o demandante também o recebe (sem os campos internos de ItemTr). */
+export interface ItemTrBase {
+  id: string;
+  ordem: number;
+  /** '' = sem grupo. */
+  grupo: string;
+  tipo: TipoItemTr;
+  /** CATMAT ou CATSER. */
+  codigo: string;
+  descricao_oficial: string;
+  descricao: string;
+  unidade: string;
+  quantidade: number;
+  /** 0 = ainda sem valor. */
+  valor_unitario: number;
+  ncm: string;
+  margem: 'sim' | 'nao' | 'sem_informacao';
+  catalogo: 'ativo' | 'inativo' | 'nao_conferido' | 'nao_encontrado';
+  correcao: '' | 'pedida' | 'feita';
+  observacao: string;
+}
+
+export interface ItemTr extends Registro, ItemTrBase {
+  contratacao: string;
+  situacao: 'ativo' | 'retirado';
+  criado_por: string;
+  alterado_por: string;
+}
+
+export interface HistoricoTr extends Registro {
+  contratacao: string;
+  item: string;
+  data: string;
+  usuario: string;
+  acao: string;
+  detalhe: string;
+}
+
 /** Nomes das entidades sincronizadas (cada uma vira uma loja local e uma aba na planilha). */
-export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes', 'checklists', 'viradas', 'relatorios_dapc'] as const;
+export const ENTIDADES = ['itens', 'contratacoes', 'pncp_itens', 'historico', 'sincronizacoes', 'fichas', 'opcoes', 'sei', 'prazos', 'prazos_historico', 'prazos_acoes', 'feriados', 'linhas', 'linha_historico', 'sei_leituras', 'linha_edicoes', 'dapc', 'cadastros', 'pca_mantidos', 'equipes', 'checklists', 'viradas', 'relatorios_dapc', 'listas_tr', 'itens_tr', 'itens_tr_historico'] as const;
 export type Entidade = (typeof ENTIDADES)[number];
 
 /** Entidades que só o backend grava (dados importados do PNCP). */
 export const ENTIDADES_PNCP = ['contratacoes', 'pncp_itens', 'historico', 'sincronizacoes'] as const satisfies readonly Entidade[];
 
 /** "Recomeçar dados de trabalho" (modo de teste): o que se apaga. Usuários, cadastros, feriados, SEI e PNCP ficam. */
-export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes', 'checklists', 'viradas', 'relatorios_dapc'] as const satisfies readonly Entidade[];
+export const ENTIDADES_TRABALHO = ['fichas', 'linhas', 'linha_historico', 'linha_edicoes', 'prazos', 'prazos_historico', 'prazos_acoes', 'dapc', 'pca_mantidos', 'equipes', 'checklists', 'viradas', 'relatorios_dapc', 'listas_tr', 'itens_tr', 'itens_tr_historico'] as const satisfies readonly Entidade[];
 
 /* ---------------- Infraestrutura ---------------- */
 
