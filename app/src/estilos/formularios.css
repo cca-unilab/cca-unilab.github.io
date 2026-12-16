@@ -267,3 +267,26 @@ p.erros { padding-left: 16px; }
 /* Botão "Iniciar Abertura" na ficha da demanda (PainelDemanda.tsx, 09/12/2026) */
 .iniciar-abertura .botao { align-self: flex-start; }
 .iniciar-abertura .erros { margin: 0; }
+
+/* 16/12/2026: campo de escolha com busca (CampoBusca.tsx) — a lista abre logo abaixo do campo e filtra enquanto se digita. */
+.campo-busca { position: relative; width: 100%; }
+.campo-busca-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-weight: 400;
+}
+.campo-busca-lista li { padding: 10px 12px; border-radius: 8px; cursor: pointer; color: var(--texto); }
+.campo-busca-lista li.destaque { background: var(--superficie-2); color: var(--primaria); }
+.campo-busca-lista li.vazio { cursor: default; color: var(--texto-2); }

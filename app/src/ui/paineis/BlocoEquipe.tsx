@@ -1,12 +1,14 @@
 // F10 (03/12/2026): "Equipe de planejamento" da demanda (16/12/2026: "Integrantes de Planejamento"), no painel da Linha de produção (e Acompanhamento da DAPC) e no
 // painel da demanda. Demandante, Técnico e Requisitante, cada um com titulares e suplentes; o Administrativo continua na
 // ficha (titular e suplente). Todos veem; a Coordenação e a DAPC alteram (o servidor confere: equipe_incluir e
-// equipe_retirar, em backend/linha_nucleo.js). As pessoas vêm da tela Usuários (lista "pessoas").
+// equipe_retirar, em backend/linha_nucleo.js). As pessoas vêm da tela Usuários (lista "pessoas"); o campo Pessoa tem busca
+// (CampoBusca, 16/12/2026).
 import { useState } from 'preact/hooks';
 import { atua } from '../../dominio/linha';
 import { PAPEIS_EQUIPE, type Ficha, type IntegranteEquipe, type PapelEquipe } from '../../dominio/tipos';
 import { useEntidade } from '../../dados/ganchos';
 import { incluirNaEquipe, retirarDaEquipe } from '../acoes/linha';
+import { CampoBusca } from '../componentes/CampoBusca';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
 import { usePedido } from './usePedido';
@@ -168,14 +170,14 @@ export function BlocoEquipe({ id, ficha, dapc }: { id: string; ficha: Ficha; dap
           </label>
           <label class="rotulo inteira">
             Pessoa
-            <select class="campo" value={pessoa} disabled={ocupado} onChange={(e) => setPessoa(e.currentTarget.value)}>
-              <option value="">Escolha…</option>
-              {escolhiveis.map((p) => (
-                <option key={p} value={p}>
-                  {completos.has(p) ? `${p} (${completos.get(p)})` : p}
-                </option>
-              ))}
-            </select>
+            <CampoBusca
+              opcoes={escolhiveis.map((p) => ({ valor: p, rotulo: completos.has(p) ? `${p} (${completos.get(p)})` : p }))}
+              valor={pessoa}
+              aoEscolher={setPessoa}
+              placeholder="Digite parte do nome…"
+              disabled={ocupado}
+              semResultado={pessoas.length ? 'Nenhum nome encontrado (ou a pessoa já está neste papel).' : 'Ninguém cadastrado ainda.'}
+            />
             {!pessoas.length && <small>A lista vem da tela Usuários (Administração). Peça ao administrador para cadastrar as pessoas.</small>}
           </label>
         </div>

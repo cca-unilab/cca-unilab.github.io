@@ -685,3 +685,8 @@ _Pedida e implementada em 16/12/2026 (servidor @63)._
   o painel); `app/src/ui/paineis/BlocoEquipe.tsx` (bloco novo, `salvarEquipe` e a interface `DapcNaEquipe`);
   `app/src/ui/paineis/BlocoSei.tsx` (`lerSei`: confere ao salvar e pelo botão); `backend/linha_nucleo.js` (`registrarPeloSei`
   aceita Status 0 com processo). Teste em `app/src/sync/pistas.test.ts`. Regras em `ESPECIFICACAO.md` (equipe de planejamento).
+- **Complemento (16/12/2026, pedido do usuário): busca no campo Pessoa.** Com dezenas de nomes, a lista simples ficou difícil.
+  O campo virou um texto com a lista logo abaixo, que filtra enquanto se digita: sem diferença de acentos e maiúsculas, qualquer
+  trecho do apelido ou do nome completo, palavras em qualquer ordem; setas e Enter ou clique para escolher. Só aceita nome da
+  lista. Novo componente `CampoBusca` e função `filtrarOpcoes` em `app/src/ui/componentes/CampoBusca.tsx` (testes em
+  `CampoBusca.test.ts`); estilos `.campo-busca` em `app/src/estilos/formularios.css`; usado em `BlocoEquipe.tsx`. Só o app mudou.

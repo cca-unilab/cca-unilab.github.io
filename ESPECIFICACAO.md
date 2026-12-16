@@ -1119,6 +1119,9 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 - **16/12/2026 (F21): salvar o link do SEI já confere o SEI**, e o botão "Conferir no SEI" fica também na ficha. A ficha é
   gravada antes (o número do processo precisa estar no servidor). Com o número do processo na ficha, o processo já foi aberto:
   a leitura do SEI coloca na Linha de produção também a demanda no **Status 0** (`registrarPeloSei`, `backend/linha_nucleo.js`).
+- **16/12/2026: o campo Pessoa da Unidade Demandante tem busca** (`CampoBusca`, `app/src/ui/componentes/CampoBusca.tsx`): filtra
+  enquanto se digita, sem diferença de acentos e maiúsculas, no apelido e no nome completo; só aceita nome da lista "pessoas".
+  Enter escolhe o nome destacado e não envia a ficha.
 
 #### Agenda da equipe (F11) — decidida, construída e aprovada pelo usuário em 03/12/2026
 - Tela **Agenda** no grupo **CCA · Coordenação**: férias, recessos, ausências e aniversários da **equipe** (pessoas ativas com
