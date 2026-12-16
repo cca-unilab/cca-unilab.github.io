@@ -32,6 +32,7 @@ Situações possíveis:
 | F18 | Atualização sem botão para o público (visitante e Calendário avulso) | Implementada em 11/12/2026 |
 | F19 | Proteções para o crescimento do sistema (saúde da planilha, células grandes, versões do servidor) | Guardada em 14/12/2026 para implementar depois |
 | F20 | DAPC: Itens do Termo de Referência, preenchidos pelo demandante por um link pessoal | Implementada em 14/12/2026 (servidor @62) |
+| F21 | Ficha da demanda: Integrantes de Planejamento num bloco só e SEI conferido ao salvar o link | Implementada em 16/12/2026 (servidor @63) |
 
 ---
 
@@ -668,3 +669,19 @@ _Pedida, construída e publicada em 14/12/2026 (servidor @61; ajustes @62)._
   navegador com a versão antiga guardada (`app/public/atualiza-link.js`).
 - **Para depois:** envio à SAD e os campos dela.
 - Regras, telas, arquivos e funções: `ESPECIFICACAO.md`, "Tela Itens do TR da DAPC". Segurança do link: `SEGURANCA.md`.
+
+---
+
+## F21 — Ficha da demanda: Integrantes de Planejamento e SEI automático
+_Pedida e implementada em 16/12/2026 (servidor @63)._
+
+- **O que o usuário pediu:** a Coordenação não entendia onde cadastrar os integrantes ("integrante" aparecia em dois blocos) e,
+  ao salvar o link do SEI, nada acontecia até alguém tocar em "Conferir no SEI" na Linha de produção. "Se um número de processo
+  foi atribuído, o processo foi aberto; com o link, o sistema já sabe a data."
+- **Decidido pelo usuário (16/12/2026):** nova ordem da ficha, com o Link do SEI logo abaixo do processo; bloco "Integrantes de
+  Planejamento" com DAPC titular e suplente e a Unidade Demandante; Modalidade e UD Centralizadora depois do bloco; "Salvar
+  equipe" grava tudo do bloco; Administrativo de fora da CCA como mais um papel da Unidade Demandante.
+- **O que foi feito:** `app/src/ui/paineis/PainelDemanda.tsx` (nova ordem e a função `gravarSeMudou`, que grava a ficha sem fechar
+  o painel); `app/src/ui/paineis/BlocoEquipe.tsx` (bloco novo, `salvarEquipe` e a interface `DapcNaEquipe`);
+  `app/src/ui/paineis/BlocoSei.tsx` (`lerSei`: confere ao salvar e pelo botão); `backend/linha_nucleo.js` (`registrarPeloSei`
+  aceita Status 0 com processo). Teste em `app/src/sync/pistas.test.ts`. Regras em `ESPECIFICACAO.md` (equipe de planejamento).

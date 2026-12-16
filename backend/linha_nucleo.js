@@ -826,7 +826,9 @@ function etapaPelaLeitura(leitura, caminho) {
 function registrarPeloSei(ctx, contratacao, leitura, abertura) {
   const ficha = acharLinhaPor(ctx, 'fichas', contratacao);
   const n = numeroStatusLinha(ficha);
-  if (!ctx.coordena || n < 1 || n > 3 || acharLinhaPor(ctx, 'linhas', contratacao + '#1')) return 0;
+  // 16/12/2026: com o número do processo na ficha, o processo já foi aberto — o Status 0 também entra na linha
+  const aberto = n >= 1 || (n === 0 && !!String(ficha.processo_contratacao || '').trim());
+  if (!ctx.coordena || !aberto || n > 3 || acharLinhaPor(ctx, 'linhas', contratacao + '#1')) return 0;
   const caminho = caminhoSemDuvida(ctx, ficha.modalidade, leitura);
   const sugerida = etapaPelaLeitura(leitura, caminho || 'licitacao') || { etapa: 1, dia: '' };
   // Na Abertura, a data é a da abertura do processo; nas demais, a do documento que levou à etapa

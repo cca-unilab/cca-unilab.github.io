@@ -98,13 +98,27 @@ export function PainelDemanda({ id }: { id: string }) {
     const dfd = (form!.numero_dfd ?? '').trim();
     if (dfd && !DFD_VALIDO.test(dfd)) return 'Nº do DFD inválido. Use o formato 37/2026.';
     if (form!.integrante_suplente && form!.integrante_suplente === form!.integrante_titular) {
-      return 'O suplente precisa ser diferente do titular.';
+      return 'O DAPC suplente precisa ser diferente do titular.';
     }
     const demandas = demandasDoAno(contratacoes, fichas, contratacao!.ano);
     // Mudou prioridade ou status (seção): vai para o fim do nível na seção e renumera as outras
     const { ordem: _ordem, ...campos } = form!;
     const alteradas = reposicionar(demandas, id, { ...campos, processo_contratacao: form!.processo_contratacao.trim(), numero_dfd: dfd, valor_pesquisa: pesquisa, valor_homologado: homologado });
     return { alteradas, originais: demandas.map((d) => d.ficha) };
+  }
+
+  const mudouAlgo =
+    JSON.stringify(form) !== JSON.stringify(original) ||
+    valores.pesquisa !== valorParaTexto(original.valor_pesquisa ?? 0) ||
+    valores.homologado !== valorParaTexto(original.valor_homologado ?? 0);
+
+  /** "Salvar equipe" e o link do SEI gravam a ficha sem fechar o painel. '' = tudo certo; senão, o motivo. */
+  async function gravarSeMudou(): Promise<string> {
+    if (!mudouAlgo) return '';
+    const r = fichasParaSalvar();
+    if (typeof r === 'string') return r;
+    if (r.alteradas.length) await salvarFichas(r.alteradas, r.originais);
+    return '';
   }
 
   async function salvar(e: Event) {
@@ -182,42 +196,6 @@ export function PainelDemanda({ id }: { id: string }) {
               )}
             </label>
             <label class="rotulo inteira">
-              Modalidade
-              <select class="campo" value={form.modalidade} onChange={(e) => mudar({ modalidade: e.currentTarget.value })}>
-                <option value="">—</option>
-                {comAtual(modalidades, form.modalidade).map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
-            </label>
-            <label class="rotulo">
-              Integrante titular
-              <select class="campo" value={form.integrante_titular} onChange={(e) => mudar({ integrante_titular: e.currentTarget.value })}>
-                <option value="">—</option>
-                {comAtual(integrantes, form.integrante_titular).map((i) => (
-                  <option key={i}>{i}</option>
-                ))}
-              </select>
-            </label>
-            <label class="rotulo">
-              Integrante suplente
-              <select class="campo" value={form.integrante_suplente} onChange={(e) => mudar({ integrante_suplente: e.currentTarget.value })}>
-                <option value="">—</option>
-                {comAtual(integrantes, form.integrante_suplente).map((i) => (
-                  <option key={i}>{i}</option>
-                ))}
-              </select>
-            </label>
-            <label class="rotulo inteira">
-              UD Centralizadora
-              <select class="campo" value={form.ud} onChange={(e) => mudar({ ud: e.currentTarget.value })}>
-                <option value="">—</option>
-                {comAtual(unidades, form.ud).map((u) => (
-                  <option key={u}>{u}</option>
-                ))}
-              </select>
-            </label>
-            <label class="rotulo inteira">
               Processo de origem da demanda
               <input class="campo" value={form.processo_origem} placeholder="23282.XXXXXX/AAAA-XX" onInput={(e) => mudar({ processo_origem: e.currentTarget.value })} />
             </label>
@@ -238,6 +216,40 @@ export function PainelDemanda({ id }: { id: string }) {
                 )}
               </div>
             )}
+          </div>
+        </fieldset>
+
+        <BlocoSei id={id} ano={contratacao.ano} antes={gravarSeMudou} />
+        <BlocoEquipe
+          id={id}
+          ficha={original}
+          dapc={{
+            titular: form.integrante_titular, suplente: form.integrante_suplente, opcoes: integrantes, edita: coord && !fechada, mudou: mudouAlgo,
+            mudar, salvar: gravarSeMudou,
+          }}
+        />
+
+        <fieldset disabled={!coord || fechada}>
+          <legend>Modalidade e unidade</legend>
+          <div class="grade-campos">
+            <label class="rotulo inteira">
+              Modalidade
+              <select class="campo" value={form.modalidade} onChange={(e) => mudar({ modalidade: e.currentTarget.value })}>
+                <option value="">—</option>
+                {comAtual(modalidades, form.modalidade).map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </label>
+            <label class="rotulo inteira">
+              UD Centralizadora
+              <select class="campo" value={form.ud} onChange={(e) => mudar({ ud: e.currentTarget.value })}>
+                <option value="">—</option>
+                {comAtual(unidades, form.ud).map((u) => (
+                  <option key={u}>{u}</option>
+                ))}
+              </select>
+            </label>
           </div>
         </fieldset>
 
@@ -274,8 +286,6 @@ export function PainelDemanda({ id }: { id: string }) {
           )}
         </div>
       </form>
-      <BlocoSei id={id} ano={contratacao.ano} />
-      <BlocoEquipe id={id} ficha={original!} />
       <BlocoPartes c={contratacao} coord={coord} />
       <div class="separador-painel">
         <h3>Dados do PNCP (somente leitura)</h3>

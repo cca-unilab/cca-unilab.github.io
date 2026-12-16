@@ -1110,6 +1110,15 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
   completo chega ao aparelho de todos os usuários (aprovado pelo usuário).
 - Aba **Equipes** (só o servidor grava; ação "linha", operações `equipe_incluir` e `equipe_retirar`, em
   `backend/linha_nucleo.js`). Tela: `app/src/ui/paineis/BlocoEquipe.tsx`. Testes: `app/src/sync/equipe.test.ts`.
+- **16/12/2026 (F21, pedido do usuário): ficha da demanda reorganizada.** Ordem: cabeçalho; Prioridade e Status; Processo de
+  origem e Processo de contratação; **Link do SEI**; bloco recolhível **Integrantes de Planejamento** (DAPC titular e DAPC
+  suplente — antes "Integrante titular/suplente" — e, sob o subtítulo **Unidade Demandante**, Demandante, Técnico, Requisitante e
+  Administrativo de fora da CCA); **Modalidade e unidade**; DFD e valores. O quadro "Equipe de planejamento" separado deixou de
+  existir. O botão **Salvar equipe** (antes "Incluir na equipe") grava tudo do bloco: a ficha, se mudou, e a pessoa escolhida.
+  No painel da Linha de produção, o mesmo bloco mostra DAPC titular e suplente só para leitura.
+- **16/12/2026 (F21): salvar o link do SEI já confere o SEI**, e o botão "Conferir no SEI" fica também na ficha. A ficha é
+  gravada antes (o número do processo precisa estar no servidor). Com o número do processo na ficha, o processo já foi aberto:
+  a leitura do SEI coloca na Linha de produção também a demanda no **Status 0** (`registrarPeloSei`, `backend/linha_nucleo.js`).
 
 #### Agenda da equipe (F11) — decidida, construída e aprovada pelo usuário em 03/12/2026
 - Tela **Agenda** no grupo **CCA · Coordenação**: férias, recessos, ausências e aniversários da **equipe** (pessoas ativas com

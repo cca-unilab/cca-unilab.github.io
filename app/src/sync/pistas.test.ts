@@ -404,7 +404,15 @@ describe('preencher ao conferir no SEI', () => {
     expect(a.l().itens.etp).toMatchObject({ automatico: true });
   });
 
-  it('não registra: caminho com dúvida em etapa adiantada, Status 0, suspensa, ou já com etapa', () => {
+  it('Status 0 com o número do processo na ficha: o processo já foi aberto, entra na linha (16/12/2026)', () => {
+    const a = ambiente(REAL, { registrar: false });
+    a.banco.gravar('fichas', { ...a.banco.listar('fichas')[0], status: '0 - Sem processo', processo_contratacao: '23282.007674/2026-69' });
+    a.conferir();
+    expect(a.l()).toMatchObject({ etapa: 6, caminho: 'licitacao' });
+    expect(a.banco.listar('fichas')[0].status).toBe('3 - Seleção de fornecedor');
+  });
+
+  it('não registra: caminho com dúvida em etapa adiantada, Status 0 sem processo, suspensa, ou já com etapa', () => {
     const duvida = ambiente([['Estudo Técnico Preliminar', 'DAPC'], ['Ato', 'CCA']], { registrar: false, modalidade: 'Inexigibilidade' });
     duvida.conferir();
     expect(duvida.l()).toMatchObject({ etapa: 2, caminho: 'a_definir' }); // o Ato só conta no caminho sem disputa
@@ -413,7 +421,7 @@ describe('preencher ao conferir no SEI', () => {
     expect(semCaminho.l()).toBeUndefined();
     for (const status of ['0 - Sem processo', '4 - Concluído', '5 - Suspenso']) {
       const a = ambiente(REAL, { registrar: false });
-      a.banco.gravar('fichas', { ...a.banco.listar('fichas')[0], status });
+      a.banco.gravar('fichas', { ...a.banco.listar('fichas')[0], status, processo_contratacao: '' });
       a.conferir();
       expect(a.l(), status).toBeUndefined();
     }
