@@ -33,6 +33,7 @@ Situações possíveis:
 | F19 | Proteções para o crescimento do sistema (saúde da planilha, células grandes, versões do servidor) | Guardada em 14/12/2026 para implementar depois |
 | F20 | DAPC: Itens do Termo de Referência, preenchidos pelo demandante por um link pessoal | Implementada em 14/12/2026 (servidor @62) |
 | F21 | Ficha da demanda: Integrantes de Planejamento num bloco só e SEI conferido ao salvar o link | Implementada em 16/12/2026 (servidor @63) |
+| F22 | Prazos: Adesão a IRP como órgão participante (60 dias corridos) e Fase externa (data-limite informada) | Implementada em 17/12/2026 |
 
 ---
 
@@ -690,3 +691,21 @@ _Pedida e implementada em 16/12/2026 (servidor @63)._
   trecho do apelido ou do nome completo, palavras em qualquer ordem; setas e Enter ou clique para escolher. Só aceita nome da
   lista. Novo componente `CampoBusca` e função `filtrarOpcoes` em `app/src/ui/componentes/CampoBusca.tsx` (testes em
   `CampoBusca.test.ts`); estilos `.campo-busca` em `app/src/estilos/formularios.css`; usado em `BlocoEquipe.tsx`. Só o app mudou.
+
+## F22 — Prazos: Adesão a IRP como órgão participante e Fase externa
+_Pedida em 17/12/2026 (pedido do coordenador, por mensagem)._
+
+- **O que foi pedido:** "é bom colocar fase externa aqui na indicação da ação dos prazos" e "Adesão a IRP como órgão
+  participante. Prazo: 60 dias contados na data de registro".
+- **Decidido pelo usuário (17/12/2026):** adesão a IRP = 60 dias **corridos**, com alerta (vencendo/atrasado); fase externa
+  = **data-limite livre** (quem inicia informa o início e a data-limite); os dois sem base legal por enquanto.
+- **O que foi feito (17/12/2026):**
+  - Servidor (`backend/prazos_nucleo.js`): atos `irp_adesao` (60, corridos) e `fase_externa` (contagem nova `livre`). Ao
+    iniciar a fase externa, a data-limite é obrigatória e precisa ser depois do início; fica gravada em `prorrogado_para`
+    (sem coluna nova). Corrigir o início não pode passar da data-limite.
+  - App: tipos em `app/src/dominio/tipos.ts`; lista `ATOS`, `descreverDuracao` (sem base mostra só os dias) e nova
+    função `limiteLivre` em `app/src/dominio/prazos.ts`; `irp_adesao` vai para a DAPC nos Pontos de atenção
+    (`app/src/dominio/atencao.ts`); `iniciarPrazo` envia a data-limite (`app/src/ui/acoes/prazos.ts`); campo
+    "Data-limite" e "Até" sem "(prorrogado)" na fase externa em `app/src/ui/paineis/PainelPrazos.tsx`. O aviso
+    "vence em" ao iniciar passou a usar a mesma conta da data-limite (antes contava sempre dias úteis).
+  - Testes: `app/src/sync/prazos.test.ts`. Especificação: seção 5.5.

@@ -4,7 +4,10 @@ import type { AtoPrazo, Prazo } from '../../dominio/tipos';
 import { editaTudo } from '../../dominio/acesso';
 import { dataBR } from '../../dominio/contratacoes';
 import { hojeISO } from '../../dominio/datas';
-import { ATOS, datasDaLista, definicao, descreverDuracao, descreverHistorico, DILACAO_TR, MIN_JUSTIFICATIVA, proximoAto, rotuloPrazo, situacaoDoPrazo, somarDiasUteis } from '../../dominio/prazos';
+import {
+  ATOS, datasDaLista, definicao, descreverDuracao, descreverHistorico, DILACAO_TR, limiteDoPrazo, limiteLivre, MIN_JUSTIFICATIVA, proximoAto, rotuloPrazo,
+  situacaoDoPrazo, somarDiasUteis,
+} from '../../dominio/prazos';
 import { useAgora, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
@@ -38,6 +41,8 @@ export function PainelPrazos({ id }: { id: string }) {
   const [aberto, setAberto] = useState<Aberto>(null);
   const [data, setData] = useState('');
   const [texto, setTexto] = useState('');
+  /** Data-limite da fase externa, no formulário "Iniciar um prazo". */
+  const [limite, setLimite] = useState('');
   const [acao, setAcao] = useState(acaoSalva);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -54,6 +59,7 @@ export function PainelPrazos({ id }: { id: string }) {
     setAberto(a);
     setData(dataInicial);
     setTexto('');
+    setLimite('');
     setErro('');
   };
 
@@ -218,7 +224,7 @@ export function PainelPrazos({ id }: { id: string }) {
                     <strong>{dataBR(p.inicio)}</strong>
                   </li>
                   <li>
-                    <span>Até{p.prorrogado_para ? ' (prorrogado)' : ''}</span>
+                    <span>Até{p.prorrogado_para && !limiteLivre(p.ato) ? ' (prorrogado)' : ''}</span>
                     <strong>{dataBR(s.limite)}</strong>
                   </li>
                   {p.entregue_em && (
@@ -297,9 +303,17 @@ export function PainelPrazos({ id }: { id: string }) {
                 </label>
               )}
               {campoData(defNovo.inicio, novo.ato === 'orientacao' ? undefined : hoje)}
+              {defNovo.contagem === 'livre' && (
+                <label class="rotulo">
+                  Data-limite
+                  <input class="campo" type="date" value={limite} min={data || undefined} disabled={ocupado} onInput={(e) => setLimite(e.currentTarget.value)} />
+                </label>
+              )}
               <p class="dica">
                 {descreverDuracao(defNovo)}
-                {data && <> · vence em <strong>{dataBR(somarDiasUteis(data, defNovo.contagem === 'antes' ? -defNovo.dias : defNovo.dias, lista))}</strong></>}
+                {data && defNovo.contagem !== 'livre' && (
+                  <> · vence em <strong>{dataBR(limiteDoPrazo({ ato: defNovo.ato, inicio: data, prorrogado_para: '' }, lista))}</strong></>
+                )}
                 {novo.ato === 'etp' && '. Começa também a contagem informativa dos 90 dias.'}
               </p>
             </>
@@ -307,8 +321,8 @@ export function PainelPrazos({ id }: { id: string }) {
           {erro && <p class="erros" role="alert">{erro}</p>}
           {botoes(
             'Iniciar',
-            () => executar(() => iniciarPrazo(id, novo.ato as AtoPrazo, data, novo.ato === 'outro' ? texto : ''), 'Prazo iniciado'),
-            !!defNovo && !!data && (novo.ato !== 'outro' || texto.trim().length >= 3),
+            () => executar(() => iniciarPrazo(id, novo.ato as AtoPrazo, data, novo.ato === 'outro' ? texto : '', defNovo?.contagem === 'livre' ? limite : ''), 'Prazo iniciado'),
+            !!defNovo && !!data && (novo.ato !== 'outro' || texto.trim().length >= 3) && (defNovo.contagem !== 'livre' || limite > data),
           )}
         </div>
       )}

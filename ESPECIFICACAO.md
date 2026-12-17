@@ -654,15 +654,18 @@ Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 | | TR + 2ª versão do mapa + pesquisa de preços consolidada (§ 2º) | 10 (+10 com justificativa para pesquisa complexa ou com mais de 20 itens — § 3º) |
 | | Documentos complementares — projeto básico, cronograma etc. (§ 4º) | 5 |
 | | Intenção de Registro de Preços — IRP (§ 5º) | 15 |
+| | **Adesão a IRP como órgão participante** (pedido da Coordenação, 17/12/2026; sem base na portaria) | 60 dias **corridos**, contados da data de registro, **com alerta** |
 | Preparação | Minuta do edital · do contrato · da ata (§§ 6º a 8º) | 5 cada |
 | Ajustes finais | Ajustes decorrentes do parecer (§ 9º) | 5 |
 | Qualquer etapa | Autorizações, despachos, manifestações técnicas (§ 10) | 5 |
 | **Instrução** | Da **portaria da equipe** em diante (art. 9º) | 90 dias corridos, **só informativo** |
 | Seleção | Agente de contratação orienta a equipe técnica antes do certame (art. 15; não vale para contratação direta sem disputa) | 3 dias úteis antes |
+| | **Fase externa** (pedido da Coordenação, 17/12/2026; sem base na portaria) | **data-limite informada** por quem inicia o prazo |
 
 - **90 dias** (decidido em 28/11/2026): contam da portaria da equipe, mas sem rigor neste primeiro ano de aplicação; o
   atraso **não vai para Pontos de atenção**. Os ofícios de abertura da CCA dizem "a partir desta data" (a do ofício).
-- **Seleção** e **Formalização** não têm prazo na Portaria: por enquanto, **sem prazo**.
+- **Seleção** e **Formalização** não têm prazo na Portaria. Na Seleção, a Coordenação pode lançar o prazo da **fase
+  externa** com a data-limite que ela mesma informa (17/12/2026); a Formalização segue **sem prazo**.
 - **Prorrogação** (art. 9º): a **Coordenação** pode prorrogar qualquer prazo, inclusive o de 90 dias, informando a nova
   data e a **justificativa**; cada prorrogação fica no **histórico** (quem, quando, de quanto para quanto e por quê).
 - **Alertas** (exceto os 90 dias): **no prazo**, **vencendo** (faltam 3 dias úteis) ou **atrasado**. Atrasado vai para

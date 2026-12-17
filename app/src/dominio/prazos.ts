@@ -13,8 +13,12 @@ export interface DefinicaoAto {
   /** O que a data de início representa (rótulo do campo). */
   inicio: string;
   dias: number;
-  /** 'uteis' = depois do início · 'antes' = dias úteis antes da data · 'corridos' = só informativo. */
-  contagem: 'uteis' | 'antes' | 'corridos';
+  /**
+   * 'uteis' = depois do início · 'antes' = dias úteis antes da data · 'corridos' = dias corridos depois do início (só os
+   * 90 dias da instrução são informativos) · 'livre' = a data-limite é informada ao iniciar (fica em prorrogado_para).
+   */
+  contagem: 'uteis' | 'antes' | 'corridos' | 'livre';
+  /** Artigo da Portaria 811 ('' = ainda sem base). */
   base: string;
 }
 
@@ -26,11 +30,14 @@ export const ATOS: DefinicaoAto[] = [
   { ato: 'tr', etapa: 'Planejamento', rotulo: 'TR + 2ª versão do mapa + pesquisa de preços', inicio: 'Início em', dias: 10, contagem: 'uteis', base: 'art. 8º, § 2º' },
   { ato: 'complementares', etapa: 'Planejamento', rotulo: 'Documentos complementares', inicio: 'Início em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 4º' },
   { ato: 'irp', etapa: 'Planejamento', rotulo: 'Intenção de Registro de Preços (IRP)', inicio: 'Início em', dias: 15, contagem: 'uteis', base: 'art. 8º, § 5º' },
+  // 17/12/2026, pedido da Coordenação: adesão a IRP de outro órgão e fase externa (sem base na portaria, por enquanto)
+  { ato: 'irp_adesao', etapa: 'Planejamento', rotulo: 'Adesão a IRP como órgão participante', inicio: 'Data de registro', dias: 60, contagem: 'corridos', base: '' },
   { ato: 'minuta_edital', etapa: 'Preparação', rotulo: 'Minuta do edital', inicio: 'DILIC/SAD recebeu em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 6º' },
   { ato: 'minuta_contrato', etapa: 'Preparação', rotulo: 'Minuta do contrato', inicio: 'DCCA recebeu em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 7º' },
   { ato: 'minuta_ata', etapa: 'Preparação', rotulo: 'Minuta da ata', inicio: 'DCCA recebeu em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 8º' },
   { ato: 'ajustes', etapa: 'Ajustes finais', rotulo: 'Ajustes decorrentes do parecer', inicio: 'Início em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 9º' },
   { ato: 'orientacao', etapa: 'Seleção', rotulo: 'Orientação à equipe técnica antes do certame', inicio: 'Data do certame', dias: 3, contagem: 'antes', base: 'art. 15' },
+  { ato: 'fase_externa', etapa: 'Seleção', rotulo: 'Fase externa', inicio: 'Início em', dias: 0, contagem: 'livre', base: '' },
   { ato: 'outro', etapa: 'Qualquer etapa', rotulo: 'Autorização, despacho ou manifestação', inicio: 'Início em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 10' },
 ];
 
@@ -40,11 +47,15 @@ export const definicao = (ato: AtoPrazo): DefinicaoAto => POR_ATO.get(ato)!;
 /** Nome do prazo na tela (no ato "outro", o que foi escrito). */
 export const rotuloPrazo = (p: Pick<Prazo, 'ato' | 'descricao'>) => (p.ato === 'outro' && p.descricao ? p.descricao : definicao(p.ato).rotulo);
 
-/** "15 dias úteis (art. 8º, § 1º)". */
+/** "15 dias úteis (art. 8º, § 1º)" · "60 dias corridos" · "Data-limite informada". */
 export function descreverDuracao(a: DefinicaoAto): string {
+  if (a.contagem === 'livre') return 'Data-limite informada';
   const dias = a.contagem === 'corridos' ? 'dias corridos' : a.contagem === 'antes' ? 'dias úteis antes' : 'dias úteis';
-  return `${a.dias} ${dias} (${a.base})`;
+  return `${a.dias} ${dias}${a.base ? ` (${a.base})` : ''}`;
 }
+
+/** Data-limite livre (fase externa): informada ao iniciar, e não calculada. */
+export const limiteLivre = (ato: AtoPrazo) => definicao(ato).contagem === 'livre';
 
 /** Prazo seguinte na ordem, oferecido quando um é entregue (a Coordenação confirma ou não). */
 export function proximoAto(ato: AtoPrazo): AtoPrazo | null {
@@ -157,6 +168,7 @@ export function contarDiasUteis(de: string, ate: string, lista: ReadonlySet<stri
 export function limiteDoPrazo(p: Pick<Prazo, 'ato' | 'inicio' | 'prorrogado_para'>, lista: ReadonlySet<string>): string {
   if (p.prorrogado_para) return p.prorrogado_para;
   const a = definicao(p.ato);
+  if (a.contagem === 'livre') return p.inicio; // sem data-limite gravada (não deveria acontecer)
   if (a.contagem === 'corridos') return somarDiasCorridos(p.inicio, a.dias);
   return somarDiasUteis(p.inicio, a.contagem === 'antes' ? -a.dias : a.dias, lista);
 }

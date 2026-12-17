@@ -49,6 +49,7 @@ export function areasDoPrazo(ato: AtoPrazo, linha?: LinhaProducao): Area[] {
     case 'tr':
     case 'complementares':
     case 'irp':
+    case 'irp_adesao':
     case 'instrucao':
       return ['DAPC'];
     case 'minuta_edital':

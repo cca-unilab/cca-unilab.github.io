@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
-  acimaDoLimite, ATOS, contarDiasUteis, descreverSituacao, feriadosNacionais, limiteDoPrazo, montarListaPrazos, pascoa, situacaoDoPrazo, somarDiasCorridos,
+  acimaDoLimite, ATOS, contarDiasUteis, definicao, descreverDuracao, descreverSituacao, feriadosNacionais, limiteDoPrazo, montarListaPrazos, pascoa, situacaoDoPrazo, somarDiasCorridos,
   somarDiasUteis, sugestoesFeriados,
 } from '../dominio/prazos';
 import type { Contratacao, Ficha, Prazo } from '../dominio/tipos';
@@ -253,6 +253,49 @@ describe('prorrogação e justificativa', () => {
     a.pedir('acao', { contratacao: 'c1', texto: ' Cobrar a DAPC ' });
     expect(a.banco.listar('prazos_acoes').map((x: { acao: string }) => x.acao)).toEqual(['Cobrar a DAPC']);
     expect(a.pedir('acao', { contratacao: 'nao', texto: 'x' }).ok).toBe(false);
+  });
+});
+
+describe('adesão a IRP e fase externa (17/12/2026)', () => {
+  it('adesão a IRP: 60 dias corridos da data de registro, com alerta', () => {
+    const a = ambiente('2026-12-17');
+    expect(a.iniciar('irp_adesao', '2026-11-01').ok).toBe(true);
+    const p = a.prazos()[0];
+    expect(servidor.limiteDoPrazo(p, {})).toBe('2026-12-31');
+    expect(situacaoDoPrazo(p, '2026-12-17', SEM).tipo).toBe('no_prazo');
+    expect(situacaoDoPrazo(p, '2026-12-29', SEM).tipo).toBe('vencendo');
+    expect(situacaoDoPrazo(p, '2027-01-04', SEM).tipo).toBe('atrasado');
+    expect(descreverDuracao(definicao('irp_adesao'))).toBe('60 dias corridos');
+  });
+
+  it('fase externa: a data-limite é obrigatória, depois do início, e fica como limite', () => {
+    const a = ambiente('2026-12-17');
+    expect(a.iniciar('fase_externa', '2026-12-01').erro).toBe('Informe a data-limite.');
+    expect(a.iniciar('fase_externa', '2026-12-01', { limite: '2026-12-01' }).erro).toBe('A data-limite precisa ser depois do início.');
+    expect(a.prazos()).toEqual([]);
+    const r = a.iniciar('fase_externa', '2026-12-01', { limite: '2027-02-15' });
+    expect(r.ok).toBe(true);
+    const p = a.prazos()[0];
+    expect(p.prorrogado_para).toBe('2027-02-15');
+    expect(limiteDoPrazo(p, SEM)).toBe('2027-02-15');
+    expect(situacaoDoPrazo(p, '2026-12-17', SEM).tipo).toBe('no_prazo');
+    expect(descreverDuracao(definicao('fase_externa'))).toBe('Data-limite informada');
+  });
+
+  it('fase externa: corrigir o início não passa da data-limite; prorrogar funciona', () => {
+    const a = ambiente('2026-12-17');
+    const id = a.iniciar('fase_externa', '2026-12-01', { limite: '2026-12-10' }).prazo.id;
+    expect(a.pedir('corrigir_inicio', { id, inicio: '2026-12-10' }).erro).toBe('O início precisa ser antes da data-limite.');
+    expect(a.pedir('corrigir_inicio', { id, inicio: '2026-12-05' }).ok).toBe(true);
+    expect(a.prazos()[0]).toMatchObject({ inicio: '2026-12-05', prorrogado_para: '2026-12-10' });
+    expect(a.pedir('prorrogar', { id, nova: '2027-01-20', motivo: 'Recurso administrativo' }).ok).toBe(true);
+    expect(a.prazos()[0].prorrogado_para).toBe('2027-01-20');
+  });
+
+  it('as outras etapas não pedem data-limite', () => {
+    const a = ambiente('2026-12-17');
+    expect(a.iniciar('tr', '2026-12-01', { limite: '2027-05-01' }).ok).toBe(true);
+    expect(a.prazos()[0].prorrogado_para).toBe('');
   });
 });
 

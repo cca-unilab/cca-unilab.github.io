@@ -175,8 +175,8 @@ export interface LeituraSei extends Registro {
    A data limite não é guardada: é calculada (dominio/prazos.ts). */
 
 export type AtoPrazo =
-  | 'abertura' | 'instrucao' | 'etp' | 'tr' | 'complementares' | 'irp' | 'minuta_edital' | 'minuta_contrato'
-  | 'minuta_ata' | 'ajustes' | 'orientacao' | 'outro';
+  | 'abertura' | 'instrucao' | 'etp' | 'tr' | 'complementares' | 'irp' | 'irp_adesao' | 'minuta_edital' | 'minuta_contrato'
+  | 'minuta_ata' | 'ajustes' | 'orientacao' | 'fase_externa' | 'outro';
 
 export interface Prazo extends Registro {
   contratacao: string;
@@ -187,6 +187,7 @@ export interface Prazo extends Registro {
   /** Só no ato "outro": o que precisa ser feito. */
   descricao: string;
   inicio: string;
+  /** Data da última prorrogação; na fase externa (data-limite livre), é a data-limite informada ao iniciar. */
   prorrogado_para: string;
   entregue_em: string;
   /** Justificativa do atraso (sem mudar a data). */

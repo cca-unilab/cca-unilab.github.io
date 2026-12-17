@@ -7,7 +7,9 @@ async function pedir(op: string, dados: object): Promise<void> {
   await pedirAoServidor('prazo', { op, ...dados });
 }
 
-export const iniciarPrazo = (contratacao: string, ato: AtoPrazo, inicio: string, descricao = '') => pedir('iniciar', { contratacao, ato, inicio, descricao });
+/** limite: só na fase externa (data-limite livre). */
+export const iniciarPrazo = (contratacao: string, ato: AtoPrazo, inicio: string, descricao = '', limite = '') =>
+  pedir('iniciar', { contratacao, ato, inicio, descricao, limite });
 export const corrigirInicio = (id: string, inicio: string) => pedir('corrigir_inicio', { id, inicio });
 export const entregarPrazo = (id: string, data: string) => pedir('entregar', { id, data });
 export const reabrirPrazo = (id: string) => pedir('reabrir', { id });

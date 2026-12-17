@@ -6,7 +6,10 @@
 // dias úteis e dos feriados (ou é a data da última prorrogação). A conta é igual à de app/src/dominio/prazos.ts
 // (um teste garante).
 
-/** contagem: 'uteis' (depois do início) · 'antes' (dias úteis antes da data) · 'corridos' (só informativo). */
+/**
+ * contagem: 'uteis' (depois do início) · 'antes' (dias úteis antes da data) · 'corridos' (dias corridos depois do início;
+ * só os 90 dias da instrução são informativos) · 'livre' (a data-limite é informada ao iniciar e fica em prorrogado_para).
+ */
 const ATOS_PRAZO = {
   abertura: { dias: 3, contagem: 'uteis' },
   instrucao: { dias: 90, contagem: 'corridos' },
@@ -14,11 +17,13 @@ const ATOS_PRAZO = {
   tr: { dias: 10, contagem: 'uteis' },
   complementares: { dias: 5, contagem: 'uteis' },
   irp: { dias: 15, contagem: 'uteis' },
+  irp_adesao: { dias: 60, contagem: 'corridos' },
   minuta_edital: { dias: 5, contagem: 'uteis' },
   minuta_contrato: { dias: 5, contagem: 'uteis' },
   minuta_ata: { dias: 5, contagem: 'uteis' },
   ajustes: { dias: 5, contagem: 'uteis' },
   orientacao: { dias: 3, contagem: 'antes' },
+  fase_externa: { dias: 0, contagem: 'livre' },
   outro: { dias: 5, contagem: 'uteis' },
 };
 
@@ -101,6 +106,7 @@ function mapaFeriados(feriados) {
 function limiteDoPrazo(p, lista) {
   if (p.prorrogado_para) return p.prorrogado_para;
   const a = ATOS_PRAZO[p.ato];
+  if (a.contagem === 'livre') return p.inicio; // sem data-limite gravada (não deveria acontecer)
   if (a.contagem === 'corridos') return somarDiasPrazo(p.inicio, a.dias);
   return somarDiasUteis(p.inicio, a.contagem === 'antes' ? -a.dias : a.dias, lista);
 }
@@ -164,10 +170,10 @@ function problemaDoInicio(ctx, ato, inicio) {
   return '';
 }
 
-function criarPrazo(ctx, c, ato, linha, descricao, inicio) {
+function criarPrazo(ctx, c, ato, linha, descricao, inicio, limite) {
   const p = {
     id: ctx.novoId(), contratacao: c.id, ano: c.ano, linha: linha, ato: ato, descricao: descricao, inicio: inicio,
-    prorrogado_para: '', entregue_em: '', justificativa: '', situacao: 'ativo', criado_em: ctx.agora, atualizado_em: ctx.agora,
+    prorrogado_para: limite || '', entregue_em: '', justificativa: '', situacao: 'ativo', criado_em: ctx.agora, atualizado_em: ctx.agora,
   };
   ctx.banco.gravar('prazos', p);
   registrarHistoricoPrazo(ctx, p, 'inicio', '', inicio, descricao);
@@ -198,8 +204,12 @@ const OPERACOES_PRAZO = {
     if (descricao.length > MAX_DESCRICAO_PRAZO) return erroPrazo('Descrição longa demais (até ' + MAX_DESCRICAO_PRAZO + ' letras).');
     const problema = problemaDoInicio(ctx, req.ato, req.inicio);
     if (problema) return erroPrazo(problema);
+    // Data-limite livre (fase externa): informada por quem inicia, depois do início
+    const livre = ATOS_PRAZO[req.ato].contagem === 'livre';
+    if (livre && !dataPrazoValida(req.limite)) return erroPrazo('Informe a data-limite.');
+    if (livre && req.limite <= req.inicio) return erroPrazo('A data-limite precisa ser depois do início.');
     if (req.ato !== 'outro' && prazoDoAto(ctx, c.id, linha, req.ato)) return erroPrazo('Este prazo já foi iniciado nesta demanda.');
-    const p = criarPrazo(ctx, c, req.ato, linha, descricao, req.inicio);
+    const p = criarPrazo(ctx, c, req.ato, linha, descricao, req.inicio, livre ? req.limite : '');
     if (req.ato === 'etp' && !prazoDoAto(ctx, c.id, linha, 'instrucao')) criarPrazo(ctx, c, 'instrucao', linha, '', req.inicio);
     return { ok: true, prazo: p };
   },
@@ -212,6 +222,7 @@ const OPERACOES_PRAZO = {
     if (problema) return erroPrazo(problema);
     if (p.entregue_em && p.ato !== 'orientacao' && p.entregue_em < req.inicio) return erroPrazo('O início não pode ser depois da entrega.');
     if (p.inicio === req.inicio) return { ok: true, prazo: p };
+    if (ATOS_PRAZO[p.ato].contagem === 'livre' && req.inicio >= p.prorrogado_para) return erroPrazo('O início precisa ser antes da data-limite.');
     const novo = mudarInicioPrazo(ctx, p, req.inicio);
     const instrucao = p.ato === 'etp' ? prazoDoAto(ctx, p.contratacao, p.linha, 'instrucao') : null;
     if (instrucao) mudarInicioPrazo(ctx, instrucao, req.inicio);
