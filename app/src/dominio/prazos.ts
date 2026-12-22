@@ -31,7 +31,7 @@ export const ATOS: DefinicaoAto[] = [
   { ato: 'complementares', etapa: 'Planejamento', rotulo: 'Documentos complementares', inicio: 'Início em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 4º' },
   { ato: 'irp', etapa: 'Planejamento', rotulo: 'Intenção de Registro de Preços (IRP)', inicio: 'Início em', dias: 15, contagem: 'uteis', base: 'art. 8º, § 5º' },
   // 17/12/2026, pedido da Coordenação: adesão a IRP de outro órgão e fase externa (sem base na portaria, por enquanto)
-  { ato: 'irp_adesao', etapa: 'Planejamento', rotulo: 'Adesão a IRP como órgão participante', inicio: 'Data de registro', dias: 60, contagem: 'corridos', base: '' },
+  { ato: 'irp_adesao', etapa: 'Planejamento', rotulo: 'Participação em IRP (órgão participante)', inicio: 'Data de registro', dias: 60, contagem: 'corridos', base: '' },
   { ato: 'minuta_edital', etapa: 'Preparação', rotulo: 'Minuta do edital', inicio: 'DILIC/SAD recebeu em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 6º' },
   { ato: 'minuta_contrato', etapa: 'Preparação', rotulo: 'Minuta do contrato', inicio: 'DCCA recebeu em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 7º' },
   { ato: 'minuta_ata', etapa: 'Preparação', rotulo: 'Minuta da ata', inicio: 'DCCA recebeu em', dias: 5, contagem: 'uteis', base: 'art. 8º, § 8º' },

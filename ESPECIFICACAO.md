@@ -655,7 +655,7 @@ Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 | | TR + 2ª versão do mapa + pesquisa de preços consolidada (§ 2º) | 10 (+10 com justificativa para pesquisa complexa ou com mais de 20 itens — § 3º) |
 | | Documentos complementares — projeto básico, cronograma etc. (§ 4º) | 5 |
 | | Intenção de Registro de Preços — IRP (§ 5º) | 15 |
-| | **Adesão a IRP como órgão participante** (pedido da Coordenação, 17/12/2026; sem base na portaria) | 60 dias **corridos**, contados da data de registro, **com alerta** |
+| | **Participação em IRP (órgão participante)** — antes "Adesão a IRP como órgão participante", renomeado em 22/12/2026 (pedido da Coordenação, 17/12/2026; sem base na portaria) | 60 dias **corridos**, contados da data de registro, **com alerta** |
 | Preparação | Minuta do edital · do contrato · da ata (§§ 6º a 8º) | 5 cada |
 | Ajustes finais | Ajustes decorrentes do parecer (§ 9º) | 5 |
 | Qualquer etapa | Autorizações, despachos, manifestações técnicas (§ 10) | 5 |
@@ -1196,6 +1196,15 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 - **Unidades** e **Modalidades**: começam com a lista do PCA (uma vez; depois o PCA não as muda). Nada é apagado: o item fica
   **inativo**, sai das listas e continua nas fichas. **Renomear** atualiza as fichas, com aviso de quantas. Cada modalidade tem o(s)
   **caminho(s)** da Linha de produção; mudar o caminho não mexe nos processos que já têm um.
+- **22/12/2026 (decidido pelo usuário): nomes das modalidades revistos** pela Lei 14.133/2021 (art. 28, 74, 75, 78, 79 e 86) e
+  pela tabela de modalidades do PNCP. Registro de preços não é modalidade: entra como "– SRP" depois dela. Lista: Pregão Eletrônico;
+  Pregão Eletrônico – SRP; Concorrência Eletrônica; Concorrência Eletrônica – SRP (nova); Dispensa Eletrônica – valor (art. 75, I e
+  II); Dispensa – demais hipóteses (art. 75); Dispensa – Fundação de Apoio (art. 75, XV) (nova); Dispensa – SRP (nova);
+  Inexigibilidade (art. 74); Credenciamento (art. 79) (nova, caminho Contratação direta com contrato); Adesão a Ata de Registro de
+  Preços (órgão não participante); Participação em IRP (órgão participante). Não entram (por ora): Leilão, Inexigibilidade – SRP,
+  Concurso, Diálogo competitivo, Pré-qualificação, Manifestação de interesse e as formas presenciais. Feito na tela Cadastros
+  (as fichas acompanharam). **Cuidado ao renomear:** a sugestão de caminho (`caminhoSugerido`) e de tipo do CheckList
+  (`tipoSugerido`) usam palavras do nome ("pregão", "SRP", "dispensa", "valor", "demais", "fundação", "credenciamento").
 - Todos veem; só a Coordenação altera (o servidor confere). Fora: Categorias (vêm do PNCP), Entregas (são itens da Linha) e
   Modelos de documentos (com o CheckList, se for útil).
 - Arquivos: `backend/cadastros_nucleo.js`, `backend/cadastros.js`, `backend/acesso_nucleo.js` (`usuariosParaCadastro`,

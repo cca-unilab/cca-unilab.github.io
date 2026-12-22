@@ -21,7 +21,10 @@ import { usePedido } from './usePedido';
 const numeroStatusTexto = (s: string) => Number(s.match(/^(\d)/)?.[1] ?? 0);
 
 /** Modalidades do sistema atual, usadas se a lista do PCA ainda não chegou (MODALIDADES_PADRAO). */
-export const MODALIDADES_PADRAO = ['Concorrência', 'Dispensa (demais)', 'Dispensa (valor)', 'Inexigibilidade', 'PE - Pregão Eletrônico', 'Pregão (SRP)'];
+export const MODALIDADES_PADRAO = [
+  'Concorrência Eletrônica', 'Dispensa – demais hipóteses (art. 75)', 'Dispensa Eletrônica – valor (art. 75, I e II)', 'Inexigibilidade (art. 74)', 'Pregão Eletrônico',
+  'Pregão Eletrônico – SRP',
+]; // nomes de 22/12/2026 (Lei 14.133/2021 e tabela do PNCP)
 
 const fmtValor = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const valorParaTexto = (v: number) => (v ? fmtValor.format(v) : '');
