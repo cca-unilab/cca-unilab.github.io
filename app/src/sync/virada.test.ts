@@ -11,7 +11,6 @@ import type { Contratacao, Ficha, LinhaProducao, Virada } from '../dominio/tipos
 const require = createRequire(import.meta.url);
 const v = require('../../../backend/virada_nucleo.js');
 const fichasNucleo = require('../../../backend/fichas_nucleo.js');
-const pcaNucleo = require('../../../backend/pca_nucleo.js');
 
 const T0 = '2026-11-01T10:00:00.000Z';
 const AGORA = '2026-12-20T15:00:00.000Z';
@@ -279,15 +278,9 @@ describe('virada do ano: virar', () => {
     expect(anoPadrao(k.dados.contratacoes, anoEmUso(k.dados.viradas), new Date(2026, 11, 20))).toBe(2027);
   });
 
-  it('o backend põe as encerradas em seções próprias e o "Atualizar pelo PCA" não mexe nelas', () => {
+  it('o backend põe as encerradas em seções próprias', () => {
     expect(fichasNucleo.secaoDaFicha({ status: v.STATUS_LEVADA, prioridade: 2 })).toBe('levadas');
     expect(fichasNucleo.secaoDaFicha({ status: v.STATUS_NAO_CONTINUADA, prioridade: 2 })).toBe('nao_continuadas');
-    const c = contratacao(105, 2026);
-    const atuais = { contratacoes: [c], fichas: [ficha(c, { status: v.STATUS_LEVADA, prioridade: 2 })], linhas: [], pca_mantidos: [] };
-    const regras = { ETAPAS_LINHA: {}, fichaVazia: fichasNucleo.fichaVazia };
-    const r = pcaNucleo.compararComPca({ '105/2026': { status: '1 - Em planejamento', ud: 'PROADI' } }, atuais, { agora: AGORA }, regras);
-    expect(r.diferencas).toHaveLength(0);
-    expect(r.fichas).toHaveLength(0);
   });
 });
 

@@ -49,7 +49,6 @@ import { PainelContratacao } from './paineis/PainelContratacao';
 import { PainelDemanda } from './paineis/PainelDemanda';
 import { PainelPrazos } from './paineis/PainelPrazos';
 import { PainelLinha } from './paineis/PainelLinha';
-import { PainelPca } from './paineis/PainelPca';
 import { PainelFeriados } from './paineis/PainelFeriados';
 import { buscar } from '../dados/repositorio';
 import { useCatalogoLinha, useConsulta } from '../dados/ganchos';
@@ -86,7 +85,6 @@ const PRONTAS: ReadonlySet<Tela> = new Set(Object.keys(TELA) as Tela[]);
 function TituloPainel({ painel }: { painel: Painel }) {
   if (painel.tipo === 'usuario') return <TituloUsuario id={painel.id} />;
   if (painel.tipo === 'feriados') return <>Feriados</>;
-  if (painel.tipo === 'pca') return <>Atualizar pelo PCA</>;
   if (painel.tipo === 'ausencia') return <>{painel.id ? 'Férias, recesso ou ausência' : 'Registrar férias, recesso ou ausência'}</>;
   if (painel.tipo === 'item_linha') return <>{painel.id ? 'Documento ou marco' : 'Novo documento ou marco'}</>;
   if (painel.tipo === 'caminho_linha') return <>{painel.id ? 'Caminho' : painel.copia ? 'Cópia de caminho' : 'Novo caminho'}</>;
@@ -151,8 +149,6 @@ function ConteudoPainel({ painel }: { painel: Painel }) {
       return <PainelItemLinha key={painel.id} id={painel.id} />;
     case 'caminho_linha':
       return <PainelCaminhoLinha key={painel.id + (painel.copia ?? '')} id={painel.id} copia={painel.copia} />;
-    case 'pca':
-      return <PainelPca />;
     case 'feriados':
       return <PainelFeriados />;
     case 'usuario':

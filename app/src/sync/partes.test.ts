@@ -8,7 +8,6 @@ const require = createRequire(import.meta.url);
 const pncp = require('../../../backend/pncp_nucleo.js');
 const partes = require('../../../backend/partes_nucleo.js');
 const fichasNucleo = require('../../../backend/fichas_nucleo.js');
-const pcaNucleo = require('../../../backend/pca_nucleo.js');
 const viradaNucleo = require('../../../backend/virada_nucleo.js');
 
 let seq = 0;
@@ -58,17 +57,14 @@ describe('várias demandas no mesmo PGC', () => {
     expect(m.historico).toHaveLength(0);
   });
 
-  it('o "Atualizar pelo PCA" e a cópia inicial leem a linha de cada parte (pela ID)', () => {
+  it('a cópia inicial lê a linha de cada parte (pela ID)', () => {
     const { contratacoes } = sincronizar({ contratacoes: [], itens: [] });
     const mapa = fichasNucleo.indexarFichasPca([ABA]);
     const fichas = fichasNucleo.fichasDoPca(contratacoes, mapa, 'T');
     const f = (id: string) => fichas.find((x: { id: string }) => x.id === id);
     expect(f('158565-52/2026').processo_contratacao).toBe('23282.010924/2025-67');
     expect(f('158565-52/2026~2')).toMatchObject({ processo_contratacao: '23282.005918/2026-79', status: '5 - Suspenso', modalidade: 'Inexigibilidade', valor_pesquisa: 551565 });
-    const regras = { ETAPAS_LINHA: {}, fichaVazia: fichasNucleo.fichaVazia };
-    const r = pcaNucleo.compararComPca(mapa, { contratacoes, fichas: [], linhas: [], pca_mantidos: [] }, { agora: 'T' }, regras);
-    const daParte = r.fichas.find((x: { id: string }) => x.id === '158565-52/2026~3');
-    expect(daParte.processo_contratacao).toBe('23282.005669/2026-11');
+    expect(f('158565-52/2026~3').processo_contratacao).toBe('23282.005669/2026-11');
   });
 
   it('quando as partes do PCA antigo passam do valor do PNCP, a original fica em R$ 0 (nunca negativa) e não muda mais', () => {

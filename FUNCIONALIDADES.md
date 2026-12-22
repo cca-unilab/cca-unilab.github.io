@@ -34,6 +34,7 @@ Situações possíveis:
 | F20 | DAPC: Itens do Termo de Referência, preenchidos pelo demandante por um link pessoal | Implementada em 14/12/2026 (servidor @62) |
 | F21 | Ficha da demanda: Integrantes de Planejamento num bloco só e SEI conferido ao salvar o link | Implementada em 16/12/2026 (servidor @63) |
 | F22 | Prazos: Adesão a IRP como órgão participante (60 dias corridos) e Fase externa (data-limite informada) | Implementada em 17/12/2026 |
+| F23 | Demandas: retirado o botão "Atualizar pelo PCA" (sistema antigo desativado) | Implementada em 22/12/2026 (servidor @65) |
 
 ---
 
@@ -709,3 +710,20 @@ _Pedida em 17/12/2026 (pedido do coordenador, por mensagem)._
     "Data-limite" e "Até" sem "(prorrogado)" na fase externa em `app/src/ui/paineis/PainelPrazos.tsx`. O aviso
     "vence em" ao iniciar passou a usar a mesma conta da data-limite (antes contava sempre dias úteis).
   - Testes: `app/src/sync/prazos.test.ts`. Especificação: seção 5.5.
+
+## F23 — Retirar o botão "Atualizar pelo PCA" da tela Demandas
+_Pedida em 22/12/2026._
+
+- **Por quê:** o botão lia a planilha do sistema antigo, desativado em 10/12/2026, e gravava sem pedir confirmação
+  (preenchia campos vazios e podia devolver um valor antigo a um campo apagado de propósito).
+- **Decidido pelo usuário (22/12/2026):** retirar o botão, sem fazer antes uma consulta só de leitura para comparar.
+- **O que foi feito (22/12/2026):**
+  - App: botão retirado de `app/src/ui/telas/TelaDemandas.tsx`; painel e título retirados de `app/src/ui/App.tsx` e
+    `app/src/ui/estado.tsx`; apagados `app/src/ui/paineis/PainelPca.tsx` e `app/src/ui/acoes/pca.ts`.
+  - Servidor: ação "pca" retirada de `backend/acesso.js`; apagados `backend/pca.js`, `backend/pca_nucleo.js` e
+    `backend/dapc_nucleo.js` (só o botão os usava).
+  - Testes: apagado `app/src/sync/pca.test.ts`; retiradas as partes que usavam esse código em `acompanhamento.test.ts`,
+    `partes.test.ts` e `virada.test.ts`.
+  - Continuam: a planilha antiga, a aba PCA_Mantidos e a leitura da planilha antiga pela sincronização das 6h, Cadastros,
+    Relatórios da DAPC e "Recomeçar dados de trabalho" (este último refaz as fichas a partir da planilha antiga, parada
+    desde 10/12/2026: nada mudou ali, fica para decisão do usuário).

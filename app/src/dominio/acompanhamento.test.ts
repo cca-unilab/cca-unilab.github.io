@@ -1,4 +1,4 @@
-// Testes do Acompanhamento da DAPC (dominio/acompanhamento.ts), dos dados trazidos do PCA (backend/dapc_nucleo.js) e da
+// Testes do Acompanhamento da DAPC (dominio/acompanhamento.ts) e da
 // lista de integrantes (backend/acesso_nucleo.js).
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,6 @@ import { fichaPadrao, type Demanda } from './fichas';
 import type { Caminho, Contratacao, Ficha, HistoricoLinha, LinhaProducao, MarcacaoItem, NumeroEtapa } from './tipos';
 
 const require = createRequire(import.meta.url);
-const dapc = require('../../../backend/dapc_nucleo.js');
 const linhaServidor = require('../../../backend/linha_nucleo.js');
 const acesso = require('../../../backend/acesso_nucleo.js');
 const nucleo = require('../../../backend/nucleo.js');
@@ -125,77 +124,6 @@ describe('filtro por integrante (o nome do usuário)', () => {
   it('última observação de cada demanda, sem as retiradas', () => {
     const h = (id: string, dia: string, tipo = 'anotacao') => ({ id, contratacao: 'x', dia, tipo }) as HistoricoLinha;
     expect(ultimaObservacao([h('1', '2026-11-01'), h('2', '2026-11-20'), h('3', '2026-11-25', 'item')], new Set(['2'])).get('x')).toBe('2026-11-01');
-  });
-});
-
-describe('dados da DAPC trazidos do PCA', () => {
-  const aba = (cabecalho: string[], ...linhas: string[][]) => ({ cabecalho, linhas });
-  const c = { id: 'p1', pgc: '7/2026', ano: 2026, objeto: '', situacao_pncp: 'no_plano' } as Contratacao;
-  const abas = (entregas: string[][], obs: string[][] = []) => ({
-    Acompanhamento_PCA: aba(['PGC', 'ID', 'Síntese do Objeto'], ['7/2026', 'u7', 'Cadeiras']),
-    Integrantes: aba(['SIAPE', 'Vocativo'], ['123', 'Ana']),
-    DAPC_Entregas: aba(['ID Entrega', 'ID', 'Tipo de Entrega', 'Data', 'SIAPE Responsável'], ...entregas),
-    DAPC_Observacoes: aba(['ID Observação', 'ID', 'Texto', 'SIAPE Autor', 'Data'], ...obs),
-  });
-  const ficha = { ...fichaPadrao(c), status: '2 - Preparação', processo_contratacao: '23282.1/2026-1' };
-  const linha = (etapa: number, itens = {}) => ({ ...naLinha({ contratacao: c, ficha }, 'licitacao', etapa, itens) });
-  const trazer = (a: object, l: LinhaProducao | null, historico: object[] = [], mais: { dapc?: object[]; status?: string } = {}) => {
-    let k = 0;
-    return dapc.importarDapc(
-      a,
-      { contratacoes: [c], fichas: [{ ...ficha, status: mais.status ?? ficha.status }], linhas: l ? [l] : [], linha_historico: historico, dapc: mais.dapc ?? [] },
-      { usuario: 'Coord', agora: 'T2', hoje: HOJE, novoId: () => `n${++k}` },
-      linhaServidor,
-    );
-  };
-  const e = (tipo: string, data: string) => ['ENT', 'u7', tipo, data, '123'];
-
-  it('preenche só itens vazios de etapas já alcançadas, sem mudar a etapa', () => {
-    const l = linha(3, { etp: feito('2026-01-01') });
-    const r = trazer(abas([e('ETP', '05/10/2026'), e('Termo de Referência - minuta', '06/10/2026'), e('Análise realizada', '07/10/2026'), e('TR - versão final', '08/10/2026'), e('Indicação da modalidade', '04/10/2026')]), l);
-    expect(r.itens).toBe(2);
-    expect(r.fora).toBe(2); // TR final (Ajustes finais, adiante) e a modalidade
-    expect(r.gravar.linhas).toHaveLength(1);
-    expect(r.gravar.linhas[0]).toMatchObject({ etapa: 3, caminho: 'licitacao', desde: l.desde });
-    expect(r.gravar.linhas[0].itens.etp.incluido_em).toBe('2026-01-01');
-    expect(r.gravar.linhas[0].itens.tr).toMatchObject({ situacao: 'feito', incluido_em: '2026-10-06', por: 'Ana' });
-    expect(r.gravar.linhas[0].itens.analise.situacao).toBe('feito');
-  });
-
-  it('1ª entrega de cada tipo e o último TR final; data futura ou demanda desconhecida fica fora', () => {
-    const r = trazer(abas([e('ETP', '05/10/2026'), e('ETP', '01/10/2026'), e('TR - versão final', '10/10/2026'), e('TR - versão final', '20/10/2026'), e('Pesquisa de preços', '01/12/2026'), ['ENT', 'uX', 'ETP', '01/10/2026', '123']]), linha(6));
-    expect(r.gravar.linhas[0].itens.etp.incluido_em).toBe('2026-10-01');
-    expect(r.gravar.linhas[0].itens.tr_final.incluido_em).toBe('2026-10-20');
-    expect(r.fora).toBe(2);
-  });
-
-  it('sem etapa, suspensa, desmarcado por uma pessoa ou anterior a uma volta: não preenche', () => {
-    const a = abas([e('ETP', '05/10/2026')]);
-    expect(trazer(a, null)).toMatchObject({ itens: 0, fora: 1 });
-    expect(trazer(a, linha(2), [], { status: '5 - Suspenso' }).itens).toBe(0);
-    expect(trazer(a, linha(2), [{ id: 'h', contratacao: 'p1', linha: 1, tipo: 'item', item: 'etp', para: '' }]).itens).toBe(0);
-    expect(trazer(a, linha(2), [{ id: 'h', contratacao: 'p1', linha: 1, tipo: 'volta', etapa_para: 2, data: '2026-10-06T00:00:00Z' }]).itens).toBe(0);
-  });
-
-  it('abertura, observações e síntese; repetir não duplica', () => {
-    const a = abas([e('Abertura do processo', '01/09/2026')], [['OBS-0001', 'u7', 'Unidade vai rever', '123', '02/09/2026'], ['OBS-0002', 'u7', 'Outra', '999', '03/09/2026']]);
-    const r = trazer(a, null);
-    expect(r).toMatchObject({ observacoes: 2, sinteses: 1 });
-    expect(r.gravar.linha_historico).toMatchObject([
-      { tipo: 'abertura', dia: '2026-09-01', para: '23282.1/2026-1' },
-      { id: 'pca-OBS-0001', tipo: 'anotacao', dia: '2026-09-02', motivo: 'Unidade vai rever', usuario: 'Ana' },
-      { usuario: 'PCA' },
-    ]);
-    expect(r.gravar.dapc).toMatchObject([{ id: 'p1', sintese: 'Cadeiras' }]);
-    const de_novo = trazer(a, null, r.gravar.linha_historico, { dapc: r.gravar.dapc });
-    expect(de_novo).toMatchObject({ observacoes: 0, sinteses: 0, itens: 0 });
-    expect(de_novo.gravar.linha_historico).toEqual([]);
-  });
-
-  it('datas do PCA', () => {
-    expect(dapc.dataDoPca('5/1/2026')).toBe('2026-01-05');
-    expect(dapc.dataDoPca('2026-01-05')).toBe('2026-01-05');
-    expect(dapc.dataDoPca('ontem')).toBe('');
   });
 });
 

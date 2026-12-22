@@ -410,7 +410,8 @@ inclusão, etapas, anotações do histórico), sem digitação em dobro: o que s
   **Suspensas** (as duas últimas, fechadas). Só Status 1 a 3 **com etapa**, e as suspensas; "Sem etapa" não aparece.
 - Processo que já passou da etapa do TR final sem ele (antigos, etapa pulada) fica em "Com outra área", com "Falta: TR final".
 - Tocar abre o **mesmo painel** da Linha de produção, agora com **Dados da DAPC** e **Observações**.
-- **Dados da DAPC do PCA**: entregas, observações e sínteses vêm pelo **Atualizar pelo PCA** (seção 9), **só leitura**. Só
+- **Dados da DAPC do PCA**: entregas, observações e sínteses vinham pelo **Atualizar pelo PCA** (seção 9, **retirado em
+  22/12/2026**), **só leitura**. Só
   preenche o que está vazio, em etapa já alcançada; não muda etapa nem Status; pode ser repetido. "Indicação da modalidade" e
   "Processo concluído" não viram item. Sínteses acima de 120 letras são cortadas.
 - A síntese fica na aba nova **DAPC** (criada sozinha), separada das Fichas, para a cópia do PCA não a apagar.
@@ -979,7 +980,7 @@ uma ficha por PGC e ficava só com a 1ª linha do sistema antigo: o Cadáver e a
 - **Vindas do sistema antigo, sozinhas:** a sincronização com o PNCP cria as partes de todo PGC que tem mais de uma linha no
   sistema antigo (Acompanhamento_PCA e Concluido_cancelado), com objeto, categoria e valor estimado da linha. A ligação com o
   sistema antigo passa a ser **pela ID de cada linha** (a original fica com a 1ª linha do PGC): a ponte (Status, UD,
-  integrante, processo, modalidade), o "Atualizar pelo PCA" e a cópia dos dados da DAPC trazem a linha certa para cada parte.
+  integrante, processo, modalidade) e a cópia dos dados da DAPC trazem a linha certa para cada parte.
 - **À mão:** no painel da demanda, bloco **"Demandas deste PGC"** (todos veem a lista com os valores; só a **Coordenação**
   usa): **"Dividir em mais uma demanda"** (objeto, categoria, valor — não pode passar do que sobra na original) e, numa parte,
   **"Alterar esta demanda"** (a diferença do valor volta para a original, ou sai dela). Ainda **não há excluir parte**.
@@ -1048,7 +1049,6 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
   para o ano seguinte"** (só aparecem depois da virada); na Linha de produção, a faixa "Encerradas na virada do ano"; nos
   painéis, um aviso. **Ficam fora** do Início, dos Pontos de atenção e do limite de 4 processos (não contam duas vezes). O
   servidor **recusa** qualquer mudança nelas (ficha, SEI, Linha, prazos, CheckList), e ninguém escolhe os Status 7 ou 8 à mão.
-  O "Atualizar pelo PCA" não mexe nelas.
 - **Desfazer** (decidido pelo usuário): o **Administrador restaura** a cópia "antes da virada" em Planilha e backups; o que for
   feito depois da virada se perde.
 - **Convivência com o sistema antigo**: a planilha do PCA continua **só lida**; cada sistema faz a sua virada. Ficou para uma
@@ -1486,8 +1486,13 @@ por demanda** (pelo menos dois valores; ordena pelo título da coluna). Cada gr�
 
 - **Até a migração** (decidido em 30/11/2026): o sistema PCA segue em uso normal pela equipe; **só o administrador usa o sistema
   novo**, até ele ficar pronto. A diferença entre os dois é aceita.
-- **Atualizar pelo PCA** (construído em 30/11/2026): botão em **Demandas**, só a **Coordenação**, dentro e fora do modo de teste,
-  até a migração. A planilha do PCA **só é lida**.
+- **Atualizar pelo PCA** (construído em 30/11/2026; **RETIRADO em 22/12/2026**, a pedido do usuário: o sistema antigo foi
+  desativado em 10/12/2026 e a planilha dele parou de mudar). Saíram o botão de **Demandas**, o painel e a ação "pca" do
+  servidor (`backend/pca.js`, `backend/pca_nucleo.js`, `backend/dapc_nucleo.js`, `app/src/ui/acoes/pca.ts`,
+  `app/src/ui/paineis/PainelPca.tsx`, `app/src/sync/pca.test.ts`). A planilha antiga e a aba **PCA_Mantidos** continuam
+  guardadas, e a leitura da planilha antiga segue em uso pela sincronização das 6h, Cadastros, Relatórios da DAPC e
+  "Recomeçar dados de trabalho". Como era:
+  - Botão em **Demandas**, só a **Coordenação**, dentro e fora do modo de teste, até a migração. A planilha do PCA **só era lida**.
   - **Preenche o que está vazio**: campos da ficha (modalidade, titular, suplente, UD, processos e valores) e as entregas,
     observações e sínteses da DAPC. O que está vazio no PCA não apaga nada.
   - **O que está diferente não muda sozinho**: aparece em "No PCA × Aqui", e a pessoa escolhe, uma a uma, **Usar o do PCA** ou

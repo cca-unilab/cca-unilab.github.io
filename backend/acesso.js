@@ -212,7 +212,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     return { ok: true, geracao_pncp: geracaoPncp() };
   }
 
-  if (req.acao === 'pca') return tudo ? atenderPca(planilha, ctx, u, req) : negar();
+  // "Atualizar pelo PCA" (ação "pca") retirado em 22/12/2026: o sistema antigo foi desativado em 10/12/2026.
   // F02/F03: PNCP e SEI público no ar? Só o administrador força uma nova verificação.
   // (não grava na planilha: a consulta corre toda fora da trava)
   if (req.acao === 'conexoes') {
