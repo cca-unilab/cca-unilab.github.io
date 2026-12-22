@@ -6,6 +6,24 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "app", "run", "dev", "--", "--port", "5173", "--strictPort"],
       "port": 5173
+    },
+    {
+      "name": "cca-servidor-falso",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "app", "run", "servidor-falso"],
+      "port": 8787
+    },
+    {
+      "name": "sistema-cca-falso",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "app", "run", "dev:falso"],
+      "port": 5174
+    },
+    {
+      "name": "sistema-cca-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "app", "run", "preview", "--", "--port", "4174", "--strictPort"],
+      "port": 4174
     }
   ]
 }
