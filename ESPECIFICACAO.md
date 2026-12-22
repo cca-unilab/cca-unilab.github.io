@@ -1499,8 +1499,7 @@ por demanda** (pelo menos dois valores; ordena pelo título da coluna). Cada gr�
   desativado em 10/12/2026 e a planilha dele parou de mudar). Saíram o botão de **Demandas**, o painel e a ação "pca" do
   servidor (`backend/pca.js`, `backend/pca_nucleo.js`, `backend/dapc_nucleo.js`, `app/src/ui/acoes/pca.ts`,
   `app/src/ui/paineis/PainelPca.tsx`, `app/src/sync/pca.test.ts`). A planilha antiga e a aba **PCA_Mantidos** continuam
-  guardadas, e a leitura da planilha antiga segue em uso pela sincronização das 6h, Cadastros, Relatórios da DAPC e
-  "Recomeçar dados de trabalho". Como era:
+  guardadas, e a leitura da planilha antiga segue em uso pela sincronização das 6h, Cadastros e Relatórios da DAPC. Como era:
   - Botão em **Demandas**, só a **Coordenação**, dentro e fora do modo de teste, até a migração. A planilha do PCA **só era lida**.
   - **Preenche o que está vazio**: campos da ficha (modalidade, titular, suplente, UD, processos e valores) e as entregas,
     observações e sínteses da DAPC. O que está vazio no PCA não apaga nada.
@@ -1510,7 +1509,10 @@ por demanda** (pelo menos dois valores; ordena pelo título da coluna). Cada gr�
     não são comparadas. Titular e suplente nunca ficam iguais.
   - Arquivos: `backend/pca_nucleo.js` (`compararComPca`, `aceitarDoPca`, `manterDaqui`), `backend/pca.js` (`atenderPca`),
     `app/src/ui/acoes/pca.ts`, `app/src/ui/paineis/PainelPca.tsx`. Aba nova **PCA_Mantidos**. Testes: `app/src/sync/pca.test.ts`.
-- **Recomeçar dados de trabalho** (30/11/2026): em Ajustes, só no modo de teste, só o **Administrador** com o modo administrador
+- **Recomeçar dados de trabalho** (30/11/2026; **RETIRADO em 22/12/2026**, a pedido do usuário: o sistema já é o oficial e
+  não haverá recomeço final). Saíram o cartão de Ajustes, a ação "recomecar" do servidor e a "geração de trabalho" que limpava
+  os aparelhos (`backend/recomecar.js`, `backend/recomecar_nucleo.js`, `ENTIDADES_TRABALHO` em `app/src/dominio/tipos.ts`).
+  As menções a ele nas outras seções ficam como registro histórico. Como era: em Ajustes, só no modo de teste, só o **Administrador** com o modo administrador
   ligado, digitando RECOMEÇAR. Apaga fichas (com prioridade e ordem), Linha de produção, histórico, observações, prazos, ações,
   dados da DAPC e "Manter o daqui", na planilha e nos aparelhos, e refaz as fichas com a cópia do PCA (lida antes de apagar).
   **Mantém** usuários, cadastros, feriados, links e leituras do SEI, o plano do PNCP e a auditoria (que registra o recomeço).

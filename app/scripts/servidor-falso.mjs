@@ -11,10 +11,7 @@ const acesso = require('../../backend/acesso_nucleo.js');
 const prazos = require('../../backend/prazos_nucleo.js');
 const linha = require('../../backend/linha_nucleo.js');
 const checklist = require('../../backend/checklist_nucleo.js');
-const dapc = require('../../backend/dapc_nucleo.js');
 const cadastros = require('../../backend/cadastros_nucleo.js');
-const recomecar = require('../../backend/recomecar_nucleo.js');
-const pcaNucleo = require('../../backend/pca_nucleo.js');
 const conexoes = require('../../backend/conexoes_nucleo.js');
 const agenda = require('../../backend/agenda_nucleo.js');
 const backup = require('../../backend/backup_nucleo.js');
@@ -22,7 +19,7 @@ const virada = require('../../backend/virada_nucleo.js');
 const partes = require('../../backend/partes_nucleo.js');
 const itensTr = require('../../backend/itens_tr_nucleo.js');
 const relatoriosDapc = require('../../backend/relatorios_dapc_nucleo.js');
-const { fichaVazia, reposicionarFichas, indexarFichasPca, fichasDoPca } = require('../../backend/fichas_nucleo.js');
+const { fichaVazia, reposicionarFichas } = require('../../backend/fichas_nucleo.js');
 const PORTA = Number(process.argv[2]) || 8787;
 
 const tabelas = Object.fromEntries(Object.keys(nucleo.ESQUEMA).map((e) => [e, nucleo.tabelaEmMemoria()]));
@@ -185,7 +182,6 @@ for (let n = 1; n <= 12; n++) {
     pca_id: n === 3 ? 'uuid-exemplo-5' : '', criado_em: T, atualizado_em: T,
   });
 }
-let geracaoTrabalho = 1;
 let geracaoDados = 1;
 // Planilha e backups: as cópias ficam só na memória (fotografia das tabelas)
 const copias = [];
@@ -369,39 +365,6 @@ async function atender(req) {
   if (req.acao === 'resetar_senha') return acesso.resetarSenha(ctx, u, req.id);
   if (req.acao === 'encerrar_sessoes') return acesso.encerrarSessoesDe(ctx, u, req.id);
   if (req.acao === 'backups') return atenderBackups(ctx, u, req);
-  if (req.acao === 'recomecar') {
-    const problema = recomecar.problemaParaRecomecar(u, true, req.palavra);
-    if (problema) return { ok: false, erro: problema, codigo: 403 };
-    const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
-    const fichas = fichasDoPca(b.listar('contratacoes'), indexarFichasPca([abasPca.Acompanhamento_PCA]), ctx.agora);
-    recomecar.ENTIDADES_TRABALHO.forEach((e) => (tabelas[e].linhas().length = 0));
-    geracaoTrabalho++;
-    fichas.forEach((f) => b.gravar('fichas', f));
-    return { ok: true, fichas: fichas.length };
-  }
-  if (req.acao === 'pca') {
-    if (acesso.camposPermitidos(u, 'fichas') !== '*') return { ok: false, erro: 'Você não tem permissão para isso.', codigo: 403 };
-    const b = nucleo.bancoDeTabelas(tabelas, ctx.agora);
-    const c = { usuario: u.nome, agora: ctx.agora, hoje: ctx.hoje, novoId: () => randomUUID() };
-    const regras = { ...linha, fichaVazia, reposicionar: reposicionarFichas };
-    const gravar = (e, lista) => lista.forEach((x) => b.gravar(e, x));
-    if (req.op === 'manter') {
-      gravar('pca_mantidos', [pcaNucleo.manterDaqui(req, c)]);
-      return { ok: true };
-    }
-    const ler = () => Object.fromEntries(['contratacoes', 'fichas', 'linhas', 'linha_historico', 'dapc', 'pca_mantidos'].map((e) => [e, b.listar(e)]));
-    const pca = indexarFichasPca([abasPca.Acompanhamento_PCA]);
-    if (req.op === 'aceitar') {
-      const r = pcaNucleo.aceitarDoPca(pca, ler(), c, regras, req);
-      if (r.ok) gravar('fichas', r.fichas);
-      return r.ok ? { ok: true } : r;
-    }
-    const comparado = pcaNucleo.compararComPca(pca, ler(), c, regras);
-    gravar('fichas', comparado.fichas);
-    const d = dapc.importarDapc(abasPca, ler(), c, linha);
-    Object.keys(d.gravar).forEach((e) => gravar(e, d.gravar[e]));
-    return { ok: true, diferencas: comparado.diferencas, campos: comparado.campos, fichas: comparado.fichas.length, dapc: { itens: d.itens, observacoes: d.observacoes, sinteses: d.sinteses, fora: d.fora } };
-  }
   const bIntegrantes = nucleo.bancoDeTabelas(tabelas, ctx.agora);
   const integrantes = acesso.opcoesIntegrantes(ctx, bIntegrantes.listar('opcoes').find((o) => o.id === 'integrantes'));
   if (integrantes) bIntegrantes.gravar('opcoes', integrantes);
@@ -518,7 +481,7 @@ async function atender(req) {
   const ajustar = (e, r, existente) => (e === 'fichas' ? linha.ajustarStatusDaFicha(nucleo.bancoDeTabelas(tabelas, '').listar('linhas'), r, existente) : r);
   const r = nucleo.processar(tabelas, req, ctx.agora, acesso.filtroDePermissao(u, vazio, validar, ajustar));
   delete r.log;
-  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1', geracao_trabalho: String(geracaoTrabalho), geracao_dados: String(geracaoDados) };
+  return { ...r, usuario: acesso.usuarioPublico(u, ctx.agora, ctx, sessao.sessao), modo_teste_pncp: true, geracao_pncp: '1', geracao_dados: String(geracaoDados) };
 }
 
 createServer((req, res) => {

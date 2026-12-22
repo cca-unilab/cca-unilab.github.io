@@ -205,7 +205,7 @@ function atenderComSessao(planilha, ctx, sessao, req) {
     if (!tudo) return negar();
     return { foraDaTrava: function () { return { ok: true, pncp: sincronizarPncp(planilha, 'manual (' + u.login + ')') }; } };
   }
-  if (req.acao === 'recomecar') return recomecarDados(planilha, ctx, u, req);
+  // "Recomeçar dados de trabalho" (ação "recomecar") retirado em 22/12/2026: o sistema já é o oficial.
   if (req.acao === 'zerar_pncp') {
     if (!tudo) return negar();
     zerarDadosPncp(planilha);
@@ -272,7 +272,6 @@ function atenderComSessao(planilha, ctx, sessao, req) {
   resposta.usuario = usuarioPublico(u, ctx.agora, ctx, sessao.sessao);
   if (u.nivel === 'administrador') resposta.planilha = planilha.getUrl();
   resposta.geracao_pncp = geracaoPncp();
-  resposta.geracao_trabalho = geracaoTrabalho();
   resposta.geracao_dados = geracaoDados();
   resposta.modo_teste_pncp = MODO_TESTE_PNCP;
   marcarTempo('usuario_e_geracoes');

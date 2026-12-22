@@ -17,7 +17,7 @@ const ABAS_PCA = ['Acompanhamento_PCA', 'Concluido_cancelado'];
 const BUSCA_DIARIA_ATIVA = true;
 
 /**
- * Modo de teste: libera "Apagar dados importados" e "Recomeçar dados de trabalho" (Ajustes). DESLIGADO em 07/12/2026.
+ * Modo de teste: libera "Apagar dados importados" (Ajustes). DESLIGADO em 07/12/2026.
  * Recomeço final combinado com o usuário: religar (true) só no dia, ele recomeça, e desligar de novo (ESPECIFICACAO seção 9).
  */
 const MODO_TESTE_PNCP = false;

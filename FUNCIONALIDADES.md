@@ -35,6 +35,7 @@ Situações possíveis:
 | F21 | Ficha da demanda: Integrantes de Planejamento num bloco só e SEI conferido ao salvar o link | Implementada em 16/12/2026 (servidor @63) |
 | F22 | Prazos: Adesão a IRP como órgão participante (60 dias corridos) e Fase externa (data-limite informada) | Implementada em 17/12/2026 |
 | F23 | Demandas: retirado o botão "Atualizar pelo PCA" (sistema antigo desativado) | Implementada em 22/12/2026 (servidor @65) |
+| F24 | Ajustes: retirado o "Recomeçar dados de trabalho" (o sistema já é o oficial) | Implementada em 22/12/2026 (servidor @66) |
 
 ---
 
@@ -727,3 +728,19 @@ _Pedida em 22/12/2026._
   - Continuam: a planilha antiga, a aba PCA_Mantidos e a leitura da planilha antiga pela sincronização das 6h, Cadastros,
     Relatórios da DAPC e "Recomeçar dados de trabalho" (este último refaz as fichas a partir da planilha antiga, parada
     desde 10/12/2026: nada mudou ali, fica para decisão do usuário).
+
+## F24 — Retirar o "Recomeçar dados de trabalho"
+_Pedida em 22/12/2026._
+
+- **O que o usuário disse:** "Não vamos precisar do recomeçar dados de trabalho. O sistema atual já está sendo utilizado como
+  o oficial." Pedido de retirar: "Sim, retire".
+- **O que foi feito (22/12/2026):**
+  - Servidor: ação "recomecar" e o envio de `geracao_trabalho` retirados de `backend/acesso.js`; apagados
+    `backend/recomecar.js` e `backend/recomecar_nucleo.js`; comentário do modo de teste em `backend/pncp.js`.
+  - App: cartão retirado de `app/src/ui/telas/TelaAjustes.tsx`; `recomecarDados` e `conferirGeracaoTrabalho` retirados de
+    `app/src/sync/motor.ts`; `ENTIDADES_TRABALHO` retirado de `app/src/dominio/tipos.ts`.
+  - Testes: bloco do recomeço retirado de `app/src/sync/motor.test.ts`.
+  - Servidor de testes local (`app/scripts/servidor-falso.mjs`): sem o recomeço e sem o "Atualizar pelo PCA" (ele ainda
+    carregava os arquivos apagados na F23).
+  - Continua: "Apagar dados importados" (só no modo de teste, que está desligado). `fichasDoPca` e `indexarFichasPca`
+    (`backend/fichas_nucleo.js`) ficaram sem uso no servidor, mas seguem nos testes.

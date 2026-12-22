@@ -4,7 +4,7 @@
 //   1) envia um lote da fila local (até 50 alterações);
 //   2) recebe tudo o que o servidor recebeu depois do último cursor (de qualquer aparelho).
 import type { Entidade, ItemFila, Registro } from '../dominio/tipos';
-import { ENTIDADES, ENTIDADES_PNCP, ENTIDADES_TRABALHO } from '../dominio/tipos';
+import { ENTIDADES, ENTIDADES_PNCP } from '../dominio/tipos';
 import {
   aoGravarLocal,
   aplicarRemotos,
@@ -84,7 +84,6 @@ interface RespostaSync {
   versao?: number;
   /** Muda quando os dados importados do PNCP são apagados no servidor (modo de teste). */
   geracao_pncp?: string;
-  geracao_trabalho?: string;
   /** Muda quando uma cópia de segurança é restaurada (backup.js): o aparelho apaga tudo e baixa de novo. */
   geracao_dados?: string;
   modo_teste_pncp?: boolean;
@@ -362,14 +361,6 @@ export async function sincronizarPncpAgora(): Promise<ResultadoPncp> {
   return r.pncp ?? { resultado: 'erro', resumo: 'O servidor não devolveu o resultado', detalhes: '' };
 }
 
-/** Ajustes → "Recomeçar dados de trabalho" (modo de teste; Administrador com o modo administrador ligado). */
-export async function recomecarDados(palavra: string): Promise<number> {
-  await sincronizar(); // o que estava na fila vai antes: não volta depois do recomeço
-  const r = await chamarComSessao<{ fichas: number }>('recomecar', { palavra });
-  await sincronizar();
-  return r.fichas;
-}
-
 /** Ajustes → "Apagar dados importados" (só no modo de teste): apaga na planilha e neste aparelho. */
 export async function zerarDadosPncp(): Promise<void> {
   const conexao = await lerInterno<Conexao>('_conexao');
@@ -385,8 +376,7 @@ export async function zerarDadosPncp(): Promise<void> {
 async function conferirGeracaoPncp(r: RespostaSync): Promise<boolean> {
   if (r.modo_teste_pncp !== undefined) await salvarInterno('_modo_teste_pncp', r.modo_teste_pncp);
   const restaurou = await conferirGeracaoDados(r);
-  const recomecou = await conferirGeracaoTrabalho(r);
-  return (await conferirImportados(r)) || recomecou || restaurou;
+  return (await conferirImportados(r)) || restaurou;
 }
 
 /** Uma cópia de segurança foi restaurada na planilha: apaga TODA a cópia deste aparelho (e a fila) e baixa tudo de novo. */
@@ -398,21 +388,6 @@ async function conferirGeracaoDados(r: RespostaSync): Promise<boolean> {
   if (conhecida === undefined) return false; // primeira vez neste aparelho: nada a limpar
   await esquecerFila(ENTIDADES);
   await limparEntidades(ENTIDADES);
-  await salvarInterno('_cursor', undefined);
-  return true;
-}
-
-/** Os dados de trabalho foram recomeçados: apaga a cópia deste aparelho (e o que ficou na fila) e baixa tudo de novo. */
-async function conferirGeracaoTrabalho(r: RespostaSync): Promise<boolean> {
-  if (r.geracao_trabalho === undefined) return false;
-  const guardada = await lerInterno<string>('_geracao_trabalho');
-  const temDados = (await lerInterno('_cursor')) !== undefined;
-  await salvarInterno('_geracao_trabalho', r.geracao_trabalho);
-  // Aparelho que já tinha dados e ainda não conhecia a geração: a primeira é a '1'. Aparelho vazio: nada a limpar.
-  if (guardada === undefined && !temDados) return false;
-  if ((guardada ?? '1') === r.geracao_trabalho) return false;
-  await esquecerFila(ENTIDADES_TRABALHO);
-  await limparEntidades(ENTIDADES_TRABALHO);
   await salvarInterno('_cursor', undefined);
   return true;
 }
