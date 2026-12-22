@@ -76,6 +76,18 @@ export const MIN_JUSTIFICATIVA = 10;
 const emUTC = (data: string) => new Date(`${data}T00:00:00Z`);
 const deUTC = (d: Date) => d.toISOString().slice(0, 10);
 
+/**
+ * Data completa e plausível (22/12/2026): o campo de data entrega "0002-12-22", "0020-12-22"… enquanto se digita o ano, e a conta
+ * do vencimento não pode rodar com isso. Mesma regra de dataPrazoValida (backend/prazos_nucleo.js): AAAA-MM-DD, ano 2020 a 2100.
+ */
+export function dataCompleta(t: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
+  const ano = Number(t.slice(0, 4));
+  if (ano < 2020 || ano > 2100) return false;
+  const d = emUTC(t);
+  return !Number.isNaN(d.getTime()) && deUTC(d) === t;
+}
+
 export function somarDiasCorridos(data: string, n: number): string {
   const d = emUTC(data);
   d.setUTCDate(d.getUTCDate() + n);
@@ -92,7 +104,7 @@ export function pascoa(ano: number): string {
   const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
   const n = h + l - 7 * m + 114;
-  return `${ano}-${String(Math.floor(n / 31)).padStart(2, '0')}-${String((n % 31) + 1).padStart(2, '0')}`;
+  return `${String(ano).padStart(4, '0')}-${String(Math.floor(n / 31)).padStart(2, '0')}-${String((n % 31) + 1).padStart(2, '0')}`;
 }
 
 export interface DataFeriado {
@@ -108,7 +120,7 @@ export function feriadosNacionais(ano: number): DataFeriado[] {
     ['11-20', 'Consciência Negra'], ['12-25', 'Natal'],
   ];
   return [
-    ...fixos.map(([d, nome]) => ({ data: `${ano}-${d}`, nome })),
+    ...fixos.map(([d, nome]) => ({ data: `${String(ano).padStart(4, '0')}-${d}`, nome })),
     { data: somarDiasCorridos(pascoa(ano), -2), nome: 'Sexta-feira Santa' },
   ].sort((a, b) => a.data.localeCompare(b.data));
 }

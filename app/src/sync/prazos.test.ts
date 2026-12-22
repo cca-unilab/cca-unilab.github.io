@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
-  acimaDoLimite, ATOS, contarDiasUteis, definicao, descreverDuracao, descreverSituacao, feriadosNacionais, limiteDoPrazo, montarListaPrazos, pascoa, situacaoDoPrazo, somarDiasCorridos,
+  acimaDoLimite, ATOS, contarDiasUteis, dataCompleta, definicao, descreverDuracao, descreverSituacao, feriadosNacionais, limiteDoPrazo, montarListaPrazos, pascoa, situacaoDoPrazo, somarDiasCorridos,
   somarDiasUteis, sugestoesFeriados,
 } from '../dominio/prazos';
 import type { Contratacao, Ficha, Prazo } from '../dominio/tipos';
@@ -382,5 +382,22 @@ describe('limite de 4 processos', () => {
     expect(acimaDoLimite(suplente.cs, suplente.fs)).toEqual([]);
     const preparacao = montar(6, { status: '2 - Preparação' });
     expect(acimaDoLimite(preparacao.cs, preparacao.fs)).toEqual([]);
+  });
+});
+
+describe('ano digitado pelo teclado (22/12/2026)', () => {
+  it('data com o ano ainda incompleto não é data completa', () => {
+    for (const t of ['0002-12-22', '0020-12-22', '0202-12-22', '2027-02-30', '', '2027-1-5', '20270-12-22']) expect(dataCompleta(t), t).toBe(false);
+    for (const t of ['2026-12-22', '2027-12-22', '2027-01-20']) expect(dataCompleta(t), t).toBe(true);
+  });
+  it('a conta do vencimento não quebra com ano curto (o campo entrega assim enquanto se digita)', () => {
+    for (const inicio of ['0002-12-22', '0020-12-22', '0202-12-22'])
+      expect(() => limiteDoPrazo({ ato: 'orientacao', inicio, prorrogado_para: '' }, new Set())).not.toThrow();
+    expect(pascoa(2)).toMatch(/^0002-/);
+  });
+  it('orientação com certame em 2027', () => {
+    const p = { ato: 'orientacao' as const, prorrogado_para: '' };
+    expect(limiteDoPrazo({ ...p, inicio: '2027-12-22' }, new Set())).toBe('2027-12-17');
+    expect(limiteDoPrazo({ ...p, inicio: '2027-01-20' }, new Set())).toBe('2027-01-15');
   });
 });
