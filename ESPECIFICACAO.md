@@ -1097,7 +1097,7 @@ Decidido com o usuário em 07/12/2026 (opção "em dois momentos"). Publicada no
 | DILIC / SAD | Licitações · Editais e avisos · Resultados |
 | DCCA | Formalização · Vigências |
 | Administração | Usuários (Coordenação também) · Funções temporárias · Auditoria · Ver como… · Modo administrador · Planilha e backups |
-| Rodapé | Sincronização · Ajustes · nome e Sair |
+| Rodapé | Sincronização · Manuais (F26, 28/12/2026: só para quem tem manual) · Ajustes · nome e Sair |
 
 #### Equipe de planejamento da demanda — construída em 03/12/2026 (F10)
 - Bloco **Equipe de planejamento** no painel da demanda (Demandas) e no painel da Linha de produção (e Acompanhamento da DAPC).

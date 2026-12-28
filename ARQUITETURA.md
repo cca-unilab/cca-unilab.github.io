@@ -70,6 +70,7 @@ npm run dev       # desenvolvimento (http://localhost:5173/)
 npm test          # testes
 npm run build     # versão de produção
 npm run icones    # regenera os ícones a partir de public/favicon.svg
+npm run manuais   # traz a cópia dos manuais para public/manuais (F26, FUNCIONALIDADES.md)
 ```
 
 ## Cuidados aprendidos (não repetir)

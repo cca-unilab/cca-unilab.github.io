@@ -1,0 +1,26 @@
+/* F26: tela Manuais e botão "?" das telas */
+.manuais { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; max-width: 1100px; margin-bottom: 16px; }
+.manuais .cartao { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 0; }
+.manuais .cartao h2, .manuais .cartao p { margin: 0; }
+.manuais .botao { margin-top: auto; text-decoration: none; }
+
+/* A tela fica dentro desta caixa para o "?" acompanhar o título, abaixo das faixas do topo */
+.tela-atual { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.botao-ajuda {
+  position: absolute;
+  top: 14px;
+  right: 24px;
+  z-index: 5;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  color: var(--primaria);
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.com-ajuda .cabecalho { padding-right: 88px; }
+.com-ajuda .inicio-topo { padding-left: 88px; padding-right: 88px; }
+@media (max-width: 899px) {
+  .botao-ajuda { top: 10px; right: 14px; }
+  .com-ajuda .cabecalho, .com-ajuda .inicio-topo { padding-right: 74px; }
+}

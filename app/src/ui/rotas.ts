@@ -7,10 +7,11 @@ import type { ComponentType, JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import {
   IconeAlerta, IconeBanco, IconeCadeado, IconeCalendario, IconeConfig, IconeContrato, IconeDocumento, IconeEquipe,
-  IconeEscudo, IconeFluxo, IconeGrafico, IconeHoje, IconeLista, IconeMartelo, IconeOlho, IconePrancheta,
+  IconeEscudo, IconeFluxo, IconeGrafico, IconeHoje, IconeLista, IconeLivro, IconeMartelo, IconeOlho, IconePrancheta,
   IconePredio, IconeRelogio, IconeRepetir, IconeTarefas,
 } from './icones';
 import { defineSubstituto, editaTudo, ehAdministrador, type Usuario } from '../dominio/acesso';
+import { manuaisDoUsuario } from './manuais';
 
 const veAdministracao = (u: Usuario | null) => editaTudo(u) || ehAdministrador(u);
 const soAdministrador = (u: Usuario | null) => ehAdministrador(u);
@@ -23,7 +24,7 @@ export const TELAS = [
   'dilic-licitacoes', 'dilic-editais', 'dilic-resultados',
   'dcca-formalizacao', 'dcca-vigencias',
   'usuarios', 'funcoes', 'auditoria', 'ver-como', 'modo-admin', 'planilha',
-  'config',
+  'manuais', 'config',
 ] as const;
 export type Tela = (typeof TELAS)[number];
 
@@ -54,6 +55,12 @@ export interface GrupoMenu {
 export const INICIO: ItemMenu = {
   tela: 'inicio', rotulo: 'Início', Icone: IconeHoje,
   descricao: 'Minha mesa: pendências da minha área, meus prazos e avisos.',
+};
+
+/** F26: no rodapé do menu, acima de Ajustes; só para quem tem algum manual. */
+export const ITEM_MANUAIS: ItemMenu = {
+  tela: 'manuais', rotulo: 'Manuais', Icone: IconeLivro, descricao: 'Os manuais do sistema.',
+  visivel: (u) => manuaisDoUsuario(u).length > 0,
 };
 
 export const AJUSTES: ItemMenu = {
@@ -152,7 +159,7 @@ export const GRUPOS: GrupoMenu[] = [
 ];
 
 /** Todos os itens (para achar a descrição de uma tela). */
-export const TODOS_ITENS: ItemMenu[] = [INICIO, ...GRUPOS.flatMap((g) => g.itens), AJUSTES];
+export const TODOS_ITENS: ItemMenu[] = [INICIO, ...GRUPOS.flatMap((g) => g.itens), ITEM_MANUAIS, AJUSTES];
 export const itemDaTela = (t: Tela) => TODOS_ITENS.find((i) => i.tela === t) ?? INICIO;
 export const grupoDaTela = (t: Tela) => GRUPOS.find((g) => g.itens.some((i) => i.tela === t));
 
@@ -187,6 +194,7 @@ export function gruposDoUsuario(u: Usuario | null): GrupoMenu[] {
 /** A tela pode ser aberta por este usuário? (quem digitar o endereço de outra cai no Início) */
 export function telaPermitida(t: Tela, u: Usuario | null): boolean {
   if (t === 'inicio' || t === 'config') return true;
+  if (t === 'manuais') return !!ITEM_MANUAIS.visivel?.(u);
   return gruposDoUsuario(u).some((g) => !g.trancado && g.itens.some((i) => i.tela === t));
 }
 

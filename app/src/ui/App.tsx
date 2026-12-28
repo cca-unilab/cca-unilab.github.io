@@ -27,6 +27,7 @@ import { PainelAusencia } from './paineis/PainelAusencia';
 import { PainelCadastro } from './paineis/PainelCadastros';
 import { PainelCaminhoLinha, PainelItemLinha } from './paineis/PainelCaminhos';
 import { TelaAjustes } from './telas/TelaAjustes';
+import { TelaManuais } from './telas/TelaManuais';
 import { TelaUsuarios } from './telas/TelaUsuarios';
 import { TelaEmConstrucao } from './telas/TelaEmConstrucao';
 import { TelaModoAdmin } from './telas/TelaModoAdmin';
@@ -43,6 +44,7 @@ import { TelaLinkItens } from './visitante/TelaLinkItens';
 import { desligarVisitante, useCalendarioAvulso, useVisitante } from './visitante/visitante';
 import { PainelUsuario } from './paineis/PainelUsuario';
 import { useSessao, useUsuario } from './sessao';
+import { ajudaDaTela } from './manuais';
 import { useUsuarios } from './acoes/usuarios';
 import { copiarTexto } from './copiar';
 import { PainelContratacao } from './paineis/PainelContratacao';
@@ -77,6 +79,7 @@ const TELA: Partial<Record<Tela, () => JSX.Element>> = {
   'ver-como': TelaVerComo,
   'modo-admin': TelaModoAdmin,
   planilha: TelaPlanilha,
+  manuais: TelaManuais,
   config: TelaAjustes,
 };
 const PRONTAS: ReadonlySet<Tela> = new Set(Object.keys(TELA) as Tela[]);
@@ -165,6 +168,7 @@ function Estrutura() {
   const { painel, fecharPainel } = useEstado();
   const telaVisivel: Tela = telaPermitida(tela, usuario) ? tela : 'inicio';
   const Pronta = TELA[telaVisivel];
+  const ajuda = ajudaDaTela(telaVisivel, usuario);
   // Trocou de tela pelo menu: o painel da tela anterior fecha sozinho (pedido de 02/12/2026)
   useEffect(() => fecharPainel(), [telaVisivel]);
 
@@ -173,7 +177,14 @@ function Estrutura() {
       <MenuLateral atual={telaVisivel} prontas={PRONTAS} />
       <main class="principal">
         <FaixasTopo />
-        <LimiteDeErro key={telaVisivel}>{Pronta ? <Pronta /> : <TelaEmConstrucao tela={telaVisivel} />}</LimiteDeErro>
+        <div class={`tela-atual${ajuda ? ' com-ajuda' : ''}`}>
+          <LimiteDeErro key={telaVisivel}>{Pronta ? <Pronta /> : <TelaEmConstrucao tela={telaVisivel} />}</LimiteDeErro>
+          {ajuda && (
+            <a class="botao-icone botao-ajuda" href={ajuda} target="_blank" rel="noopener" title="Ajuda desta tela (abre o manual)" aria-label="Ajuda desta tela (abre o manual em outra aba)">
+              ?
+            </a>
+          )}
+        </div>
       </main>
       {painel && (
         <PainelLateral titulo={<TituloPainel painel={painel} />} aoFechar={fecharPainel}>

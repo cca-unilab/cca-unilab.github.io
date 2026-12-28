@@ -3,7 +3,7 @@
 //  • Recolhido: faixa de ícones, um por grupo; tocar num grupo abre a lista dele ao lado.
 //  • Tablet em pé / tela estreita: gaveta aberta pelo botão ☰.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AJUSTES, gruposDaArea, gruposDoUsuario, grupoDaTela, INICIO, irPara, type GrupoMenu, type ItemMenu, type Tela } from '../rotas';
+import { AJUSTES, gruposDaArea, gruposDoUsuario, grupoDaTela, INICIO, irPara, ITEM_MANUAIS, type GrupoMenu, type ItemMenu, type Tela } from '../rotas';
 import { ROTULO_STATUS, useSync } from '../../sync/ganchos';
 import { useUsuario, useUsuarioReal } from '../sessao';
 import { useSair } from '../acoes/sair';
@@ -179,6 +179,7 @@ export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: Readonly
               {status === 'pendente' && ` (${sync.pendentes})`}
             </span>
           </button>
+          {ITEM_MANUAIS.visivel?.(usuario) && <Item item={ITEM_MANUAIS} />}
           <Item item={AJUSTES} />
           {real && (
             <button class="menu-link menu-sair" onClick={aoSair} title={`Sair (${real.nome})`}>

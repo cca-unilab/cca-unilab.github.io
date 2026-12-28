@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
+    "manuais": "node scripts/atualizar-manuais.mjs",
     "icones": "node scripts/gerar-icones.mjs",
     "dev:falso": "vite --host --mode falso --port 5174",
     "servidor-falso": "node scripts/servidor-falso.mjs"

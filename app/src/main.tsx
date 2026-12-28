@@ -23,6 +23,7 @@ import './estilos/menu.css';
 import './estilos/virada.css';
 import './estilos/paineis.css';
 import './estilos/relatorios.css';
+import './estilos/manuais.css';
 
 // Perfil de dispositivos (app.config.ts) → classes que ajustam o layout (ver global.css)
 const html = document.documentElement;

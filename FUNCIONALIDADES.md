@@ -36,6 +36,8 @@ Situações possíveis:
 | F22 | Prazos: Adesão a IRP como órgão participante (60 dias corridos) e Fase externa (data-limite informada) | Implementada em 17/12/2026 |
 | F23 | Demandas: retirado o botão "Atualizar pelo PCA" (sistema antigo desativado) | Implementada em 22/12/2026 (servidor @65) |
 | F24 | Ajustes: retirado o "Recomeçar dados de trabalho" (o sistema já é o oficial) | Implementada em 22/12/2026 (servidor @66) |
+| F25 | Uso sem internet: não abrir o sistema sem conexão e definir o que fazer se a internet cair durante o uso | A definir (anotada em 28/12/2026) |
+| F26 | Menu Manuais e botão "?" em cada tela, abrindo o manual na página certa | Implementada em 28/12/2026 |
 
 ---
 
@@ -744,3 +746,44 @@ _Pedida em 22/12/2026._
     carregava os arquivos apagados na F23).
   - Continua: "Apagar dados importados" (só no modo de teste, que está desligado). `fichasDoPca` e `indexarFichasPca`
     (`backend/fichas_nucleo.js`) ficaram sem uso no servidor, mas seguem nos testes.
+
+---
+
+## F25 — Uso sem internet
+_Anotada em 28/12/2026, para conversa futura. Nada foi programado._
+
+- **O que o usuário disse:** o acesso sem internet é perigoso, porque a pessoa pode inserir dados e fechar o sistema sem que
+  tenham sido sincronizados. Sugere **não permitir abrir o sistema sem internet**. Falta verificar o que fazer quando a
+  internet **cair durante o uso**.
+- **Como está hoje (pelo código, `app/src/sync/motor.ts` e `app/src/ui/acoes/sair.ts`):**
+  - O login exige internet. Sem ela, só abre quem já tem sessão válida no aparelho (mesmo dia, menos de 2 horas sem uso).
+  - As alterações da **ficha da demanda** (Demandas) entram numa fila no aparelho e são enviadas depois; o menu mostra
+    "Offline" ou "Pendente (N)". As ações pedidas direto ao servidor (Prazos, Linha de produção, Agenda…) são recusadas sem
+    internet.
+  - Fechar o navegador com fila pendente **não mostra aviso**. A fila fica no aparelho e só segue quando o sistema abrir de
+    novo nele; se a sessão vencer, quando a mesma pessoa entrar de novo. Ao clicar em **Sair**, há aviso de que se perdem.
+- **A decidir:**
+  1. Sem internet ao abrir: bloquear tudo ou permitir só consulta?
+  2. Se a internet cair durante o uso: travar a edição (só leitura, com aviso visível) ou continuar aceitando na fila?
+  3. Avisar ao fechar a aba quando houver alteração não enviada?
+  4. O que fazer com o que já estava na fila quando a conexão caiu?
+
+## F26 — Menu Manuais
+_Pedida e implementada em 28/12/2026, depois que o usuário aprovou o Manual do Coordenador._
+
+- **Menu:** item **Manuais** no rodapé do menu, acima de Ajustes, com um cartão por manual. O manual abre em outra aba.
+- **Botão "?"** no canto de cima, à direita, em cada tela: abre o manual na página daquela tela. As telas em construção abrem
+  "O que vem por aí". Auditoria, Ver como…, Modo administrador e Planilha e backups são só do Administrador e não estão no
+  Manual do Coordenador: ficam sem "?".
+- **Quem vê:** cada pessoa vê só os manuais que lhe servem. O do Coordenador aparece para quem coordena (Coordenação,
+  coordenador substituto e Administrador). Quem ainda não tem manual não vê o menu nem o "?"; eles aparecem quando o manual da
+  área ficar pronto.
+- **Internet:** o manual só abre com internet. Ele não vai para a cópia do sistema guardada no aparelho (cerca de 4 MB).
+- **O site é público:** os manuais só podem ter dados fictícios.
+- **Quando o manual mudar:**
+  1. Em `SISTEMAS\SISTEMA CCA_MANUAIS\_fonte`, montar o manual: `node montar.mjs`.
+  2. Em `SISTEMA CCA\app`, trazer a cópia: `npm run manuais`.
+  3. Rodar `npm test` (avisa se algum "?" ficou apontando para uma página que não existe) e publicar.
+- **Novo manual ou nova tela:** acrescentar em `app/src/ui/manuais.ts` (quem vê e a página de cada tela); manual novo, também em
+  `app/scripts/atualizar-manuais.mjs`.
+- **Falta no próprio manual:** os prints e os textos ainda não mostram o menu Manuais nem o "?".

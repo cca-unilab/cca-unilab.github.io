@@ -224,6 +224,13 @@ export const IconeDocumento = (p: Props) => (
   </Base>
 );
 
+export const IconeLivro = (p: Props) => (
+  <Base {...p}>
+    <path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z" />
+    <path d="M12 6.5v14" />
+  </Base>
+);
+
 export const IconeLink = (p: Props) => (
   <Base {...p}>
     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
