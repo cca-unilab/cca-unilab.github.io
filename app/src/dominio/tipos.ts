@@ -209,7 +209,7 @@ export interface HistoricoPrazo extends Registro {
   motivo: string;
 }
 
-/** "Ação / cobrança" da demanda (id = código da contratação). */
+/** Antiga caixa "Ação / cobrança" (retirada da tela em 28/12/2026): os textos já escritos continuam na planilha. */
 export interface AcaoPrazo extends Registro {
   ano: number;
   acao: string;

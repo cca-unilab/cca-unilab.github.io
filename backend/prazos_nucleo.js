@@ -199,8 +199,7 @@ const OPERACOES_PRAZO = {
     if (!c) return erroPrazo('Demanda não encontrada.');
     const linha = req.linha === undefined ? 1 : Number(req.linha);
     if (!(linha >= 1 && linha <= 99 && Math.floor(linha) === linha)) return erroPrazo('Linha inválida.');
-    const descricao = req.ato === 'outro' ? textoPrazo(req.descricao) : '';
-    if (req.ato === 'outro' && descricao.length < 3) return erroPrazo('Escreva qual é o ato (ex.: autorização do ETP).');
+    const descricao = textoPrazo(req.descricao); // "O que precisa ser feito": opcional em todo prazo (28/12/2026)
     if (descricao.length > MAX_DESCRICAO_PRAZO) return erroPrazo('Descrição longa demais (até ' + MAX_DESCRICAO_PRAZO + ' letras).');
     const problema = problemaDoInicio(ctx, req.ato, req.inicio);
     if (problema) return erroPrazo(problema);
@@ -295,19 +294,6 @@ const OPERACOES_PRAZO = {
     excluir(p);
     const instrucao = p.ato === 'etp' ? prazoDoAto(ctx, p.contratacao, p.linha, 'instrucao') : null;
     if (instrucao) excluir(instrucao);
-    return { ok: true };
-  },
-
-  /** Campo "Ação / cobrança": um por demanda. */
-  acao: function (ctx, req) {
-    const c = ctx.banco.listar('contratacoes').filter(function (x) { return x.id === req.contratacao; })[0];
-    if (!c) return erroPrazo('Demanda não encontrada.');
-    const texto = textoPrazo(req.texto);
-    if (texto.length > MAX_TEXTO_PRAZO) return erroPrazo('Texto longo demais (até ' + MAX_TEXTO_PRAZO + ' letras).');
-    const antes = ctx.banco.listar('prazos_acoes').filter(function (a) { return a.id === c.id; })[0];
-    ctx.banco.gravar('prazos_acoes', {
-      id: c.id, ano: c.ano, acao: texto, usuario: ctx.usuario, criado_em: antes ? antes.criado_em : ctx.agora, atualizado_em: ctx.agora,
-    });
     return { ok: true };
   },
 

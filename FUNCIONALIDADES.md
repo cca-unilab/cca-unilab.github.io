@@ -38,6 +38,8 @@ Situações possíveis:
 | F24 | Ajustes: retirado o "Recomeçar dados de trabalho" (o sistema já é o oficial) | Implementada em 22/12/2026 (servidor @66) |
 | F25 | Uso sem internet: não abrir o sistema sem conexão e definir o que fazer se a internet cair durante o uso | Implementada em 28/12/2026 |
 | F26 | Menu Manuais e botão "?" em cada tela, abrindo o manual na página certa | Implementada em 28/12/2026 |
+| F27 | Prazos: prazo entregue em uma linha, "O que precisa ser feito" opcional em todos e fim da caixa Ação / cobrança | Implementada em 28/12/2026 (servidor @67) |
+| F28 | Prazos: data-limite informada também em outros prazos | A definir com a Coordenação |
 
 ---
 
@@ -806,3 +808,21 @@ _Pedida e implementada em 28/12/2026, depois que o usuário aprovou o Manual do 
 - **Mudou uma tela, muda o manual junto (os dois, se for o caso).** Textos em `_fonte`: `conteudo.mjs` e `telas.mjs` (Coordenador) e
   `conteudo-dapc.mjs` (DAPC, que reaproveita partes do outro). Prints: `node preparar-servidor.mjs` e depois `node capturar.mjs`
   (Coordenador) ou `node capturar.mjs dapc` (DAPC). O `node montar.mjs` monta os dois.
+
+## F27 — Prazos: entregue recolhido, texto opcional e fim da caixa Ação / cobrança
+_Pedida, aprovada e implementada em 28/12/2026._
+
+- **Prazo entregue:** no painel da demanda, fica em uma linha (nome, data da entrega e "Entregue" ou "Entregue com atraso"). O
+  clique abre os detalhes, com Desfazer entrega, Corrigir data e Excluir. Vale para todos que abrem o painel.
+- **Iniciar um prazo**, a mesma ordem para todos: Qual prazo → Início em → Data-limite (só na Fase externa) → **O que precisa ser
+  feito (opcional, até 120 letras)**. Nos prazos com nome próprio, o texto aparece abaixo do nome, no cartão e na lista. Em
+  "Qualquer etapa", ele é o nome do prazo; em branco, o nome é "Autorização, despacho ou manifestação".
+- **Caixa Ação / cobrança: retirada.** O prazo já diz o que se espera e o sistema já mostra o atraso. Os textos já escritos
+  continuam na planilha (aba `prazos_acoes`), mas não aparecem na tela.
+- **Onde está no código:** `app/src/ui/paineis/PainelPrazos.tsx`, `app/src/ui/telas/TelaPrazos.tsx` e `backend/prazos_nucleo.js`.
+
+## F28 — Prazos: data-limite informada em outros prazos (a definir)
+_Ideia do usuário em 28/12/2026. **Não implementar** antes de conversar com a Coordenação._
+
+- Verificar com a Coordenação se interessa permitir que ela informe a data-limite também em outros prazos, tendo a data da
+  Portaria 811 (a calculada pelo sistema) como o mínimo. Hoje, só a Fase externa tem data-limite informada.

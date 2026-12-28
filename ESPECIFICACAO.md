@@ -689,7 +689,8 @@ Em **dias úteis** (descontando feriados), salvo o de 90 dias:
 - **Processos anteriores à Portaria 811**: contam **como os outros** (com prazo e alerta).
 - **Suspensos** (Status 5): sem alerta, data mantida; ao voltar, a Coordenação prorroga se for o caso.
 - **Limite de 4 processos**: conta o **titular** nas demandas com **Status 1**, somando todos os anos.
-- **Ação / cobrança**: um texto por demanda (herdado do Controle de Prazos atual), só a Coordenação edita.
+- **Ação / cobrança**: retirada em 28/12/2026 (F27); cada prazo passou a ter "O que precisa ser feito" (opcional).
+- **Prazo entregue** (F27): no painel, fica recolhido em uma linha; o clique abre os detalhes e os botões.
 
 **Como funciona:**
 - A lista mostra **um prazo em aberto por linha**: Atrasados, Vencendo, No prazo, Sem prazo em aberto (Status 1 a 3),

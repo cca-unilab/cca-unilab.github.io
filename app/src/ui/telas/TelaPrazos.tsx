@@ -34,7 +34,6 @@ export function TelaPrazos() {
   const fichas = useEntidade('fichas');
   const viradas = useEntidade('viradas');
   const prazos = useEntidade('prazos');
-  const acoes = useEntidade('prazos_acoes');
   const feriados = useEntidade('feriados');
   const hoje = hojeISO(useAgora());
   const [anoEscolhido, setAno] = useState<number | null>(null);
@@ -49,7 +48,6 @@ export function TelaPrazos() {
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
   const secoes = useMemo(() => montarListaPrazos(demandas, prazos, hoje, lista), [demandas, prazos, hoje, lista]);
   const acima = useMemo(() => acimaDoLimite(contratacoes, fichas), [contratacoes, fichas]);
-  const acaoDe = useMemo(() => new Map(acoes.map((a) => [a.id, a.acao])), [acoes]);
   const integrantes = [...new Set(demandas.map((d) => d.ficha.integrante_titular).filter(Boolean))].sort();
 
   const termo = normalizar(busca);
@@ -59,7 +57,7 @@ export function TelaPrazos() {
     if (etapa && !(ehLinha(x) && definicao(x.prazo.ato).etapa === etapa)) return false;
     if (!termo) return true;
     const c = d.contratacao;
-    const texto = [c.pgc, c.id, c.objeto, d.ficha.ud, d.ficha.processo_contratacao, d.ficha.processo_origem, acaoDe.get(c.id) ?? '', ehLinha(x) ? rotuloPrazo(x.prazo) : ''];
+    const texto = [c.pgc, c.id, c.objeto, d.ficha.ud, d.ficha.processo_contratacao, d.ficha.processo_origem, ehLinha(x) ? `${rotuloPrazo(x.prazo)} ${x.prazo.descricao}` : ''];
     return normalizar(texto.join(' ')).includes(termo);
   };
 
@@ -153,7 +151,6 @@ export function TelaPrazos() {
                           <LinhaDaTela
                             key={ehLinha(x) ? x.prazo.id : id}
                             x={x}
-                            acao={acaoDe.get(id) ?? ''}
                             atual={painel?.tipo === 'prazos' && painel.id === id}
                             aoAbrir={() => abrirPainel({ tipo: 'prazos', id })}
                           />
@@ -170,7 +167,7 @@ export function TelaPrazos() {
   );
 }
 
-function LinhaDaTela({ x, acao, atual, aoAbrir }: { x: LinhaPrazo | Demanda; acao: string; atual: boolean; aoAbrir: () => void }) {
+function LinhaDaTela({ x, atual, aoAbrir }: { x: LinhaPrazo | Demanda; atual: boolean; aoAbrir: () => void }) {
   const { contratacao: c, ficha: f } = daLinha(x);
   return (
     <div
@@ -189,12 +186,12 @@ function LinhaDaTela({ x, acao, atual, aoAbrir }: { x: LinhaPrazo | Demanda; aca
       <span class="objeto">
         <strong>{c.objeto}</strong>
         <small>{f.integrante_titular || 'sem titular'}</small>
-        {acao && <small class="acao-cobranca">Ação: {acao}</small>}
       </span>
       {ehLinha(x) ? (
         <>
           <span class="nome-prazo">
             {rotuloPrazo(x.prazo)}
+            {x.prazo.ato !== 'outro' && x.prazo.descricao && <small class="descricao-prazo">{x.prazo.descricao}</small>}
             <small>{definicao(x.prazo.ato).etapa}</small>
           </span>
           <span class="limite">

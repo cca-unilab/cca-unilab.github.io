@@ -12,7 +12,7 @@ import { useAgora, useEntidade } from '../../dados/ganchos';
 import { useEstado } from '../estado';
 import { useUsuario } from '../sessao';
 import { SeloPrazo } from '../telas/TelaPrazos';
-import { corrigirInicio, entregarPrazo, excluirPrazo, iniciarPrazo, justificarAtraso, prorrogarPrazo, reabrirPrazo, salvarAcao } from '../acoes/prazos';
+import { corrigirInicio, entregarPrazo, excluirPrazo, iniciarPrazo, justificarAtraso, prorrogarPrazo, reabrirPrazo } from '../acoes/prazos';
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmtQuando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -26,7 +26,6 @@ export function PainelPrazos({ id }: { id: string }) {
   const contratacoes = useEntidade('contratacoes');
   const todos = useEntidade('prazos');
   const historico = useEntidade('prazos_historico');
-  const acoes = useEntidade('prazos_acoes');
   const feriados = useEntidade('feriados');
   const hoje = hojeISO(useAgora());
   const lista = useMemo(() => datasDaLista(feriados), [feriados]);
@@ -36,14 +35,12 @@ export function PainelPrazos({ id }: { id: string }) {
     .filter((p) => p.contratacao === id && p.situacao === 'ativo')
     .sort((a, b) => ordem(a) - ordem(b) || a.inicio.localeCompare(b.inicio) || a.criado_em.localeCompare(b.criado_em));
   const instrucao = prazos.find((p) => p.ato === 'instrucao');
-  const acaoSalva = acoes.find((a) => a.id === id)?.acao ?? '';
 
   const [aberto, setAberto] = useState<Aberto>(null);
   const [data, setData] = useState('');
   const [texto, setTexto] = useState('');
   /** Data-limite da fase externa, no formulário "Iniciar um prazo". */
   const [limite, setLimite] = useState('');
-  const [acao, setAcao] = useState(acaoSalva);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
@@ -51,7 +48,6 @@ export function PainelPrazos({ id }: { id: string }) {
     setAberto(null);
     setErro('');
   }, [id]);
-  useEffect(() => setAcao(acaoSalva), [id, acaoSalva]);
 
   if (!contratacao) return <p class="dica">Demanda não encontrada.</p>;
 
@@ -209,15 +205,12 @@ export function PainelPrazos({ id }: { id: string }) {
           .map((p) => {
             const a = definicao(p.ato);
             const s = situacaoDoPrazo(p, hoje, lista);
-            return (
-              <div key={p.id} class="cartao-prazo">
-                <div class="cartao-prazo-topo">
-                  <strong>{rotuloPrazo(p)}</strong>
-                  <SeloPrazo s={s} />
-                </div>
+            const detalhes = (
+              <>
                 <small>
                   {a.etapa} · {descreverDuracao(a)}
                 </small>
+                {p.ato !== 'outro' && p.descricao && <p class="descricao-prazo">{p.descricao}</p>}
                 <ul class="info-lista">
                   <li>
                     <span>{a.inicio}</span>
@@ -271,6 +264,28 @@ export function PainelPrazos({ id }: { id: string }) {
                   </div>
                 )}
                 {formulario(p)}
+              </>
+            );
+            // Entregue: recolhido em uma linha; o clique abre os detalhes e os botões (28/12/2026)
+            if (p.entregue_em) {
+              return (
+                <details key={`${p.id}-entregue`} class="cartao-prazo entregue">
+                  <summary>
+                    <strong title={rotuloPrazo(p)}>{rotuloPrazo(p)}</strong>
+                    <span class="data">{dataBR(p.entregue_em)}</span>
+                    <SeloPrazo s={s} />
+                  </summary>
+                  <div class="cartao-prazo-detalhes">{detalhes}</div>
+                </details>
+              );
+            }
+            return (
+              <div key={p.id} class="cartao-prazo">
+                <div class="cartao-prazo-topo">
+                  <strong>{rotuloPrazo(p)}</strong>
+                  <SeloPrazo s={s} />
+                </div>
+                {detalhes}
               </div>
             );
           })}
@@ -296,12 +311,6 @@ export function PainelPrazos({ id }: { id: string }) {
           </label>
           {defNovo && (
             <>
-              {novo.ato === 'outro' && (
-                <label class="rotulo">
-                  O que precisa ser feito
-                  <input class="campo" maxLength={120} placeholder="Autorização do ETP" value={texto} disabled={ocupado} onInput={(e) => setTexto(e.currentTarget.value)} />
-                </label>
-              )}
               {campoData(defNovo.inicio, novo.ato === 'orientacao' ? undefined : hoje)}
               {defNovo.contagem === 'livre' && (
                 <label class="rotulo">
@@ -309,6 +318,11 @@ export function PainelPrazos({ id }: { id: string }) {
                   <input class="campo" type="date" value={limite} min={data || undefined} disabled={ocupado} onInput={(e) => setLimite(e.currentTarget.value)} />
                 </label>
               )}
+              <label class="rotulo">
+                O que precisa ser feito (opcional)
+                <input class="campo" maxLength={120} value={texto} disabled={ocupado} onInput={(e) => setTexto(e.currentTarget.value)} />
+                {novo.ato === 'outro' && <small>Recomendado: ajuda a identificar este prazo.</small>}
+              </label>
               <p class="dica">
                 {descreverDuracao(defNovo)}
                 {dataCompleta(data) && defNovo.contagem !== 'livre' && (
@@ -321,28 +335,12 @@ export function PainelPrazos({ id }: { id: string }) {
           {erro && <p class="erros" role="alert">{erro}</p>}
           {botoes(
             'Iniciar',
-            () => executar(() => iniciarPrazo(id, novo.ato as AtoPrazo, data, novo.ato === 'outro' ? texto : '', defNovo?.contagem === 'livre' ? limite : ''), 'Prazo iniciado'),
-            !!defNovo && dataCompleta(data) && (novo.ato !== 'outro' || texto.trim().length >= 3) && (defNovo.contagem !== 'livre' || (dataCompleta(limite) && limite > data)),
+            () => executar(() => iniciarPrazo(id, novo.ato as AtoPrazo, data, texto, defNovo?.contagem === 'livre' ? limite : ''), 'Prazo iniciado'),
+            !!defNovo && dataCompleta(data) && (defNovo.contagem !== 'livre' || (dataCompleta(limite) && limite > data)),
           )}
         </div>
       )}
       {erro && !aberto && <p class="erros" role="alert">{erro}</p>}
-
-      <fieldset>
-        <legend>Ação / cobrança</legend>
-        {coord ? (
-          <>
-            <textarea class="campo" rows={2} maxLength={500} aria-label="Ação ou cobrança" value={acao} disabled={ocupado} onInput={(e) => setAcao(e.currentTarget.value)} />
-            {acao.trim() !== acaoSalva && (
-              <button type="button" class="botao primario" disabled={ocupado} onClick={() => void executar(() => salvarAcao(id, acao), 'Ação salva')}>
-                {ocupado ? 'Salvando…' : 'Salvar ação'}
-              </button>
-            )}
-          </>
-        ) : (
-          <p class="dica">{acaoSalva || 'Nenhuma ação registrada.'}</p>
-        )}
-      </fieldset>
 
       <fieldset>
         <legend>Histórico</legend>

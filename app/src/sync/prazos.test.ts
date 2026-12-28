@@ -88,7 +88,7 @@ function ambiente(hoje = '2026-11-28', coordena = true) {
 describe('quem altera os prazos', () => {
   it('só quem coordena; os demais são recusados em todas as operações', () => {
     const a = ambiente('2026-11-28', false);
-    for (const op of ['iniciar', 'corrigir_inicio', 'entregar', 'reabrir', 'prorrogar', 'justificar', 'excluir', 'acao', 'feriado', 'excluir_feriado', 'xyz']) {
+    for (const op of ['iniciar', 'corrigir_inicio', 'entregar', 'reabrir', 'prorrogar', 'justificar', 'excluir', 'feriado', 'excluir_feriado', 'xyz']) {
       expect(a.pedir(op, { contratacao: 'c1', ato: 'etp', inicio: '2026-11-03', data: '2026-12-24', nome: 'Recesso', texto: 'x' }).codigo, op).toBe(403);
     }
     expect(a.prazos()).toEqual([]);
@@ -138,9 +138,17 @@ describe('iniciar', () => {
     expect(a.iniciar('minuta_edital', '2026-11-10', { linha: 0 }).ok).toBe(false);
   });
 
-  it('"outro" pode repetir, mas precisa de descrição', () => {
+  it('"O que precisa ser feito" é opcional em todo prazo e fica guardado', () => {
     const a = ambiente();
-    expect(a.iniciar('outro', '2026-11-03').ok).toBe(false);
+    expect(a.iniciar('tr', '2026-11-03', { descricao: '  Incluir a garantia ' }).ok).toBe(true);
+    expect(a.iniciar('complementares', '2026-11-03').ok).toBe(true);
+    expect(a.iniciar('irp', '2026-11-03', { descricao: 'x'.repeat(121) }).ok).toBe(false);
+    expect(a.prazos().map((p) => p.descricao)).toEqual(['Incluir a garantia', '']);
+  });
+
+  it('"outro" pode repetir, com ou sem descrição', () => {
+    const a = ambiente();
+    expect(a.iniciar('outro', '2026-11-03').ok).toBe(true);
     expect(a.iniciar('outro', '2026-11-03', { descricao: 'Autorização do ETP' }).ok).toBe(true);
     expect(a.iniciar('outro', '2026-11-03', { descricao: 'Autorização da contratação' }).ok).toBe(true);
   });
@@ -247,13 +255,6 @@ describe('prorrogação e justificativa', () => {
     expect(a.pedir('feriado', { data: '2026-11-09', nome: ' ' }).ok).toBe(false);
   });
 
-  it('ação / cobrança: uma por demanda', () => {
-    const a = ambiente();
-    a.pedir('acao', { contratacao: 'c1', texto: 'Cobrar a UD' });
-    a.pedir('acao', { contratacao: 'c1', texto: ' Cobrar a DAPC ' });
-    expect(a.banco.listar('prazos_acoes').map((x: { acao: string }) => x.acao)).toEqual(['Cobrar a DAPC']);
-    expect(a.pedir('acao', { contratacao: 'nao', texto: 'x' }).ok).toBe(false);
-  });
 });
 
 describe('adesão a IRP e fase externa (17/12/2026)', () => {
