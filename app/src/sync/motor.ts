@@ -13,6 +13,7 @@ import {
   lerInterno,
   limparEntidades, esquecerFila,
   listarFila,
+  MENSAGEM_SEM_INTERNET,
   registrarFalhas,
   salvarInterno,
   definirSomenteLeitura,
@@ -20,6 +21,7 @@ import {
 } from '../dados/repositorio';
 import type { Usuario } from '../dominio/acesso';
 import { URL_BACKEND } from '../app.config';
+import { aoMudarInternet, conferirInternet, semInternet } from './internet';
 
 export interface Conexao {
   url: string;
@@ -105,6 +107,7 @@ async function tentar(conexao: Conexao, corpo: object): Promise<RespostaSync> {
       credentials: 'omit',
     });
   } catch {
+    await conferirInternet(); // caiu a internet ou foi só o Google?
     throw new Error(semInternet() ? 'Sem internet' : 'O servidor do Google não respondeu');
   }
   if (!resposta.ok) throw new Error(`O servidor do Google respondeu com erro ${resposta.status}`);
@@ -274,7 +277,7 @@ export async function chamarPublico<T = Record<string, unknown>>(acao: string, d
 export async function chamarComSessao<T = Record<string, unknown>>(acao: string, dados: object = {}): Promise<T> {
   const conexao = await lerInterno<Conexao>('_conexao');
   if (!conexao) throw new ErroApi('Entre com seu usuário e senha.');
-  if (semInternet()) throw new ErroApi('Sem internet.');
+  if (semInternet()) throw new ErroApi(MENSAGEM_SEM_INTERNET);
   try {
     return (await chamar(conexao, { acao, ...dados })) as unknown as T;
   } catch (e) {
@@ -409,8 +412,6 @@ let rodando: Promise<void> | null = null;
 let repetir = false;
 let falhasSeguidas = 0;
 let timerRetentativa: ReturnType<typeof setTimeout> | undefined;
-
-const semInternet = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 async function atualizarStatus(erro: string | null = estado.erro) {
   const conexao = await lerInterno<Conexao>('_conexao');
@@ -556,8 +557,7 @@ export async function iniciarSincronizacao() {
     const motivo = sessao ? motivoDeVencimento(sessao) : '';
     if (motivo) void encerrarLocal(motivo);
   }, 60_000);
-  window.addEventListener('online', () => sincronizar());
-  window.addEventListener('offline', () => atualizarStatus(null));
+  aoMudarInternet((i) => void (i === 'sem' ? atualizarStatus(null) : sincronizar()));
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && aoVoltarAoApp());
   setInterval(() => sincronizar(), INTERVALO_MS);
   await sincronizar();

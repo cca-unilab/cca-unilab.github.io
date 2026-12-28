@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { aoMudarInternet, lerInternet, type Internet } from './internet';
 import { aoMudarSync, lerEstadoSync, type EstadoSync } from './motor';
 
 export function useSync(): EstadoSync {
@@ -6,6 +7,15 @@ export function useSync(): EstadoSync {
   useEffect(() => {
     setEstado(lerEstadoSync()); // pode ter mudado entre a montagem e a inscrição
     return aoMudarSync(setEstado);
+  }, []);
+  return estado;
+}
+
+export function useInternet(): Internet {
+  const [estado, setEstado] = useState(lerInternet);
+  useEffect(() => {
+    setEstado(lerInternet());
+    return aoMudarInternet(setEstado);
   }, []);
   return estado;
 }

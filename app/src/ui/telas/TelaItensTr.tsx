@@ -276,7 +276,7 @@ function ListaDaDemanda({ id, aoVoltar }: { id: string; aoVoltar: () => void }) 
               <h2>Tabela para o Termo de Referência</h2>
               <p class="dica">Baixe o Word ou copie a tabela e cole no TR: grupos, totais e bordas vão juntos.</p>
               <div class="linha">
-                <button class="botao primario" onClick={() => baixarWord(c, f, l, itens)}>
+                <button class="botao primario" data-sem-internet onClick={() => baixarWord(c, f, l, itens)}>
                   Baixar em Word
                 </button>
                 <button
@@ -478,7 +478,7 @@ function BlocoLink({ id, l, pgc, objeto }: { id: string; l: ListaTr | undefined;
         <div class="itr-link">
           <input class="campo" readOnly value={endereco} aria-label="Link do demandante" onFocus={(e) => e.currentTarget.select()} />
           <div class="linha">
-            <button class="botao primario" onClick={() => void copiar(endereco, 'Link copiado')}>
+            <button class="botao primario" data-sem-internet onClick={() => void copiar(endereco, 'Link copiado')}>
               Copiar link
             </button>
             <button class="botao fantasma" onClick={() => void copiar(mensagem, 'Mensagem copiada')}>

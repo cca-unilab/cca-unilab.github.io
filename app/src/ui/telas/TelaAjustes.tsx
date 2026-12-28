@@ -109,7 +109,7 @@ function CartaoConta() {
           <button class="botao" onClick={() => setTrocando(true)}>
             Trocar senha
           </button>
-          <button class="botao perigo" onClick={aoSair}>
+          <button class="botao perigo" data-sem-internet onClick={aoSair}>
             Sair
           </button>
         </div>

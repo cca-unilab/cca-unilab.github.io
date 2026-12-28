@@ -102,7 +102,7 @@ export function CampoHora({ valor, aoMudar, rotulo = 'Horário', opcional, place
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), setAberto(false))}
               aria-label="Digitar horário"
             />
-            <button type="button" class="botao primario" onClick={() => setAberto(false)}>
+            <button type="button" class="botao primario" data-sem-internet onClick={() => setAberto(false)}>
               OK
             </button>
           </div>

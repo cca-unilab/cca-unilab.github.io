@@ -51,6 +51,15 @@ export function definirSomenteLeitura(valor: boolean) {
   somenteLeitura = valor;
 }
 
+export const MENSAGEM_SEM_INTERNET = 'Sem internet: nada é gravado. Espere a conexão voltar e salve de novo.';
+
+let semInternet = false;
+
+/** F25 (28/12/2026): sem internet, nada novo entra na fila (o que já estava nela continua e segue quando a conexão voltar). */
+export function definirSemInternet(valor: boolean) {
+  semInternet = valor;
+}
+
 /* ---------------- Avisos de mudança (para a interface se atualizar) ---------------- */
 
 const ouvintes = new Set<() => void>();
@@ -102,6 +111,7 @@ export type Alteracao = {
  */
 export async function gravar(alteracoes: Alteracao[], agora = new Date()): Promise<(Registro | undefined)[]> {
   if (somenteLeitura) throw new ErroSomenteLeitura('Modo “Ver como…”: nada é gravado. Use “Voltar” na faixa azul para sair dele.');
+  if (semInternet) throw new ErroSomenteLeitura(MENSAGEM_SEM_INTERNET);
   const db = await abrirBanco();
   const nomes = [...new Set<Entidade | 'fila_sync'>([...alteracoes.map((a) => a.entidade), 'fila_sync'])];
   const tx = db.transaction(nomes, 'readwrite');

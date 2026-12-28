@@ -7,7 +7,7 @@
 │  Interface (Preact)                                              │
 │     │ grava                                                      │
 │     ▼                                                            │
-│  IndexedDB  ← FONTE DA VERDADE (funciona sem internet)           │
+│  IndexedDB  ← cópia do aparelho (só consulta sem rede)           │
 │     │ cada gravação entra na FILA                                │
 │     ▼                                                            │
 │  Motor de sincronização (sync/motor.ts)                          │
@@ -20,7 +20,9 @@
 └────────────────────────────────────────────────────────┘
 ```
 
-- **Offline primeiro**: a interface nunca espera a rede.
+- **A interface nunca espera a rede**, mas o sistema exige internet (F25, 28/12/2026): `sync/internet.ts` confere se ela existe
+  de verdade; sem ela, o app não abre (`ui/componentes/GuardaInternet.tsx`) e `gravar()` recusa. Botão que grava usa `submit`,
+  `primario` ou `perigo` (travam sozinhos); se funciona sem internet, leva `data-sem-internet`.
 - **Sincronização**: ao abrir, ~2,5 s após cada gravação, ao voltar a internet, ao voltar ao app e a
   cada 5 min. Envia a fila em lotes de 50 e **recebe** o que outros aparelhos enviaram (cursor).
 - **Conflitos**: vence o `atualizado_em` mais recente; alteração local ainda não enviada tem prioridade.

@@ -6,6 +6,7 @@ import { PainelLateral } from './layout/PainelLateral';
 import { AvisoAtualizacao } from './layout/AvisoAtualizacao';
 import { AvisoDesfazer } from './componentes/AvisoDesfazer';
 import { Dialogo } from './componentes/Dialogo';
+import { GuardaInternet } from './componentes/GuardaInternet';
 import { LimiteDeErro } from './componentes/LimiteDeErro';
 import { ProvedorEstado, useEstado, type Painel } from './estado';
 import { TelaInicio } from './telas/TelaInicio';
@@ -222,7 +223,9 @@ function Portaria() {
 export function App() {
   return (
     <ProvedorEstado>
-      <Portaria />
+      <GuardaInternet>
+        <Portaria />
+      </GuardaInternet>
       {/* Fora da Estrutura: continuam funcionando se o app ganhar telas fora dela (ex.: login, tela de bloqueio) */}
       <AvisoDesfazer />
       <AvisoAtualizacao />

@@ -4,6 +4,7 @@ import { APP, somenteCelular, somentePc, usaDispositivo } from './app.config';
 import { garantirDadosIniciais, lerConfig, pedirArmazenamentoPersistente } from './dados/repositorio';
 import { aplicarTema } from './ui/tema';
 import { carregarSessao, iniciarSincronizacao } from './sync/motor';
+import { vigiarInternet } from './sync/internet';
 import './estilos/global.css';
 import './estilos/formularios.css';
 import './estilos/itens.css';
@@ -34,6 +35,7 @@ html.style.setProperty('--primaria-app', APP.corPrimaria);
 document.title = APP.nome;
 
 lerConfig().then((c) => aplicarTema(c.tema));
+vigiarInternet();
 // A sessão é conferida antes de qualquer sincronização (sem sessão válida, abre a tela de login)
 garantirDadosIniciais()
   .then(() => carregarSessao())

@@ -1,6 +1,7 @@
 // Verificação das conexões com o PNCP e o SEI público (F02/F03, 02/12/2026).
 // Feita uma vez ao abrir o sistema (o resultado fica guardado enquanto a aba estiver aberta);
 // o administrador pode pedir uma nova verificação pelo botão da tela inicial.
+import { semInternet } from '../../sync/internet';
 import { chamarComSessao } from '../../sync/motor';
 
 export interface ServicoConexao {
@@ -29,7 +30,7 @@ const falha = (resumo: string): ResultadoConexoes => ({ tudo_ok: false, resumo, 
 
 /** Verifica as conexões. Sem internet no aparelho, nem tenta (os outros dependem dela). */
 export function verificarConexoes(forcar = false): Promise<ResultadoConexoes | null> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (semInternet()) {
     ultimo = falha('Sem internet neste aparelho.');
     return Promise.resolve(ultimo);
   }

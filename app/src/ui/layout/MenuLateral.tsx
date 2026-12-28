@@ -4,7 +4,7 @@
 //  • Tablet em pé / tela estreita: gaveta aberta pelo botão ☰.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AJUSTES, gruposDaArea, gruposDoUsuario, grupoDaTela, INICIO, irPara, ITEM_MANUAIS, type GrupoMenu, type ItemMenu, type Tela } from '../rotas';
-import { ROTULO_STATUS, useSync } from '../../sync/ganchos';
+import { ROTULO_STATUS, useInternet, useSync } from '../../sync/ganchos';
 import { useUsuario, useUsuarioReal } from '../sessao';
 import { useSair } from '../acoes/sair';
 import { IconeBusca, IconeCadeado, IconeFechar, IconeMenu, IconeRecolher, IconeSair, IconeSeta } from '../icones';
@@ -30,28 +30,14 @@ function gravarLocal(chave: string, valor: unknown) {
   }
 }
 
-function useOnline() {
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const atualizar = () => setOnline(navigator.onLine);
-    window.addEventListener('online', atualizar);
-    window.addEventListener('offline', atualizar);
-    return () => {
-      window.removeEventListener('online', atualizar);
-      window.removeEventListener('offline', atualizar);
-    };
-  }, []);
-  return online;
-}
-
 /** `prontas` = telas que já existem (as demais aparecem com a marca "em construção"). */
 export function MenuLateral({ atual, prontas }: { atual: Tela; prontas: ReadonlySet<Tela> }) {
-  const online = useOnline();
+  const semInternet = useInternet() === 'sem';
   const sync = useSync();
   const usuario = useUsuario(); // no "Ver como…", o menu é o da pessoa vista
   const real = useUsuarioReal();
   const aoSair = useSair();
-  const status = !online && sync.status !== 'desconectado' ? 'offline' : sync.status;
+  const status = semInternet && sync.status !== 'desconectado' ? 'offline' : sync.status;
   const grupos = gruposDoUsuario(usuario);
   const meus = gruposDaArea(usuario);
   const atencao = useContagemAtencao();

@@ -47,7 +47,8 @@ herda essas funcionalidades e acrescenta DILIC, SAD e DCCA.
 - O código começa na **conta pessoal do GitHub** do administrador, com transferência futura para outra
   pessoa ou para a unidade. Recomendação: criar uma **organização no GitHub** desde o início, para que o
   endereço do app não mude na transferência.
-- **Sem funcionamento offline**: o sistema exige internet (vários servidores editam os mesmos processos).
+- **Sem funcionamento offline**: o sistema exige internet (vários servidores editam os mesmos processos). Desde 28/12/2026
+  (F25), não abre sem ela; se cair durante o uso, fica só para consulta.
 - **Teste de viabilidade**: será feito quando existir uma interface mínima — confirmar se a conta da
   Unilab aceita chamadas do app hospedado no GitHub.
   - **Plano B**: conta pessoal do Google. ⚠️ Dados institucionais num Drive pessoal têm implicações de

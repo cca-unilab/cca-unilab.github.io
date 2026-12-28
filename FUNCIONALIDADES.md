@@ -36,7 +36,7 @@ Situações possíveis:
 | F22 | Prazos: Adesão a IRP como órgão participante (60 dias corridos) e Fase externa (data-limite informada) | Implementada em 17/12/2026 |
 | F23 | Demandas: retirado o botão "Atualizar pelo PCA" (sistema antigo desativado) | Implementada em 22/12/2026 (servidor @65) |
 | F24 | Ajustes: retirado o "Recomeçar dados de trabalho" (o sistema já é o oficial) | Implementada em 22/12/2026 (servidor @66) |
-| F25 | Uso sem internet: não abrir o sistema sem conexão e definir o que fazer se a internet cair durante o uso | A definir (anotada em 28/12/2026) |
+| F25 | Uso sem internet: não abrir o sistema sem conexão e definir o que fazer se a internet cair durante o uso | Implementada em 28/12/2026 |
 | F26 | Menu Manuais e botão "?" em cada tela, abrindo o manual na página certa | Implementada em 28/12/2026 |
 
 ---
@@ -750,23 +750,35 @@ _Pedida em 22/12/2026._
 ---
 
 ## F25 — Uso sem internet
-_Anotada em 28/12/2026, para conversa futura. Nada foi programado._
+_Anotada, decidida com o usuário e implementada em 28/12/2026._
 
 - **O que o usuário disse:** o acesso sem internet é perigoso, porque a pessoa pode inserir dados e fechar o sistema sem que
   tenham sido sincronizados. Sugere **não permitir abrir o sistema sem internet**. Falta verificar o que fazer quando a
   internet **cair durante o uso**.
-- **Como está hoje (pelo código, `app/src/sync/motor.ts` e `app/src/ui/acoes/sair.ts`):**
+- **Como era antes (pelo código, `app/src/sync/motor.ts` e `app/src/ui/acoes/sair.ts`):**
   - O login exige internet. Sem ela, só abre quem já tem sessão válida no aparelho (mesmo dia, menos de 2 horas sem uso).
   - As alterações da **ficha da demanda** (Demandas) entram numa fila no aparelho e são enviadas depois; o menu mostra
     "Offline" ou "Pendente (N)". As ações pedidas direto ao servidor (Prazos, Linha de produção, Agenda…) são recusadas sem
     internet.
   - Fechar o navegador com fila pendente **não mostra aviso**. A fila fica no aparelho e só segue quando o sistema abrir de
     novo nele; se a sessão vencer, quando a mesma pessoa entrar de novo. Ao clicar em **Sair**, há aviso de que se perdem.
-- **A decidir:**
-  1. Sem internet ao abrir: bloquear tudo ou permitir só consulta?
-  2. Se a internet cair durante o uso: travar a edição (só leitura, com aviso visível) ou continuar aceitando na fila?
-  3. Avisar ao fechar a aba quando houver alteração não enviada?
-  4. O que fazer com o que já estava na fila quando a conexão caiu?
+- **Regras decididas (28/12/2026):**
+  1. **Abrir sem internet:** o sistema não abre. Mostra "Sem conexão com a internet" e um botão para tentar de novo; se houver
+     alteração parada no aparelho, essa tela avisa.
+  2. **Internet caiu durante o uso:** o sistema continua aberto só para consulta, com faixa visível no topo e os botões de
+     salvar travados. O que estava sendo digitado continua na tela, para salvar quando a conexão voltar.
+  3. **Fechar a janela com alteração não enviada:** o navegador pergunta se quer mesmo sair (o texto é do navegador e, no
+     tablet, o aviso nem sempre aparece; a proteção principal é a regra 2).
+  4. **O que já estava na fila quando a conexão caiu:** fica guardado e é enviado sozinho quando ela voltar, como hoje.
+- **Vale para todos:** equipe, visitante, Calendário avulso e link do demandante (Itens do TR). Confirmado pelo usuário.
+- **Como o sistema sabe se há internet** (`app/src/sync/internet.ts`): pede um arquivo minúsculo do próprio site
+  (`conexao.txt`) e, se ele não vier, tenta o servidor do Google. Só com as duas falhas considera "sem internet", porque o
+  Wi-Fi pode estar ligado sem internet. Confere ao abrir, ao voltar à aba, a cada 30 segundos e, sem internet, a cada 5.
+- **Limite conhecido:** com o Wi-Fi ligado e a internet parada, a faixa pode levar uns 30 segundos para aparecer. Uma ficha
+  salva nesse intervalo fica guardada no aparelho e segue a regra 4; o navegador avisa se a pessoa tentar fechar.
+- **Só o Google fora do ar** não conta como falta de internet: o menu mostra "Erro" e o sistema tenta de novo, como antes.
+- **Onde está no código:** tela, faixa, trava dos botões e aviso ao fechar em `app/src/ui/componentes/GuardaInternet.tsx`; a
+  recusa de gravação em `app/src/dados/repositorio.ts` e `app/src/sync/motor.ts`.
 
 ## F26 — Menu Manuais
 _Pedida e implementada em 28/12/2026, depois que o usuário aprovou o Manual do Coordenador._
