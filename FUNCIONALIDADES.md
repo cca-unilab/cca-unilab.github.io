@@ -788,7 +788,8 @@ _Pedida e implementada em 28/12/2026, depois que o usuário aprovou o Manual do 
   "O que vem por aí". Auditoria, Ver como…, Modo administrador e Planilha e backups são só do Administrador e não estão no
   Manual do Coordenador: ficam sem "?".
 - **Quem vê:** cada pessoa vê só os manuais que lhe servem. O do Coordenador aparece para quem coordena (Coordenação,
-  coordenador substituto e Administrador). Quem ainda não tem manual não vê o menu nem o "?"; eles aparecem quando o manual da
+  coordenador substituto e Administrador). O da DAPC aparece para os servidores e o Chefe da DAPC e também para quem coordena,
+  que fica com os dois; o "?" de quem coordena continua abrindo o do Coordenador. Quem ainda não tem manual não vê o menu nem o "?"; eles aparecem quando o manual da
   área ficar pronto.
 - **Internet:** o manual só abre com internet. Ele não vai para a cópia do sistema guardada no aparelho (cerca de 4 MB).
 - **O site é público:** os manuais só podem ter dados fictícios.
@@ -799,4 +800,9 @@ _Pedida e implementada em 28/12/2026, depois que o usuário aprovou o Manual do 
 - **Novo manual ou nova tela:** acrescentar em `app/src/ui/manuais.ts` (quem vê e a página de cada tela); manual novo, também em
   `app/scripts/atualizar-manuais.mjs`.
 - **No próprio manual (28/12/2026):** textos e prints refeitos, com o menu Manuais e o "?" (páginas Menu e busca, Início e Perguntas).
-- **Mudou uma tela, muda o manual junto.** Para refazer os prints, em `_fonte`: `node preparar-servidor.mjs` e `node capturar.mjs`.
+- **Manual da DAPC (28/12/2026):** um só para servidores e Chefe, com o que é só do Chefe marcado "Só o Chefe". Tem 19 páginas,
+  entre elas "O que a DAPC faz" (o que ela registra e o que pedir à Coordenação) e "Passo a passo por situação". O Painel DAPC,
+  em construção, é só citado. O demandante que recebe o link dos itens não tem manual.
+- **Mudou uma tela, muda o manual junto (os dois, se for o caso).** Textos em `_fonte`: `conteudo.mjs` e `telas.mjs` (Coordenador) e
+  `conteudo-dapc.mjs` (DAPC, que reaproveita partes do outro). Prints: `node preparar-servidor.mjs` e depois `node capturar.mjs`
+  (Coordenador) ou `node capturar.mjs dapc` (DAPC). O `node montar.mjs` monta os dois.

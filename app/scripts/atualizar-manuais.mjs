@@ -4,7 +4,7 @@
 import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const MANUAIS = [['Manual do Coordenador.html', 'coordenador.html']];
+const MANUAIS = [['Manual do Coordenador.html', 'coordenador.html'], ['Manual da DAPC.html', 'dapc.html']];
 
 const caminho = (p) => fileURLToPath(new URL(p, import.meta.url));
 const ORIGEM = caminho('../../../SISTEMA CCA_MANUAIS/');
