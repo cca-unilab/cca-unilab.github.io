@@ -798,4 +798,5 @@ _Pedida e implementada em 28/12/2026, depois que o usuário aprovou o Manual do 
   3. Rodar `npm test` (avisa se algum "?" ficou apontando para uma página que não existe) e publicar.
 - **Novo manual ou nova tela:** acrescentar em `app/src/ui/manuais.ts` (quem vê e a página de cada tela); manual novo, também em
   `app/scripts/atualizar-manuais.mjs`.
-- **Falta no próprio manual:** os prints e os textos ainda não mostram o menu Manuais nem o "?".
+- **No próprio manual (28/12/2026):** textos e prints refeitos, com o menu Manuais e o "?" (páginas Menu e busca, Início e Perguntas).
+- **Mudou uma tela, muda o manual junto.** Para refazer os prints, em `_fonte`: `node preparar-servidor.mjs` e `node capturar.mjs`.
